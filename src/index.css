@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --lifeos-accent: #2446f5;
+    --lifeos-accent-hover: #1b36c7;
+    --lifeos-accent-soft: #eef2ff;
+    --lifeos-coral: #ea4c2b;
+    --lifeos-marigold: #f4a900;
+    --lifeos-emerald: #0e8a5e;
+    --lifeos-plum: #7c2ae8;
+    --lifeos-ink: #181615;
+    --lifeos-paper: #faf5ea;
+    --lifeos-font-scale: 1;
+  }
+
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-size: calc(16px * var(--lifeos-font-scale, 1));
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  .font-mono, .tabular-nums {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Maximalist archival dot-grid backdrop */
+.max-canvas {
+  background-color: #faf5ea;
+  background-image: radial-gradient(#d8cfbc 1.15px, transparent 1.15px);
+  background-size: 22px 22px;
+}
+
+.dark .max-canvas {
+  background-color: #141210;
+  background-image: radial-gradient(#2d2823 1.15px, transparent 1.15px);
+  background-size: 22px 22px;
+}
+
+/* Print-house tactile panel & button elevation */
+.max-card {
+  border: 2px solid #181615;
+  box-shadow: 4px 4px 0px 0px #181615;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .max-card {
+  border: 2px solid #49423a;
+  box-shadow: 4px 4px 0px 0px #000000;
+}
+
+.max-card-interactive:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0px 0px #181615;
+}
+
+.dark .max-card-interactive:hover {
+  box-shadow: 6px 6px 0px 0px #000000;
+}
+
+.max-btn {
+  border: 2px solid #181615;
+  box-shadow: 3px 3px 0px 0px #181615;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .max-btn {
+  border: 2px solid #49423a;
+  box-shadow: 3px 3px 0px 0px #000000;
+}
+
+.max-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px 0px #181615;
+}
+
+.dark .max-btn:hover:not(:disabled) {
+  box-shadow: 4px 4px 0px 0px #000000;
+}
+
+.max-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px 0px #181615;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(24, 22, 21, 0.25);
+  border-radius: 3px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(247, 242, 232, 0.22);
+}

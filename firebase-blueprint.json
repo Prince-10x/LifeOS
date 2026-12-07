@@ -1,0 +1,568 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private owner profile and identity record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "bio": { "type": "string", "maxLength": 500 },
+        "timezone": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Appearance, module visibility, customization, and AI preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "density": { "type": "string", "enum": ["comfortable", "compact"] },
+        "fontSize": { "type": "string", "enum": ["small", "medium", "large"] },
+        "cardStyle": { "type": "string", "enum": ["bordered", "elevated", "flat"] },
+        "enabledModules": { "type": "array" },
+        "customCategories": { "type": "array" },
+        "customTags": { "type": "array" },
+        "assistantName": { "type": "string", "maxLength": 60 },
+        "assistantPersonality": { "type": "string", "maxLength": 200 },
+        "aiModel": { "type": "string", "maxLength": 60 },
+        "aiConfirmActions": { "type": "boolean" },
+        "newsTopics": { "type": "array" },
+        "defaultView": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "theme", "accentColor", "density", "updatedAt"]
+    },
+    "DashboardLayout": {
+      "title": "DashboardLayout",
+      "description": "Customizable dashboard widget layout configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isDefault": { "type": "boolean" },
+        "widgets": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "isDefault", "widgets", "createdAt", "updatedAt"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "Personal recurring habit record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "templateId": { "type": "string", "maxLength": 100 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 800 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "color": { "type": "string", "maxLength": 30 },
+        "difficulty": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "frequency": { "type": "string", "enum": ["daily", "weekdays", "weekly", "custom"] },
+        "weekdays": { "type": "array" },
+        "targetValue": { "type": "number" },
+        "durationMinutes": { "type": "number" },
+        "measurementUnit": { "type": "string", "maxLength": 40 },
+        "trackingType": { "type": "string", "enum": ["boolean", "numerical", "duration", "quantity"] },
+        "reminderTime": { "type": "string", "maxLength": 10 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["active", "paused", "archived"] },
+        "linkedGoalId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "frequency", "trackingType", "targetValue", "status", "createdAt", "updatedAt"]
+    },
+    "HabitLog": {
+      "title": "HabitLog",
+      "description": "Daily completion or progress log for a habit.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "habitId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "value": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "habitId", "dateKey", "value", "completed", "createdAt", "updatedAt"]
+    },
+    "FavouriteHabit": {
+      "title": "FavouriteHabit",
+      "description": "Owner favourite habit template reference.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "templateId": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "templateId", "createdAt"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Personal short, medium, or long term goal.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "templateId": { "type": "string", "maxLength": 100 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "timeframe": { "type": "string", "enum": ["short", "medium", "long"] },
+        "difficulty": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "targetDate": { "type": "string", "maxLength": 20 },
+        "measurableOutcome": { "type": "string", "maxLength": 300 },
+        "progress": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "paused", "completed", "archived"] },
+        "milestones": { "type": "array" },
+        "linkedHabitIds": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "timeframe", "status", "progress", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Personal task item with subtasks and recurrence.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Urgent"] },
+        "status": { "type": "string", "enum": ["Not Started", "In Progress", "Completed", "Cancelled"] },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "dueTime": { "type": "string", "maxLength": 10 },
+        "category": { "type": "string", "maxLength": 80 },
+        "tags": { "type": "array" },
+        "subtasks": { "type": "array" },
+        "recurrence": { "type": "string", "enum": ["none", "daily", "weekdays", "weekly", "monthly"] },
+        "reminderTime": { "type": "string", "maxLength": 10 },
+        "estimatedMinutes": { "type": "number" },
+        "actualMinutes": { "type": "number" },
+        "linkedGoalId": { "type": "string", "maxLength": 128 },
+        "linkedProjectId": { "type": "string", "maxLength": 128 },
+        "isMyDay": { "type": "boolean" },
+        "isTopPriority": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "priority", "status", "recurrence", "archived", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Personal project with milestones and linked goal.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "deadline": { "type": "string", "maxLength": 20 },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Urgent"] },
+        "status": { "type": "string", "enum": ["Planning", "Active", "On Hold", "Completed", "Archived"] },
+        "milestones": { "type": "array" },
+        "linkedGoalId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "priority", "status", "archived", "createdAt", "updatedAt"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Scheduled calendar event, deadline, workout, or time block.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "eventType": { "type": "string", "enum": ["event", "deadline", "reminder", "study", "workout", "appointment", "timeblock", "routine"] },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "startTime": { "type": "string", "maxLength": 10 },
+        "endTime": { "type": "string", "maxLength": 10 },
+        "allDay": { "type": "boolean" },
+        "recurrence": { "type": "string", "enum": ["none", "daily", "weekly", "monthly"] },
+        "description": { "type": "string", "maxLength": 1000 },
+        "color": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "eventType", "date", "allDay", "recurrence", "createdAt", "updatedAt"]
+    },
+    "Routine": {
+      "title": "Routine",
+      "description": "Customizable daily routine with ordered steps.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "routineType": { "type": "string", "enum": ["morning", "study", "work", "workout", "evening", "sleep", "custom"] },
+        "scheduleDays": { "type": "array" },
+        "reminderTime": { "type": "string", "maxLength": 10 },
+        "steps": { "type": "array" },
+        "lastCompletedDate": { "type": "string", "maxLength": 20 },
+        "totalCompletions": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "routineType", "steps", "totalCompletions", "createdAt", "updatedAt"]
+    },
+    "RoutineLog": {
+      "title": "RoutineLog",
+      "description": "Completion history record for a routine.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "routineId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "routineName": { "type": "string", "maxLength": 120 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "durationMinutes": { "type": "number" },
+        "completedSteps": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "routineId", "dateKey", "durationMinutes", "completedSteps", "createdAt"]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Completed or recorded focus/Pomodoro session.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["pomodoro", "custom"] },
+        "plannedMinutes": { "type": "number" },
+        "actualMinutes": { "type": "number" },
+        "startTimeIso": { "type": "string", "maxLength": 40 },
+        "endTimeIso": { "type": "string", "maxLength": 40 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "completed": { "type": "boolean" },
+        "distractions": { "type": "number" },
+        "linkedType": { "type": "string", "enum": ["general", "task", "goal", "project", "study"] },
+        "linkedId": { "type": "string", "maxLength": 128 },
+        "linkedTitle": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mode", "plannedMinutes", "actualMinutes", "dateKey", "completed", "distractions", "linkedType", "createdAt"]
+    },
+    "FitnessWorkout": {
+      "title": "FitnessWorkout",
+      "description": "Personal workout, run, walk, or training log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activityType": { "type": "string", "enum": ["running", "walking", "strength", "cycling", "swimming", "mobility", "other"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "durationMinutes": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "reps": { "type": "number" },
+        "sets": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "activityType", "title", "date", "durationMinutes", "createdAt", "updatedAt"]
+    },
+    "LearningSubject": {
+      "title": "LearningSubject",
+      "description": "Academic subject or learning course with topics and progress.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "source": { "type": "string", "maxLength": 120 },
+        "targetHours": { "type": "number" },
+        "loggedMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "completed", "paused"] },
+        "examDate": { "type": "string", "maxLength": 20 },
+        "topics": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "linkedGoalId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "targetHours", "loggedMinutes", "status", "createdAt", "updatedAt"]
+    },
+    "LearningSession": {
+      "title": "LearningSession",
+      "description": "Study or revision session record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectTitle": { "type": "string", "maxLength": 160 },
+        "topic": { "type": "string", "maxLength": 160 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "durationMinutes": { "type": "number" },
+        "sessionType": { "type": "string", "enum": ["study", "revision", "practice", "assignment", "exam_prep"] },
+        "notes": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "subjectId", "subjectTitle", "date", "durationMinutes", "sessionType", "createdAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Personal income or expense transaction in INR.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "recurring": { "type": "boolean" },
+        "recurrenceInterval": { "type": "string", "enum": ["none", "weekly", "monthly", "yearly"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "amount", "currency", "category", "description", "date", "recurring", "createdAt", "updatedAt"]
+    },
+    "Budget": {
+      "title": "Budget",
+      "description": "Monthly spending limit by category.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "monthlyLimit": { "type": "number" },
+        "monthKey": { "type": "string", "minLength": 7, "maxLength": 7 },
+        "currency": { "type": "string", "maxLength": 10 },
+        "alertThresholdPct": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "category", "monthlyLimit", "monthKey", "currency", "alertThresholdPct", "createdAt", "updatedAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Personal note with folder, tags, pinning, and archiving.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "content": { "type": "string", "maxLength": 20000 },
+        "folder": { "type": "string", "maxLength": 80 },
+        "tags": { "type": "array" },
+        "pinned": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "content", "folder", "pinned", "archived", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Daily reflection and journal entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "title": { "type": "string", "maxLength": 200 },
+        "highlight": { "type": "string", "maxLength": 2000 },
+        "challenge": { "type": "string", "maxLength": 2000 },
+        "lesson": { "type": "string", "maxLength": 2000 },
+        "promptUsed": { "type": "string", "maxLength": 300 },
+        "mood": { "type": "string", "enum": ["great", "good", "neutral", "low", "stressed"] },
+        "freeform": { "type": "string", "maxLength": 10000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dateKey", "highlight", "mood", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User notification record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "maxLength": 50 },
+        "read": { "type": "boolean" },
+        "actionView": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "message", "category", "read", "createdAt"]
+    },
+    "DailyBriefing": {
+      "title": "DailyBriefing",
+      "description": "Persisted AI Daily Briefing generated from real LifeOS records.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "summary": { "type": "string", "maxLength": 1500 },
+        "attentionItems": { "type": "array" },
+        "topPriorities": { "type": "array" },
+        "schedulingConflicts": { "type": "array" },
+        "habitInsight": { "type": "string", "maxLength": 1000 },
+        "goalInsight": { "type": "string", "maxLength": 1000 },
+        "improvements": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dateKey", "summary", "createdAt"]
+    },
+    "AiConversation": {
+      "title": "AiConversation",
+      "description": "AI Assistant conversation thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "createdAt", "updatedAt"]
+    },
+    "AiMessage": {
+      "title": "AiMessage",
+      "description": "Message inside an AI Assistant conversation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 15000 },
+        "proposedActions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "conversationId", "role", "content", "createdAt"]
+    },
+    "AiActionLog": {
+      "title": "AiActionLog",
+      "description": "Audit log of AI-proposed actions executed or rejected by owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actionType": { "type": "string", "maxLength": 60 },
+        "summary": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["executed", "rejected", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actionType", "summary", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner profile document (PII isolated to owner)."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Owner appearance, module, and AI customization preferences."
+    },
+    "/users/{userId}/dashboard_layouts/{layoutId}": {
+      "schema": { "$ref": "#/entities/DashboardLayout" },
+      "description": "Saved custom dashboard layouts."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "Owner personal habits."
+    },
+    "/users/{userId}/habit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/HabitLog" },
+      "description": "Daily habit completion and numeric progress logs."
+    },
+    "/users/{userId}/favourite_habits/{templateId}": {
+      "schema": { "$ref": "#/entities/FavouriteHabit" },
+      "description": "Bookmarked habit discovery templates."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "Owner goals and milestones."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Owner tasks and subtasks."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Owner projects."
+    },
+    "/users/{userId}/calendar_events/{eventId}": {
+      "schema": { "$ref": "#/entities/CalendarEvent" },
+      "description": "Owner calendar events and time blocks."
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/Routine" },
+      "description": "Owner customizable routines."
+    },
+    "/users/{userId}/routine_logs/{logId}": {
+      "schema": { "$ref": "#/entities/RoutineLog" },
+      "description": "Owner routine completion history."
+    },
+    "/users/{userId}/focus_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "Owner Pomodoro and focus session logs."
+    },
+    "/users/{userId}/fitness_workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/FitnessWorkout" },
+      "description": "Owner fitness and workout records."
+    },
+    "/users/{userId}/learning_subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/LearningSubject" },
+      "description": "Owner academic subjects and courses."
+    },
+    "/users/{userId}/learning_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LearningSession" },
+      "description": "Owner study and revision session logs."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Owner private financial transactions."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/Budget" },
+      "description": "Owner monthly category budgets."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "Owner notes."
+    },
+    "/users/{userId}/journal_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Owner daily journal entries."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Owner notifications."
+    },
+    "/users/{userId}/daily_briefings/{briefingId}": {
+      "schema": { "$ref": "#/entities/DailyBriefing" },
+      "description": "Saved AI Daily Briefings."
+    },
+    "/users/{userId}/ai_conversations/{convId}": {
+      "schema": { "$ref": "#/entities/AiConversation" },
+      "description": "AI Assistant conversation threads."
+    },
+    "/users/{userId}/ai_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/AiMessage" },
+      "description": "Messages in AI Assistant conversations."
+    },
+    "/users/{userId}/ai_action_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AiActionLog" },
+      "description": "Audit log of AI Assistant actions."
+    }
+  }
+}

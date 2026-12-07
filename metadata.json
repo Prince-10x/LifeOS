@@ -1,0 +1,6 @@
+{
+  "name": "LifeOS — Personal Operating System",
+  "description": "A complete personal life management operating system combining habits, goals, tasks, projects, calendar, routines, focus, fitness, learning, finance, notes, journaling, and a Gemini-powered AI assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
