@@ -461,6 +461,176 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "actionType", "summary", "status", "createdAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Owner workspace container organizing pages and custom databases.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "icon": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 500 },
+        "defaultPageId": { "type": "string", "maxLength": 128 },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "icon", "isDefault", "createdAt", "updatedAt"]
+    },
+    "WorkspacePage": {
+      "title": "WorkspacePage",
+      "description": "Hierarchical block-based Notion-style workspace page.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "parentId": { "type": ["string", "null"], "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "icon": { "type": "string", "maxLength": 40 },
+        "coverUrl": { "type": "string", "maxLength": 4000 },
+        "contentJson": { "type": "string", "maxLength": 400000 },
+        "plainText": { "type": "string", "maxLength": 200000 },
+        "wordCount": { "type": "number" },
+        "order": { "type": "number" },
+        "isFavorite": { "type": "boolean" },
+        "isPrivate": { "type": "boolean" },
+        "isArchived": { "type": "boolean" },
+        "isDeleted": { "type": "boolean" },
+        "deletedAtIso": { "type": ["string", "null"], "maxLength": 40 },
+        "fullWidth": { "type": "boolean" },
+        "focusModeDefault": { "type": "boolean" },
+        "lastVisitedAtIso": { "type": "string", "maxLength": 40 },
+        "linkedDatabaseId": { "type": ["string", "null"], "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workspaceId", "title", "icon", "contentJson", "order", "isFavorite", "isPrivate", "isArchived", "isDeleted", "fullWidth", "createdAt", "updatedAt"]
+    },
+    "PageVersion": {
+      "title": "PageVersion",
+      "description": "Immutable version snapshot of a workspace page.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pageId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "contentJson": { "type": "string", "maxLength": 400000 },
+        "wordCount": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 240 },
+        "createdAtIso": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "pageId", "title", "contentJson", "wordCount", "createdAt"]
+    },
+    "PageComment": {
+      "title": "PageComment",
+      "description": "Comment thread attached to a workspace page or block.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pageId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "blockId": { "type": "string", "maxLength": 128 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "pageId", "content", "authorName", "resolved", "createdAt", "updatedAt"]
+    },
+    "CustomDatabase": {
+      "title": "CustomDatabase",
+      "description": "User-defined relational custom database.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "pageId": { "type": ["string", "null"], "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "icon": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 800 },
+        "isInline": { "type": "boolean" },
+        "isFavorite": { "type": "boolean" },
+        "isArchived": { "type": "boolean" },
+        "isDeleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workspaceId", "name", "icon", "isInline", "isFavorite", "isArchived", "isDeleted", "createdAt", "updatedAt"]
+    },
+    "DatabaseProperty": {
+      "title": "DatabaseProperty",
+      "description": "Schema column definition supporting all 20 property types.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "databaseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["title", "text", "number", "select", "multi_select", "status", "date", "date_range", "checkbox", "url", "email", "phone", "person", "files", "created_time", "last_edited_time", "formula", "relation", "rollup", "button"] },
+        "order": { "type": "number" },
+        "width": { "type": "number" },
+        "visible": { "type": "boolean" },
+        "config": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "databaseId", "name", "type", "order", "width", "visible", "createdAt", "updatedAt"]
+    },
+    "DatabaseView": {
+      "title": "DatabaseView",
+      "description": "Saved layout, filter, sort, and grouping configuration for a custom database.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "databaseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "layout": { "type": "string", "enum": ["table", "board", "calendar", "timeline", "gallery", "list", "chart"] },
+        "order": { "type": "number" },
+        "rowHeight": { "type": "string", "enum": ["compact", "normal", "tall"] },
+        "groupByPropertyId": { "type": ["string", "null"], "maxLength": 128 },
+        "datePropertyId": { "type": ["string", "null"], "maxLength": 128 },
+        "hiddenPropertyIds": { "type": "array" },
+        "filters": { "type": "array" },
+        "sorts": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "databaseId", "name", "layout", "order", "rowHeight", "createdAt", "updatedAt"]
+    },
+    "DatabaseRecord": {
+      "title": "DatabaseRecord",
+      "description": "Row/item inside a custom database with typed cell values.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "databaseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "order": { "type": "number" },
+        "values": { "type": "object" },
+        "notesJson": { "type": "string", "maxLength": 150000 },
+        "isArchived": { "type": "boolean" },
+        "createdAtIso": { "type": "string", "maxLength": 40 },
+        "updatedAtIso": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "databaseId", "order", "values", "isArchived", "createdAt", "updatedAt"]
+    },
+    "DatabaseTemplate": {
+      "title": "DatabaseTemplate",
+      "description": "Reusable record template for a custom database.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "databaseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "icon": { "type": "string", "maxLength": 40 },
+        "defaultValues": { "type": "object" },
+        "defaultNotesJson": { "type": "string", "maxLength": 100000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "databaseId", "name", "icon", "defaultValues", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -563,6 +733,42 @@
     "/users/{userId}/ai_action_logs/{logId}": {
       "schema": { "$ref": "#/entities/AiActionLog" },
       "description": "Audit log of AI Assistant actions."
+    },
+    "/users/{userId}/workspaces/{wsId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Owner personal workspaces."
+    },
+    "/users/{userId}/workspace_pages/{pageId}": {
+      "schema": { "$ref": "#/entities/WorkspacePage" },
+      "description": "Block-based workspace pages."
+    },
+    "/users/{userId}/page_versions/{verId}": {
+      "schema": { "$ref": "#/entities/PageVersion" },
+      "description": "Version snapshots of workspace pages."
+    },
+    "/users/{userId}/page_comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PageComment" },
+      "description": "Comments on workspace pages."
+    },
+    "/users/{userId}/databases/{dbId}": {
+      "schema": { "$ref": "#/entities/CustomDatabase" },
+      "description": "Owner custom databases."
+    },
+    "/users/{userId}/database_properties/{propId}": {
+      "schema": { "$ref": "#/entities/DatabaseProperty" },
+      "description": "Schema property definitions for custom databases."
+    },
+    "/users/{userId}/database_views/{viewId}": {
+      "schema": { "$ref": "#/entities/DatabaseView" },
+      "description": "Saved view configurations for custom databases."
+    },
+    "/users/{userId}/database_records/{recordId}": {
+      "schema": { "$ref": "#/entities/DatabaseRecord" },
+      "description": "Records/rows in custom databases."
+    },
+    "/users/{userId}/database_templates/{tplId}": {
+      "schema": { "$ref": "#/entities/DatabaseTemplate" },
+      "description": "Record templates in custom databases."
     }
   }
 }

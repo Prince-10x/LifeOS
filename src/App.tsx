@@ -30,6 +30,8 @@ import { ProjectsView } from './modules/ProjectsView';
 import { RoutinesView } from './modules/RoutinesView';
 import { SettingsView } from './modules/SettingsView';
 import { TasksView } from './modules/TasksView';
+import { WorkspaceView } from './modules/WorkspaceView';
+import { DatabasesView } from './modules/DatabasesView';
 
 function LifeOSRouter() {
   const { authReady, user, activeModule } = useLifeOS();
@@ -66,6 +68,10 @@ function LifeOSRouter() {
     switch (activeModule) {
       case 'dashboard':
         return <DashboardView />;
+      case 'workspace':
+        return <WorkspaceView />;
+      case 'databases':
+        return <DatabasesView />;
       case 'my-day':
         return <MyDayView />;
       case 'habits':

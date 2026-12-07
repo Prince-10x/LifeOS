@@ -13,7 +13,21 @@ async function getAuthHeaders(): Promise<HeadersInit> {
   };
 }
 
-export async function checkServerHealth(): Promise<{ status: string; aiConfigured: boolean }> {
+async function parseJsonResponse<T>(res: Response, fallbackMsg: string): Promise<T> {
+  const raw = await res.text();
+  let data: Record<string, unknown> = {};
+  try {
+    data = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+  } catch {
+    throw new Error(res.ok ? 'Invalid response from server.' : fallbackMsg);
+  }
+  if (!res.ok) {
+    throw new Error((typeof data.error === 'string' && data.error) || fallbackMsg);
+  }
+  return data as unknown as T;
+}
+
+export async function checkServerHealth(): Promise<{ status: string; aiConfigured: boolean; defaultModel?: string }> {
   const res = await fetch('/api/health');
   if (!res.ok) {
     throw new Error('Server health check failed');
@@ -33,11 +47,37 @@ export async function sendAiChat(params: {
     headers,
     body: JSON.stringify(params),
   });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'AI Assistant request failed.');
-  }
-  return data;
+  return parseJsonResponse<{
+    reply: string;
+    proposedActions: AiProposedAction[];
+    modelUsed: string;
+  }>(res, 'AI Assistant request failed.');
+}
+
+export async function askAiTutor(params: {
+  subject?: {
+    title: string;
+    category: string;
+    source?: string;
+    examDate?: string;
+    loggedHours?: number;
+    targetHours?: number;
+    topics?: { title: string; completed: boolean; revisedCount: number }[];
+  } | null;
+  mode: 'explain' | 'quiz' | 'study_plan' | 'solve';
+  question: string;
+  model?: string;
+}): Promise<{ answer: string; modelUsed: string }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/ai/tutor', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse<{
+    answer: string;
+    modelUsed: string;
+  }>(res, 'AI Study Tutor request failed.');
 }
 
 export async function generateDailyBriefing(params: {
@@ -61,11 +101,18 @@ export async function generateDailyBriefing(params: {
     headers,
     body: JSON.stringify(params),
   });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'Daily briefing generation failed.');
-  }
-  return data;
+  return parseJsonResponse<{
+    briefing: {
+      summary: string;
+      attentionItems: string[];
+      topPriorities: string[];
+      schedulingConflicts: string[];
+      habitInsight: string;
+      goalInsight: string;
+      improvements: string[];
+    };
+    modelUsed: string;
+  }>(res, 'Daily briefing generation failed.');
 }
 
 export interface AiHabitRecommendation {
@@ -89,11 +136,9 @@ export async function fetchAiHabitRecommendations(params: {
     headers,
     body: JSON.stringify(params),
   });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'Habit recommendations failed.');
-  }
-  return data;
+  return parseJsonResponse<{
+    recommendations: AiHabitRecommendation[];
+  }>(res, 'Habit recommendations failed.');
 }
 
 export interface GroundedNewsResponse {
@@ -110,9 +155,5 @@ export async function fetchGroundedNewsFeed(topics: string[]): Promise<GroundedN
     headers,
     body: JSON.stringify({ topics }),
   });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'Information feed request failed.');
-  }
-  return data;
+  return parseJsonResponse<GroundedNewsResponse>(res, 'Information feed request failed.');
 }

@@ -487,6 +487,176 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidOptionalNullableString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidWorkspace(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'icon', 'isDefault', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'name', 'icon', 'description', 'defaultPageId', 'isDefault', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.icon is string && data.icon.size() <= 40 &&
+        isValidOptionalString(data, 'description', 500) &&
+        isValidOptionalNullableString(data, 'defaultPageId', 128) &&
+        data.isDefault is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspacePage(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'title', 'icon', 'contentJson',
+          'order', 'isFavorite', 'isPrivate', 'isArchived', 'isDeleted', 'fullWidth',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'parentId', 'title', 'icon', 'coverUrl', 'contentJson',
+          'plainText', 'wordCount', 'order', 'isFavorite', 'isPrivate', 'isArchived',
+          'isDeleted', 'deletedAtIso', 'fullWidth', 'focusModeDefault', 'lastVisitedAtIso',
+          'linkedDatabaseId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.workspaceId) &&
+        isValidOptionalNullableString(data, 'parentId', 128) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.icon is string && data.icon.size() <= 40 &&
+        isValidOptionalString(data, 'coverUrl', 4000) &&
+        data.contentJson is string && data.contentJson.size() <= 400000 &&
+        isValidOptionalString(data, 'plainText', 200000) &&
+        isValidOptionalNumber(data, 'wordCount') &&
+        data.order is number && data.order >= -100000 && data.order <= 1000000 &&
+        data.isFavorite is bool &&
+        data.isPrivate is bool &&
+        data.isArchived is bool &&
+        data.isDeleted is bool &&
+        isValidOptionalNullableString(data, 'deletedAtIso', 40) &&
+        data.fullWidth is bool &&
+        isValidOptionalBool(data, 'focusModeDefault') &&
+        isValidOptionalString(data, 'lastVisitedAtIso', 40) &&
+        isValidOptionalNullableString(data, 'linkedDatabaseId', 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPageVersion(data, userId) {
+      return data.keys().hasAll(['ownerId', 'pageId', 'title', 'contentJson', 'wordCount', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'pageId', 'title', 'contentJson', 'wordCount', 'summary', 'createdAtIso', 'createdAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.pageId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.contentJson is string && data.contentJson.size() <= 400000 &&
+        data.wordCount is number && data.wordCount >= 0 && data.wordCount <= 500000 &&
+        isValidOptionalString(data, 'summary', 240) &&
+        isValidOptionalString(data, 'createdAtIso', 40) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPageComment(data, userId) {
+      return data.keys().hasAll(['ownerId', 'pageId', 'content', 'authorName', 'resolved', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'pageId', 'blockId', 'content', 'authorName', 'resolved', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.pageId) &&
+        isValidOptionalString(data, 'blockId', 128) &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        data.resolved is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomDatabase(data, userId) {
+      return data.keys().hasAll(['ownerId', 'workspaceId', 'name', 'icon', 'isInline', 'isFavorite', 'isArchived', 'isDeleted', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'pageId', 'name', 'icon', 'description',
+          'isInline', 'isFavorite', 'isArchived', 'isDeleted', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.workspaceId) &&
+        isValidOptionalNullableString(data, 'pageId', 128) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.icon is string && data.icon.size() <= 40 &&
+        isValidOptionalString(data, 'description', 800) &&
+        data.isInline is bool &&
+        data.isFavorite is bool &&
+        data.isArchived is bool &&
+        data.isDeleted is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDatabaseProperty(data, userId) {
+      return data.keys().hasAll(['ownerId', 'databaseId', 'name', 'type', 'order', 'width', 'visible', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'databaseId', 'name', 'type', 'order', 'width', 'visible', 'config', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.databaseId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.type in [
+          'title', 'text', 'number', 'select', 'multi_select', 'status', 'date', 'date_range',
+          'checkbox', 'url', 'email', 'phone', 'person', 'files', 'created_time', 'last_edited_time',
+          'formula', 'relation', 'rollup', 'button'
+        ] &&
+        data.order is number && data.order >= -1000 && data.order <= 10000 &&
+        data.width is number && data.width >= 40 && data.width <= 1200 &&
+        data.visible is bool &&
+        (!('config' in data) || (data.config is map && data.config.size() <= 20)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDatabaseView(data, userId) {
+      return data.keys().hasAll(['ownerId', 'databaseId', 'name', 'layout', 'order', 'rowHeight', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'databaseId', 'name', 'layout', 'order', 'rowHeight',
+          'groupByPropertyId', 'datePropertyId', 'hiddenPropertyIds', 'filters', 'sorts',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.databaseId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.layout in ['table', 'board', 'calendar', 'timeline', 'gallery', 'list', 'chart'] &&
+        data.order is number && data.order >= -1000 && data.order <= 10000 &&
+        data.rowHeight in ['compact', 'normal', 'tall'] &&
+        isValidOptionalNullableString(data, 'groupByPropertyId', 128) &&
+        isValidOptionalNullableString(data, 'datePropertyId', 128) &&
+        (!('hiddenPropertyIds' in data) || isValidStringList(data.hiddenPropertyIds, 100)) &&
+        (!('filters' in data) || isValidMapList(data.filters, 30)) &&
+        (!('sorts' in data) || isValidMapList(data.sorts, 15)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDatabaseRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'databaseId', 'order', 'values', 'isArchived', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'databaseId', 'order', 'values', 'notesJson',
+          'isArchived', 'createdAtIso', 'updatedAtIso', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.databaseId) &&
+        data.order is number && data.order >= -100000 && data.order <= 1000000 &&
+        data.values is map && data.values.size() <= 100 &&
+        isValidOptionalString(data, 'notesJson', 150000) &&
+        data.isArchived is bool &&
+        isValidOptionalString(data, 'createdAtIso', 40) &&
+        isValidOptionalString(data, 'updatedAtIso', 40) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDatabaseTemplate(data, userId) {
+      return data.keys().hasAll(['ownerId', 'databaseId', 'name', 'icon', 'defaultValues', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'databaseId', 'name', 'icon', 'defaultValues', 'defaultNotesJson', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.databaseId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.icon is string && data.icon.size() <= 40 &&
+        data.defaultValues is map && data.defaultValues.size() <= 100 &&
+        isValidOptionalString(data, 'defaultNotesJson', 100000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // Owner user document (PII isolated strictly to owner)
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
@@ -933,6 +1103,187 @@ service cloud.firestore {
           incoming().createdAt == request.time;
         allow update: if false;
         allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+
+      // Workspaces (LifeOS 2.0)
+      match /workspaces/{wsId} {
+        allow get: if isValidId(userId) && isValidId(wsId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(wsId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidWorkspace(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(wsId) && isOwner(userId) &&
+          isValidWorkspace(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'icon', 'description', 'defaultPageId', 'isDefault', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(wsId) && isOwner(userId);
+      }
+
+      // Workspace pages
+      match /workspace_pages/{pageId} {
+        allow get: if isValidId(userId) && isValidId(pageId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(pageId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidWorkspacePage(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(pageId) && isOwner(userId) &&
+          isValidWorkspacePage(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'parentId', 'title', 'icon', 'coverUrl', 'contentJson', 'plainText', 'wordCount',
+            'order', 'isFavorite', 'isPrivate', 'isArchived', 'isDeleted', 'deletedAtIso',
+            'fullWidth', 'focusModeDefault', 'lastVisitedAtIso', 'linkedDatabaseId', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(pageId) && isOwner(userId);
+      }
+
+      // Page version snapshots
+      match /page_versions/{verId} {
+        allow get: if isValidId(userId) && isValidId(verId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(verId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidPageVersion(incoming(), userId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(verId) && isOwner(userId);
+      }
+
+      // Page comments
+      match /page_comments/{commentId} {
+        allow get: if isValidId(userId) && isValidId(commentId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(commentId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidPageComment(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(commentId) && isOwner(userId) &&
+          isValidPageComment(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().pageId == existing().pageId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['content', 'resolved', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(commentId) && isOwner(userId);
+      }
+
+      // Custom databases
+      match /databases/{dbId} {
+        allow get: if isValidId(userId) && isValidId(dbId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(dbId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidCustomDatabase(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(dbId) && isOwner(userId) &&
+          isValidCustomDatabase(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'pageId', 'name', 'icon', 'description', 'isInline',
+            'isFavorite', 'isArchived', 'isDeleted', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(dbId) && isOwner(userId);
+      }
+
+      // Database properties
+      match /database_properties/{propId} {
+        allow get: if isValidId(userId) && isValidId(propId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(propId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidDatabaseProperty(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(propId) && isOwner(userId) &&
+          isValidDatabaseProperty(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().databaseId == existing().databaseId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'type', 'order', 'width', 'visible', 'config', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(propId) && isOwner(userId);
+      }
+
+      // Database views
+      match /database_views/{viewId} {
+        allow get: if isValidId(userId) && isValidId(viewId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(viewId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidDatabaseView(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(viewId) && isOwner(userId) &&
+          isValidDatabaseView(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().databaseId == existing().databaseId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'layout', 'order', 'rowHeight', 'groupByPropertyId',
+            'datePropertyId', 'hiddenPropertyIds', 'filters', 'sorts', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(viewId) && isOwner(userId);
+      }
+
+      // Database records
+      match /database_records/{recordId} {
+        allow get: if isValidId(userId) && isValidId(recordId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(recordId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidDatabaseRecord(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(recordId) && isOwner(userId) &&
+          isValidDatabaseRecord(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().databaseId == existing().databaseId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'order', 'values', 'notesJson', 'isArchived', 'updatedAtIso', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(recordId) && isOwner(userId);
+      }
+
+      // Database record templates
+      match /database_templates/{tplId} {
+        allow get: if isValidId(userId) && isValidId(tplId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(tplId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidDatabaseTemplate(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(tplId) && isOwner(userId) &&
+          isValidDatabaseTemplate(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().databaseId == existing().databaseId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'icon', 'defaultValues', 'defaultNotesJson', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(tplId) && isOwner(userId);
       }
     }
   }

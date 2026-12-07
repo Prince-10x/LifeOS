@@ -1,5 +1,9 @@
+export * from './workspace';
+
 export type ModuleId =
   | 'dashboard'
+  | 'workspace'
+  | 'databases'
   | 'my-day'
   | 'habits'
   | 'discover-habits'

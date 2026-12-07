@@ -77,7 +77,7 @@ export function DailyBriefingView() {
 
       const { briefing } = await generateDailyBriefing({
         context: snapshot,
-        model: preferences.aiModel || 'gemini-4-hydrogen',
+        model: preferences.aiModel || 'gemini-3.6-flash',
       });
 
       await createRecord(

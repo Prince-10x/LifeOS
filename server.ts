@@ -63,25 +63,40 @@ async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextF
   }
 }
 
-const ALLOWED_MODELS = new Set(['gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
+const DEFAULT_GEMINI_MODEL = 'gemini-3.6-flash';
+const GEMINI_FALLBACK_ORDER = [
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-4-hydrogen',
+  'gemini-3.1-flash-lite',
+] as const;
+
+const ALLOWED_MODELS = new Set<string>([
+  ...GEMINI_FALLBACK_ORDER,
+  'gemma-4-31b-it',
+]);
 
 function resolveModel(requested?: unknown): string {
   if (typeof requested === 'string' && ALLOWED_MODELS.has(requested)) {
     return requested;
   }
-  return 'gemini-4-hydrogen';
+  return DEFAULT_GEMINI_MODEL;
 }
 
-function isTransientGeminiError(err: unknown): boolean {
+function isFallbackEligibleError(err: unknown): boolean {
   const status = (err as { status?: number; code?: number })?.status ?? (err as { code?: number })?.code;
-  if (status === 503 || status === 429 || status === 500) return true;
+  if (status === 503 || status === 429 || status === 500 || status === 404) return true;
   const msg = err instanceof Error ? err.message : String(err ?? '');
   return (
     msg.includes('503') ||
     msg.includes('UNAVAILABLE') ||
     msg.includes('high demand') ||
     msg.includes('429') ||
-    msg.includes('RESOURCE_EXHAUSTED')
+    msg.includes('RESOURCE_EXHAUSTED') ||
+    msg.includes('404') ||
+    msg.includes('NOT_FOUND') ||
+    msg.includes('no longer available')
   );
 }
 
@@ -104,10 +119,16 @@ function formatGeminiError(err: unknown, fallbackMessage: string): { status: num
   if (parsedMsg.includes('GEMINI_API_KEY')) {
     return { status: 503, message: 'GEMINI_API_KEY is not configured in server Secrets.' };
   }
+  if (parsedCode === 400 || parsedCode === 403 || raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED')) {
+    return {
+      status: parsedCode,
+      message: 'Gemini API key permission error. Verify GEMINI_API_KEY in Settings > Secrets.',
+    };
+  }
   if (parsedCode === 503 || raw.includes('UNAVAILABLE') || raw.includes('high demand')) {
     return {
       status: 503,
-      message: 'AI models are temporarily experiencing high demand. Please wait a few seconds and try again.',
+      message: 'All configured AI models are temporarily busy. Please retry in a few seconds.',
     };
   }
   if (parsedCode === 429 || raw.includes('RESOURCE_EXHAUSTED')) {
@@ -121,25 +142,46 @@ function formatGeminiError(err: unknown, fallbackMessage: string): { status: num
 
 async function generateWithFallback<T>(
   primaryModel: string,
-  invoke: (model: string) => Promise<T>
+  invoke: (model: string) => Promise<T>,
+  options: { allowGemmaTextFallback?: boolean; invokePlainText?: (model: string) => Promise<T> } = {}
 ): Promise<{ result: T; modelUsed: string }> {
-  const candidates = [primaryModel, ...['gemini-3.1-flash-lite', 'gemini-4-hydrogen'].filter((m) => m !== primaryModel)];
+  const orderedGemini = [
+    ...(primaryModel !== 'gemma-4-31b-it' ? [primaryModel] : []),
+    ...GEMINI_FALLBACK_ORDER.filter((m) => m !== primaryModel),
+  ];
+
   let lastErr: unknown;
 
-  for (const model of candidates) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const result = await invoke(model);
-        return { result, modelUsed: model };
-      } catch (err) {
-        lastErr = err;
-        if (!isTransientGeminiError(err)) {
-          throw err;
-        }
-        if (attempt === 0) {
-          await new Promise((r) => setTimeout(r, 700));
-        }
+  // If user explicitly picked open-source gemma-4-31b-it and plain-text handler is available, try it first
+  if (primaryModel === 'gemma-4-31b-it' && options.invokePlainText) {
+    try {
+      const result = await options.invokePlainText('gemma-4-31b-it');
+      return { result, modelUsed: 'gemma-4-31b-it' };
+    } catch (err) {
+      lastErr = err;
+      if (!isFallbackEligibleError(err)) throw err;
+    }
+  }
+
+  for (const model of orderedGemini) {
+    try {
+      const result = await invoke(model);
+      return { result, modelUsed: model };
+    } catch (err) {
+      lastErr = err;
+      if (!isFallbackEligibleError(err)) {
+        throw err;
       }
+    }
+  }
+
+  // Final open-source Gemma 4 fallback when supported (e.g. Chat / Study Tutor)
+  if (options.allowGemmaTextFallback && options.invokePlainText && primaryModel !== 'gemma-4-31b-it') {
+    try {
+      const result = await options.invokePlainText('gemma-4-31b-it');
+      return { result, modelUsed: 'gemma-4-31b-it' };
+    } catch (err) {
+      lastErr = err;
     }
   }
 
@@ -246,6 +288,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
   res.json({
     status: 'ok',
     aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    defaultModel: DEFAULT_GEMINI_MODEL,
     timestamp: new Date().toISOString(),
   });
 });
@@ -270,7 +313,7 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthenticatedRequest, res: Res
         : 'Calm, analytical, practical, and encouraging.';
 
     const systemInstruction = [
-      `You are ${assistantName}, the private AI personal assistant inside the owner's LifeOS platform.`,
+      `You are ${assistantName}, the private AI personal assistant and study/life coach inside the owner's LifeOS platform.`,
       `Tone and style: ${personality}`,
       `Current local date/time context from owner: ${JSON.stringify(context?.dateInfo ?? {})}.`,
       'Rules you MUST follow:',
@@ -304,15 +347,28 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthenticatedRequest, res: Res
       { role: 'user', parts: [{ text: message.trim().slice(0, 4000) }] },
     ];
 
-    const { result: response, modelUsed } = await generateWithFallback(model, (activeModel) =>
-      ai.models.generateContent({
-        model: activeModel,
-        contents,
-        config: {
-          systemInstruction,
-          tools: [{ functionDeclarations: LIFEOS_TOOLS }],
-        },
-      })
+    const { result: response, modelUsed } = await generateWithFallback(
+      model,
+      (activeModel) =>
+        ai.models.generateContent({
+          model: activeModel,
+          contents,
+          config: {
+            systemInstruction,
+            tools: [{ functionDeclarations: LIFEOS_TOOLS }],
+          },
+        }),
+      {
+        allowGemmaTextFallback: true,
+        invokePlainText: (plainModel) =>
+          ai.models.generateContent({
+            model: plainModel,
+            contents,
+            config: {
+              systemInstruction,
+            },
+          }),
+      }
     );
 
     const proposedActions = (response.functionCalls ?? []).map((fc, idx) => ({
@@ -333,6 +389,70 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthenticatedRequest, res: Res
     });
   } catch (err) {
     const formatted = formatGeminiError(err, 'Failed to reach Gemini API.');
+    res.status(formatted.status).json({ error: formatted.message });
+  }
+});
+
+app.post('/api/ai/tutor', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { subject, mode, question, model: requestedModel } = req.body ?? {};
+    if (typeof question !== 'string' || !question.trim()) {
+      res.status(400).json({ error: 'Please enter a topic or question for the AI Study Tutor.' });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    const model = resolveModel(requestedModel);
+    const tutorMode =
+      mode === 'quiz' || mode === 'study_plan' || mode === 'solve' ? mode : 'explain';
+
+    const modeInstructions: Record<string, string> = {
+      explain:
+        'Explain the concept clearly from fundamentals to intuition, include a concrete worked example, common pitfalls, and a quick summary takeaway.',
+      quiz:
+        'Create 3 targeted practice questions (varying from conceptual to applied) with answers and brief explanations clearly separated at the end under an Answer Key heading.',
+      study_plan:
+        'Design a realistic, time-boxed study and spaced-repetition revision plan tailored to the subject topics, hours logged, and exam date (if any).',
+      solve:
+        'Walk step-by-step through solving or debugging the problem, showing the reasoning behind each step and how to verify the result.',
+    };
+
+    const systemInstruction = [
+      'You are the LifeOS AI Study Tutor — an encouraging, crystal-clear personal academic tutor.',
+      `Tutoring mode: ${tutorMode.toUpperCase()} — ${modeInstructions[tutorMode]}`,
+      'Ground your guidance in the owner\'s subject context if provided. Use clean structured headings and bullet points.',
+      subject
+        ? `SUBJECT CONTEXT:\n${JSON.stringify(subject, null, 2).slice(0, 8000)}`
+        : 'No specific subject record selected; tutor on the topic directly.',
+    ].join('\n\n');
+
+    const prompt = question.trim().slice(0, 4000);
+
+    const { result: response, modelUsed } = await generateWithFallback(
+      model,
+      (activeModel) =>
+        ai.models.generateContent({
+          model: activeModel,
+          contents: prompt,
+          config: { systemInstruction },
+        }),
+      {
+        allowGemmaTextFallback: true,
+        invokePlainText: (plainModel) =>
+          ai.models.generateContent({
+            model: plainModel,
+            contents: prompt,
+            config: { systemInstruction },
+          }),
+      }
+    );
+
+    res.json({
+      answer: (response.text ?? '').trim(),
+      modelUsed,
+    });
+  } catch (err) {
+    const formatted = formatGeminiError(err, 'Failed to get AI Study Tutor response.');
     res.status(formatted.status).json({ error: formatted.message });
   }
 });
@@ -406,7 +526,7 @@ app.post('/api/ai/habit-recommendations', requireAuth, async (req: Authenticated
       req.body ?? {};
     const ai = getGeminiClient();
 
-    const { result: response } = await generateWithFallback('gemini-4-hydrogen', (activeModel) =>
+    const { result: response } = await generateWithFallback(DEFAULT_GEMINI_MODEL, (activeModel) =>
       ai.models.generateContent({
         model: activeModel,
         contents: JSON.stringify({
@@ -446,6 +566,71 @@ app.post('/api/ai/habit-recommendations', requireAuth, async (req: Authenticated
   }
 });
 
+async function fetchOpenWebHeadlines(topics: string[]): Promise<{ title: string; url: string; source: string; date?: string }[]> {
+  const articles: { title: string; url: string; source: string; date?: string }[] = [];
+  const seen = new Set<string>();
+
+  await Promise.all(
+    topics.slice(0, 3).map(async (topic) => {
+      try {
+        const hnResp = await fetch(
+          `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(topic)}&tags=story&hitsPerPage=3`
+        );
+        if (hnResp.ok) {
+          const hnData = (await hnResp.json()) as {
+            hits?: { title?: string; url?: string; story_url?: string; created_at?: string }[];
+          };
+          for (const hit of hnData.hits ?? []) {
+            const url = hit.url || hit.story_url;
+            if (hit.title && url && !seen.has(url)) {
+              seen.add(url);
+              articles.push({
+                title: hit.title,
+                url,
+                source: 'Hacker News',
+                date: hit.created_at?.slice(0, 10),
+              });
+            }
+          }
+        }
+      } catch {
+        // ignore single source failure
+      }
+
+      try {
+        const tag = topic.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (tag) {
+          const devResp = await fetch(
+            `https://dev.to/api/articles?tag=${encodeURIComponent(tag)}&per_page=2`
+          );
+          if (devResp.ok) {
+            const devData = (await devResp.json()) as {
+              title?: string;
+              url?: string;
+              readable_publish_date?: string;
+            }[];
+            for (const post of devData) {
+              if (post.title && post.url && !seen.has(post.url)) {
+                seen.add(post.url);
+                articles.push({
+                  title: post.title,
+                  url: post.url,
+                  source: 'DEV Community',
+                  date: post.readable_publish_date,
+                });
+              }
+            }
+          }
+        }
+      } catch {
+        // ignore single source failure
+      }
+    })
+  );
+
+  return articles.slice(0, 8);
+}
+
 app.post('/api/news', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const topics = Array.isArray(req.body?.topics)
@@ -453,28 +638,69 @@ app.post('/api/news', requireAuth, async (req: AuthenticatedRequest, res: Respon
       : ['AI', 'Technology', 'Productivity'];
 
     const ai = getGeminiClient();
-    const { result: response } = await generateWithFallback('gemini-4-hydrogen', (activeModel) =>
-      ai.models.generateContent({
-        model: activeModel,
-        contents: `Find 5 notable recent developments or articles across these topics: ${topics.join(', ')}. For each item, provide a concise headline, 1-2 sentence summary, source publication name, and publication date formatted clearly as bullet points.`,
-        config: {
-          tools: [{ googleSearch: {} }],
-        },
-      })
-    );
 
-    const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-    const sources = chunks
-      .map((c: { web?: { uri?: string; title?: string } }) => c.web)
-      .filter((w): w is { uri: string; title?: string } => Boolean(w?.uri))
-      .slice(0, 8);
+    try {
+      const { result: response } = await generateWithFallback(DEFAULT_GEMINI_MODEL, (activeModel) =>
+        ai.models.generateContent({
+          model: activeModel,
+          contents: `Find 5 notable recent developments or articles across these topics: ${topics.join(', ')}. For each item, provide a concise headline, 1-2 sentence summary, source publication name, and publication date formatted clearly as bullet points.`,
+          config: {
+            tools: [{ googleSearch: {} }],
+          },
+        })
+      );
 
-    res.json({
-      digestText: (response.text ?? '').trim(),
-      sources,
-      topics,
-      fetchedAt: new Date().toISOString(),
-    });
+      const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+      const sources = chunks
+        .map((c: { web?: { uri?: string; title?: string } }) => c.web)
+        .filter((w): w is { uri: string; title?: string } => Boolean(w?.uri))
+        .slice(0, 8);
+
+      res.json({
+        digestText: (response.text ?? '').trim(),
+        sources,
+        topics,
+        fetchedAt: new Date().toISOString(),
+      });
+      return;
+    } catch (searchErr) {
+      // On free-tier keys where Google Search grounding quota is 0 (429/403/503),
+      // fetch real live public headlines & summarize them with Gemini/Gemma.
+      if (!isFallbackEligibleError(searchErr)) {
+        throw searchErr;
+      }
+
+      const liveArticles = await fetchOpenWebHeadlines(topics);
+      if (liveArticles.length === 0) {
+        throw searchErr;
+      }
+
+      const summaryPrompt = `Summarize these real fetched articles for the topics (${topics.join(', ')}) into 5 concise bullet points with headline, source, date, and why it matters:\n${JSON.stringify(liveArticles, null, 2)}`;
+
+      const { result: summaryResp } = await generateWithFallback(
+        DEFAULT_GEMINI_MODEL,
+        (activeModel) =>
+          ai.models.generateContent({
+            model: activeModel,
+            contents: summaryPrompt,
+          }),
+        {
+          allowGemmaTextFallback: true,
+          invokePlainText: (plainModel) =>
+            ai.models.generateContent({
+              model: plainModel,
+              contents: summaryPrompt,
+            }),
+        }
+      );
+
+      res.json({
+        digestText: (summaryResp.text ?? '').trim(),
+        sources: liveArticles.map((a) => ({ uri: a.url, title: `${a.source}: ${a.title}` })),
+        topics,
+        fetchedAt: new Date().toISOString(),
+      });
+    }
   } catch (err) {
     const formatted = formatGeminiError(err, 'Failed to fetch grounded information feed.');
     res.status(formatted.status).json({ error: formatted.message });

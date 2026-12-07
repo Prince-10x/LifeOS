@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Download, RefreshCw, ShieldAlert, Sliders, Trash2, User } from 'lucide-react';
 import { useLifeOS } from '../context/LifeOSContext';
 import {
@@ -14,6 +14,8 @@ const ACCENT_PRESETS = [...MAX_JEWEL_HEX];
 
 const MODULE_LABELS: Record<ModuleId, string> = {
   dashboard: 'Dashboard',
+  workspace: 'Workspace',
+  databases: 'Databases',
   'my-day': 'My Day',
   habits: 'Habits',
   'discover-habits': 'Discover Habits',
@@ -42,6 +44,14 @@ export function SettingsView() {
   const [displayName, setDisplayName] = useState(profile?.displayName || user?.displayName || '');
   const [bio, setBio] = useState(profile?.bio || '');
   const [timezone, setTimezone] = useState(profile?.timezone || 'Asia/Kolkata');
+
+  useEffect(() => {
+    if (profile) {
+      setDisplayName(profile.displayName || user?.displayName || '');
+      setBio(profile.bio || '');
+      setTimezone(profile.timezone || 'Asia/Kolkata');
+    }
+  }, [profile, user?.displayName]);
 
   const [newCategory, setNewCategory] = useState('');
   const [newTag, setNewTag] = useState('');
@@ -387,12 +397,16 @@ export function SettingsView() {
                 Gemini Model
               </label>
               <select
-                value={preferences.aiModel}
+                value={preferences.aiModel || 'gemini-3.6-flash'}
                 onChange={(e) => updatePrefs({ aiModel: e.target.value })}
                 className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm text-[#181615] dark:text-[#FBF8F1]"
               >
-                <option value="gemini-4-hydrogen">gemini-4-hydrogen (Recommended)</option>
-                <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Fast)</option>
+                <option value="gemini-3.6-flash">gemini-3.6-flash (Recommended — Free & Fast)</option>
+                <option value="gemini-3.5-flash">gemini-3.5-flash (Balanced)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Lightweight)</option>
+                <option value="gemma-4-31b-it">gemma-4-31b-it (Open-Source Gemma 4)</option>
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen (Auto-Fallback if Busy)</option>
+                <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Auto-Fallback if Busy)</option>
               </select>
             </div>
           </div>

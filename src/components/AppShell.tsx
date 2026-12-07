@@ -10,9 +10,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Database,
   FileText,
   FolderKanban,
   GraduationCap,
+  Layers,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -43,6 +45,8 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', group: 'Workspace', icon: LayoutDashboard },
+  { id: 'workspace', label: 'Workspace', group: 'Workspace', icon: Layers },
+  { id: 'databases', label: 'Databases', group: 'Workspace', icon: Database },
   { id: 'my-day', label: 'My Day', group: 'Workspace', icon: Sun },
   { id: 'daily-briefing', label: 'Daily Briefing', group: 'Workspace', icon: Newspaper },
   { id: 'ai-assistant', label: 'AI Assistant', group: 'Workspace', icon: Bot },
@@ -92,9 +96,15 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const enabledSet = useMemo(() => {
-    const set = new Set<ModuleId>(preferences.enabledModules || NAV_ITEMS.map((n) => n.id));
+    const raw = preferences.enabledModules || NAV_ITEMS.map((n) => n.id);
+    const set = new Set<ModuleId>(raw);
     set.add('dashboard');
     set.add('settings');
+    // Auto-surface LifeOS 2.0 core modules for pre-upgrade preference docs
+    if (!raw.includes('workspace') && !raw.includes('databases')) {
+      set.add('workspace');
+      set.add('databases');
+    }
     return set;
   }, [preferences.enabledModules]);
 

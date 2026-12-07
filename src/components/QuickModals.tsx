@@ -1,19 +1,87 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { Search, X } from 'lucide-react';
+import { db } from '../firebase';
 import { useLifeOS } from '../context/LifeOSContext';
 import { createRecord, makeId } from '../services/lifeosService';
 import { toDateKey } from '../utils/lifeosLogic';
 import type { ModuleId } from '../types/lifeos';
+import type { CustomDatabase, WorkspacePage } from '../types/workspace';
 
 export function GlobalSearchModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { tasks, habits, goals, projects, notes, journalEntries, learningSubjects, setActiveModule } =
-    useLifeOS();
-  const [query, setQuery] = useState('');
+  const {
+    user,
+    tasks,
+    habits,
+    goals,
+    projects,
+    notes,
+    journalEntries,
+    learningSubjects,
+    setActiveModule,
+    openWorkspacePage,
+    openDatabase,
+  } = useLifeOS();
+  const [queryText, setQueryText] = useState('');
+  const [wsPages, setWsPages] = useState<WorkspacePage[]>([]);
+  const [customDbs, setCustomDbs] = useState<CustomDatabase[]>([]);
+
+  useEffect(() => {
+    if (!open || !user) return;
+    let cancelled = false;
+    Promise.all([
+      getDocs(query(collection(db, 'users', user.uid, 'workspace_pages'), where('ownerId', '==', user.uid), limit(200))),
+      getDocs(query(collection(db, 'users', user.uid, 'databases'), where('ownerId', '==', user.uid), limit(100))),
+    ])
+      .then(([pSnap, dSnap]) => {
+        if (cancelled) return;
+        setWsPages(pSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<WorkspacePage, 'id'>) })));
+        setCustomDbs(dSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CustomDatabase, 'id'>) })));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [open, user]);
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = queryText.trim().toLowerCase();
     if (!q) return [];
-    const items: { id: string; type: string; title: string; subtitle: string; module: ModuleId }[] = [];
+    const items: {
+      id: string;
+      type: string;
+      title: string;
+      subtitle: string;
+      module: ModuleId;
+      onOpen?: () => void;
+    }[] = [];
+
+    for (const p of wsPages) {
+      if (p.isDeleted) continue;
+      if (p.title.toLowerCase().includes(q) || (p.plainText || '').toLowerCase().includes(q)) {
+        items.push({
+          id: p.id,
+          type: 'Workspace Page',
+          title: p.title,
+          subtitle: `${p.wordCount ?? 0} words`,
+          module: 'workspace',
+          onOpen: () => openWorkspacePage(p.id),
+        });
+      }
+    }
+    for (const d of customDbs) {
+      if (d.isDeleted) continue;
+      if (d.name.toLowerCase().includes(q) || (d.description || '').toLowerCase().includes(q)) {
+        items.push({
+          id: d.id,
+          type: 'Custom Database',
+          title: d.name,
+          subtitle: d.isInline ? 'Inline DB' : 'Full-page DB',
+          module: 'databases',
+          onOpen: () => openDatabase(d.id),
+        });
+      }
+    }
 
     for (const t of tasks) {
       if (t.title.toLowerCase().includes(q)) {
@@ -50,8 +118,21 @@ export function GlobalSearchModal({ open, onClose }: { open: boolean; onClose: (
         items.push({ id: s.id, type: 'Learning', title: s.title, subtitle: s.category, module: 'learning' });
       }
     }
-    return items.slice(0, 20);
-  }, [query, tasks, habits, goals, projects, notes, journalEntries, learningSubjects]);
+    return items.slice(0, 25);
+  }, [
+    queryText,
+    wsPages,
+    customDbs,
+    tasks,
+    habits,
+    goals,
+    projects,
+    notes,
+    journalEntries,
+    learningSubjects,
+    openWorkspacePage,
+    openDatabase,
+  ]);
 
   if (!open) return null;
 
@@ -67,9 +148,9 @@ export function GlobalSearchModal({ open, onClose }: { open: boolean; onClose: (
           <input
             type="text"
             autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search tasks, habits, goals, projects, notes, learning..."
+            value={queryText}
+            onChange={(e) => setQueryText(e.target.value)}
+            placeholder="Search workspace pages, databases, tasks, habits, goals, notes..."
             aria-label="Search across all LifeOS records"
             className="flex-1 bg-transparent text-sm font-medium text-[#181615] dark:text-[#F7F2E8] placeholder:text-[#575049] dark:placeholder:text-[#B8AFA3] focus:outline-none"
           />
@@ -84,13 +165,13 @@ export function GlobalSearchModal({ open, onClose }: { open: boolean; onClose: (
         </div>
 
         <div className="max-h-80 overflow-y-auto divide-y-2 divide-[#181615]/10 dark:divide-[#49423A]/50">
-          {!query.trim() ? (
+          {!queryText.trim() ? (
             <p className="p-6 text-center text-xs font-medium text-[#575049] dark:text-[#B8AFA3]">
               Start typing to search your personal LifeOS workspace.
             </p>
           ) : results.length === 0 ? (
             <p className="p-6 text-center text-xs font-medium text-[#575049] dark:text-[#B8AFA3]">
-              No matching records found for "{query}".
+              No matching records found for "{queryText}".
             </p>
           ) : (
             results.map((r) => (
@@ -98,7 +179,8 @@ export function GlobalSearchModal({ open, onClose }: { open: boolean; onClose: (
                 key={`${r.type}_${r.id}`}
                 type="button"
                 onClick={() => {
-                  setActiveModule(r.module);
+                  if (r.onOpen) r.onOpen();
+                  else setActiveModule(r.module);
                   onClose();
                 }}
                 className="w-full px-4 py-3 text-left hover:bg-[#FFF4D6] dark:hover:bg-[#272011] flex items-center justify-between gap-3 transition-colors"

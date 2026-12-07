@@ -60,6 +60,11 @@ export function AiAssistantView() {
     const finance = calculateFinanceSummary(transactions, budgets, getMonthKey());
     return {
       todayKey,
+      dateInfo: {
+        todayKey,
+        localTime: new Date().toLocaleTimeString(),
+        weekday: new Date().toLocaleDateString('en-US', { weekday: 'long' }),
+      },
       activeTasks: tasks
         .filter((t) => !t.archived && t.status !== 'Completed')
         .slice(0, 20)
@@ -138,7 +143,7 @@ export function AiAssistantView() {
         assistantConfig: {
           name: preferences.assistantName || 'LifeOS Assistant',
           personality: preferences.assistantPersonality || 'Calm, structured, practical.',
-          model: preferences.aiModel || 'gemini-4-hydrogen',
+          model: preferences.aiModel || 'gemini-3.6-flash',
         },
       });
 
@@ -209,7 +214,7 @@ export function AiAssistantView() {
             {preferences.assistantName || 'LifeOS Assistant'}
           </h1>
           <p className="text-sm text-[#575049] dark:text-[#C5BEB2] mt-1">
-            Grounded in your live LifeOS records ({preferences.aiModel || 'gemini-4-hydrogen'}).
+            Grounded in your live LifeOS records ({preferences.aiModel || 'gemini-3.6-flash'}).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">

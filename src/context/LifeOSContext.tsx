@@ -91,6 +91,12 @@ interface LifeOSContextValue {
   aiActionLogs: AiActionLog[];
   activeModule: ModuleId;
   setActiveModule: (mod: ModuleId) => void;
+  targetWorkspacePageId: string | null;
+  setTargetWorkspacePageId: (id: string | null) => void;
+  openWorkspacePage: (pageId: string) => void;
+  targetDatabaseId: string | null;
+  setTargetDatabaseId: (id: string | null) => void;
+  openDatabase: (databaseId: string) => void;
   firestoreConnected: boolean;
   toast: { message: string; type: 'success' | 'error' } | null;
   notify: (message: string, type?: 'success' | 'error') => void;
@@ -132,7 +138,19 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [firestoreConnected, setFirestoreConnected] = useState(true);
   const [activeModule, setActiveModuleState] = useState<ModuleId>('dashboard');
+  const [targetWorkspacePageId, setTargetWorkspacePageId] = useState<string | null>(null);
+  const [targetDatabaseId, setTargetDatabaseId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  const openWorkspacePage = useCallback((pageId: string) => {
+    setTargetWorkspacePageId(pageId);
+    setActiveModuleState('workspace');
+  }, []);
+
+  const openDatabase = useCallback((databaseId: string) => {
+    setTargetDatabaseId(databaseId);
+    setActiveModuleState('databases');
+  }, []);
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [prefsList, setPrefsList] = useState<UserPreferences[]>([]);
@@ -689,6 +707,12 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
     aiActionLogs,
     activeModule,
     setActiveModule,
+    targetWorkspacePageId,
+    setTargetWorkspacePageId,
+    openWorkspacePage,
+    targetDatabaseId,
+    setTargetDatabaseId,
+    openDatabase,
     firestoreConnected,
     toast,
     notify,

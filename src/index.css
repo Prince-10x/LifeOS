@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
@@ -108,4 +109,133 @@
 
 .dark ::-webkit-scrollbar-thumb {
   background: rgba(247, 242, 232, 0.22);
+}
+
+/* Tiptap / ProseMirror document typography */
+.lifeos-tiptap-editor > * + * {
+  margin-top: 0.65rem;
+}
+
+.lifeos-tiptap-editor h1 {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-top: 1.25rem;
+}
+
+.lifeos-tiptap-editor h2 {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 1rem;
+}
+
+.lifeos-tiptap-editor h3 {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 0.85rem;
+}
+
+.lifeos-tiptap-editor ul {
+  list-style-type: disc;
+  padding-left: 1.4rem;
+}
+
+.lifeos-tiptap-editor ol {
+  list-style-type: decimal;
+  padding-left: 1.4rem;
+}
+
+.lifeos-tiptap-editor ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.lifeos-tiptap-editor ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}
+
+.lifeos-tiptap-editor ul[data-type="taskList"] li > label input[type="checkbox"] {
+  margin-top: 0.3rem;
+  width: 1rem;
+  height: 1rem;
+  accent-color: #2446f5;
+  cursor: pointer;
+}
+
+.lifeos-tiptap-editor blockquote {
+  border-left: 4px solid #f4a900;
+  padding-left: 0.9rem;
+  font-style: italic;
+  opacity: 0.9;
+}
+
+.lifeos-tiptap-editor pre {
+  background: #181615;
+  color: #f7f2e8;
+  border-radius: 0.75rem;
+  padding: 0.9rem 1rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.825rem;
+  overflow-x: auto;
+}
+
+.lifeos-tiptap-editor code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.85em;
+  background: rgba(24, 22, 21, 0.08);
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.3rem;
+}
+
+.dark .lifeos-tiptap-editor code {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.lifeos-tiptap-editor pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.lifeos-tiptap-editor table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+
+.lifeos-tiptap-editor th,
+.lifeos-tiptap-editor td {
+  border: 1.5px solid rgba(24, 22, 21, 0.25);
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.dark .lifeos-tiptap-editor th,
+.dark .lifeos-tiptap-editor td {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.lifeos-tiptap-editor th {
+  background: #fff4d6;
+  font-weight: 700;
+}
+
+.dark .lifeos-tiptap-editor th {
+  background: #272011;
+}
+
+.lifeos-tiptap-editor p.is-editor-empty:first-child::before {
+  color: #8c8276;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
 }

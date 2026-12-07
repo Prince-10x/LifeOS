@@ -25,6 +25,8 @@ export function makeId(prefix: string): string {
 
 export const ALL_MODULES: ModuleId[] = [
   'dashboard',
+  'workspace',
+  'databases',
   'my-day',
   'habits',
   'discover-habits',
@@ -72,7 +74,7 @@ export function createDefaultPreferences(uid: string): UserPreferences {
     customTags: ['priority', 'deep-work', 'errand', 'review'],
     assistantName: 'LifeOS Assistant',
     assistantPersonality: 'Calm, structured, practical, and encouraging.',
-    aiModel: 'gemini-4-hydrogen',
+    aiModel: 'gemini-3.6-flash',
     aiConfirmActions: true,
     newsTopics: ['AI', 'Technology', 'Productivity', 'Programming'],
     defaultView: 'dashboard',
@@ -275,6 +277,15 @@ export const EXPORTABLE_COLLECTIONS = [
   'ai_conversations',
   'ai_messages',
   'ai_action_logs',
+  'workspaces',
+  'workspace_pages',
+  'page_versions',
+  'page_comments',
+  'databases',
+  'database_properties',
+  'database_views',
+  'database_records',
+  'database_templates',
 ] as const;
 
 export async function exportAllUserData(uid: string): Promise<Record<string, unknown>> {
