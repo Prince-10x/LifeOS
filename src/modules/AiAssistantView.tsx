@@ -1,23 +1,43 @@
-import React, { useMemo, useState } from 'react';
-import { Bot, Check, MessageSquarePlus, Send, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Bot,
+  Check,
+  Database,
+  MessageSquarePlus,
+  RefreshCw,
+  Send,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useLifeOS } from '../context/LifeOSContext';
-import { sendAiChat } from '../services/aiService';
+import { AiServiceError, sendAiChat } from '../services/aiService';
 import { createRecord, deleteRecord, makeId } from '../services/lifeosService';
 import type { AiProposedAction } from '../types/lifeos';
 import { calculateFinanceSummary, getMonthKey, isTaskOverdue, toDateKey } from '../utils/lifeosLogic';
 import { getMaxCardSurface, MAX_JEWEL_WASHES } from '../utils/themeStyles';
 
+const AI_MODEL_OPTIONS = [
+  { id: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash (Recommended)' },
+  { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite' },
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' },
+  { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite' },
+  { id: 'gemma-4-31b-it', label: 'Gemma 4 31B IT' },
+];
+
 const SUGGESTED_PROMPTS = [
   'Analyze my overdue tasks and recommend what to tackle first.',
-  'Create a Morning Hydration habit for daily tracking.',
+  'Summarize my workspace pages, knowledge notes, and active projects.',
+  'Create a Morning Hydration habit and a workspace page for my weekly review.',
   'Plan a 2-hour deep work block on my calendar for tomorrow at 09:00.',
-  'Summarize my habit consistency and goals progress.',
 ];
 
 export function AiAssistantView() {
   const {
     user,
     preferences,
+    updatePrefs,
     aiConversations,
     aiMessages,
     aiActionLogs,
@@ -27,8 +47,14 @@ export function AiAssistantView() {
     projects,
     calendarEvents,
     focusSessions,
+    learningSubjects,
     transactions,
     budgets,
+    workspacePages,
+    customDatabases,
+    notes,
+    aiHealth,
+    refreshAiHealth,
     executeAiAction,
     notify,
   } = useLifeOS();
@@ -37,10 +63,39 @@ export function AiAssistantView() {
   const [tab, setTab] = useState<'chat' | 'logs'>('chat');
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{ message: string; retryable: boolean } | null>(null);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+  const [includeWorkspaceContext, setIncludeWorkspaceContext] = useState(true);
   const [handledActionIds, setHandledActionIds] = useState<Record<string, 'executed' | 'rejected' | 'failed'>>({});
 
   const cardSurface = getMaxCardSurface(preferences.cardStyle);
+
+  // Restore handled action statuses per owner across reloads
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const raw = localStorage.getItem(`lifeos_handled_ai_actions_${user.uid}`);
+      if (raw) {
+        setHandledActionIds(JSON.parse(raw) as Record<string, 'executed' | 'rejected' | 'failed'>);
+      }
+    } catch {
+      // ignore invalid storage
+    }
+  }, [user?.uid]);
+
+  const persistActionStatus = (actionId: string, status: 'executed' | 'rejected' | 'failed') => {
+    setHandledActionIds((prev) => {
+      const next = { ...prev, [actionId]: status };
+      if (user) {
+        try {
+          localStorage.setItem(`lifeos_handled_ai_actions_${user.uid}`, JSON.stringify(next));
+        } catch {
+          // ignore quota
+        }
+      }
+      return next;
+    });
+  };
 
   const activeConv = useMemo(
     () => aiConversations.find((c) => c.id === selectedConvId) || aiConversations[0] || null,
@@ -58,7 +113,7 @@ export function AiAssistantView() {
   const buildSnapshot = () => {
     const todayKey = toDateKey();
     const finance = calculateFinanceSummary(transactions, budgets, getMonthKey());
-    return {
+    const base: Record<string, unknown> = {
       todayKey,
       dateInfo: {
         todayKey,
@@ -79,7 +134,21 @@ export function AiAssistantView() {
         .slice(0, 20)
         .map((h) => ({ name: h.name, frequency: h.frequency, category: h.category })),
       goals: goals.slice(0, 15).map((g) => ({ title: g.title, timeframe: g.timeframe, progress: g.progress, status: g.status })),
-      projects: projects.filter((p) => !p.archived).slice(0, 10).map((p) => ({ name: p.name, status: p.status, deadline: p.deadline })),
+      projects: projects.filter((p) => !p.archived).slice(0, 12).map((p) => ({
+        name: p.name,
+        status: p.status,
+        priority: p.priority,
+        deadline: p.deadline,
+        estimatedHours: p.estimatedHours,
+        actualHours: p.actualHours,
+      })),
+      learningSubjects: learningSubjects.slice(0, 10).map((s) => ({
+        title: s.title,
+        status: s.status,
+        loggedHours: Number(((s.loggedMinutes || 0) / 60).toFixed(1)),
+        targetHours: s.targetHours,
+        examDate: s.examDate,
+      })),
       upcomingEvents: calendarEvents.filter((e) => e.date >= todayKey).slice(0, 15).map((e) => ({ title: e.title, date: e.date, startTime: e.startTime })),
       focusMinutesLast7: focusSessions.reduce((s, f) => s + f.actualMinutes, 0),
       financeMonthSummaryINR: {
@@ -88,6 +157,36 @@ export function AiAssistantView() {
         net: finance.netSavings,
       },
     };
+
+    if (includeWorkspaceContext) {
+      base.workspacePages = workspacePages
+        .filter((p) => !p.isDeleted && !p.isArchived)
+        .slice(0, 20)
+        .map((p) => ({
+          title: p.title,
+          tags: p.tags ?? [],
+          wordCount: p.wordCount ?? 0,
+          excerpt: (p.plainText || '').slice(0, 240),
+        }));
+      base.customDatabases = customDatabases
+        .filter((d) => !d.isDeleted && !d.isArchived)
+        .slice(0, 15)
+        .map((d) => ({
+          name: d.name,
+          description: d.description || '',
+        }));
+      base.quickNotes = notes
+        .filter((n) => !n.archived)
+        .slice(0, 10)
+        .map((n) => ({
+          title: n.title,
+          folder: n.folder,
+          tags: n.tags ?? [],
+          excerpt: n.content.slice(0, 200),
+        }));
+    }
+
+    return base;
   };
 
   const handleNewConversation = async () => {
@@ -97,14 +196,16 @@ export function AiAssistantView() {
       title: `Session ${toDateKey()}`,
     });
     setSelectedConvId(id);
+    setErrorState(null);
+    setLastFailedPrompt(null);
   };
 
-  const handleSend = async (promptText?: string) => {
+  const handleSend = async (promptText?: string, isRetry = false) => {
     if (!user) return;
     const text = (promptText ?? input).trim();
     if (!text || sending) return;
 
-    setErrorMsg(null);
+    setErrorState(null);
     setSending(true);
     try {
       let convId = activeConv?.id;
@@ -116,20 +217,22 @@ export function AiAssistantView() {
         setSelectedConvId(convId);
       }
 
-      if (!promptText) setInput('');
+      if (!promptText && !isRetry) setInput('');
 
-      // Save user message (ai_messages has hasUpdatedAt: false)
-      await createRecord(
-        user.uid,
-        'ai_messages',
-        makeId('msg'),
-        {
-          conversationId: convId,
-          role: 'user',
-          content: text,
-        },
-        { hasUpdatedAt: false }
-      );
+      // Save user message only on initial send (avoid duplicate rows on retry)
+      if (!isRetry) {
+        await createRecord(
+          user.uid,
+          'ai_messages',
+          makeId('msg'),
+          {
+            conversationId: convId,
+            role: 'user',
+            content: text.slice(0, 14800),
+          },
+          { hasUpdatedAt: false }
+        );
+      }
 
       const history = convMessages.slice(-12).map((m) => ({
         role: m.role,
@@ -149,14 +252,10 @@ export function AiAssistantView() {
 
       const proposedActions = res.proposedActions || [];
 
-      // Auto-execute only if user turned off confirmation gate
       if (!preferences.aiConfirmActions && proposedActions.length > 0) {
         for (const act of proposedActions) {
           const outcome = await executeAiAction(act);
-          setHandledActionIds((prev) => ({
-            ...prev,
-            [act.id]: outcome.ok ? 'executed' : 'failed',
-          }));
+          persistActionStatus(act.id, outcome.ok ? 'executed' : 'failed');
         }
       }
 
@@ -167,14 +266,17 @@ export function AiAssistantView() {
         {
           conversationId: convId,
           role: 'assistant',
-          content: res.reply,
+          content: res.reply.slice(0, 14800),
           proposedActions: proposedActions.length > 0 ? proposedActions : undefined,
         },
         { hasUpdatedAt: false }
       );
+      setLastFailedPrompt(null);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to reach AI Assistant.';
-      setErrorMsg(msg);
+      const retryable = err instanceof AiServiceError ? err.retryable : true;
+      setErrorState({ message: msg, retryable });
+      setLastFailedPrompt(text);
       notify(msg, 'error');
     } finally {
       setSending(false);
@@ -183,15 +285,12 @@ export function AiAssistantView() {
 
   const handleConfirmAction = async (act: AiProposedAction) => {
     const res = await executeAiAction(act);
-    setHandledActionIds((prev) => ({
-      ...prev,
-      [act.id]: res.ok ? 'executed' : 'failed',
-    }));
+    persistActionStatus(act.id, res.ok ? 'executed' : 'failed');
   };
 
   const handleRejectAction = async (act: AiProposedAction) => {
     if (!user) return;
-    setHandledActionIds((prev) => ({ ...prev, [act.id]: 'rejected' }));
+    persistActionStatus(act.id, 'rejected');
     await createRecord(
       user.uid,
       'ai_action_logs',
@@ -214,10 +313,36 @@ export function AiAssistantView() {
             {preferences.assistantName || 'LifeOS Assistant'}
           </h1>
           <p className="text-sm text-[#575049] dark:text-[#C5BEB2] mt-1">
-            Grounded in your live LifeOS records ({preferences.aiModel || 'gemini-3.6-flash'}).
+            Personal Q&amp;A across tasks, workspace pages, databases, projects, habits, goals, and finances.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={preferences.aiModel || 'gemini-3.6-flash'}
+            onChange={(e) => updatePrefs({ aiModel: e.target.value })}
+            aria-label="Select Gemini Model"
+            className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-1.5 text-xs font-bold text-[#181615] dark:text-[#FBF8F1]"
+          >
+            {AI_MODEL_OPTIONS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setIncludeWorkspaceContext((v) => !v)}
+            className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+              includeWorkspaceContext
+                ? 'bg-[#0E8A5E] text-white'
+                : 'bg-[#FAF5EA] dark:bg-[#141210] text-[#575049] dark:text-[#C5BEB2]'
+            }`}
+          >
+            <Database className="h-3.5 w-3.5" />
+            Workspace Context: {includeWorkspaceContext ? 'ON' : 'OFF'}
+          </button>
+
           <div className="flex items-center gap-1 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-1">
             <button
               onClick={() => setTab('chat')}
@@ -249,6 +374,25 @@ export function AiAssistantView() {
           </button>
         </div>
       </div>
+
+      {aiHealth.checked && (!aiHealth.aiConfigured || aiHealth.error) && (
+        <div className={`rounded-2xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]} p-4 flex flex-wrap items-center justify-between gap-3`}>
+          <div className="flex items-center gap-2.5 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>
+              {aiHealth.error || 'AI service is currently unavailable. Check GEMINI_API_KEY configuration in server environment.'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={refreshAiHealth}
+            className="max-btn inline-flex items-center gap-1.5 rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] px-3 py-1.5 text-xs font-bold text-[#181615] dark:text-[#FBF8F1]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Re-check Health
+          </button>
+        </div>
+      )}
 
       {tab === 'logs' ? (
         <div className={`${cardSurface} rounded-2xl p-5`}>
@@ -326,7 +470,7 @@ export function AiAssistantView() {
                       Ask {preferences.assistantName || 'LifeOS Assistant'}
                     </h2>
                     <p className="text-xs text-[#575049] dark:text-[#C5BEB2] mt-1 max-w-md mx-auto">
-                      Your assistant reads your live tasks, habits, goals, events, and finances to give grounded advice or propose LifeOS actions for your approval.
+                      Your assistant reads your live workspace pages, custom databases, tasks, habits, goals, events, and finances to give grounded answers or propose LifeOS actions.
                     </p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-xl mx-auto">
@@ -410,9 +554,22 @@ export function AiAssistantView() {
                   Thinking with LifeOS context...
                 </div>
               )}
-              {errorMsg && (
-                <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]} p-3 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]`}>
-                  {errorMsg}
+              {errorState && (
+                <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]} p-3.5 flex flex-wrap items-center justify-between gap-3`}>
+                  <div className="text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+                    {errorState.message}
+                  </div>
+                  {errorState.retryable && lastFailedPrompt && (
+                    <button
+                      type="button"
+                      disabled={sending}
+                      onClick={() => handleSend(lastFailedPrompt, true)}
+                      className="max-btn inline-flex items-center gap-1.5 rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] px-3 py-1.5 text-xs font-bold text-[#181615] dark:text-[#FBF8F1]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Retry Request
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -427,7 +584,7 @@ export function AiAssistantView() {
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about your schedule, habits, goals, finances, or ask to create items..."
+                placeholder="Ask about your workspace, notes, schedule, habits, goals, finances, or create items..."
                 className="flex-1 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-4 py-2.5 text-sm text-[#181615] dark:text-[#FBF8F1] outline-none focus:border-[#2446F5]"
               />
               <button

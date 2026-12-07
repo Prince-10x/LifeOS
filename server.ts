@@ -44,12 +44,20 @@ interface AuthenticatedRequest extends Request {
 async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Authentication required. Missing Bearer token.' });
+    res.status(401).json({
+      error: 'Authentication required. Please sign in again.',
+      code: 'AUTH_MISSING',
+      retryable: false,
+    });
     return;
   }
   const token = authHeader.slice('Bearer '.length).trim();
   if (!token) {
-    res.status(401).json({ error: 'Authentication required. Empty token.' });
+    res.status(401).json({
+      error: 'Authentication required. Session token is empty.',
+      code: 'AUTH_MISSING',
+      retryable: false,
+    });
     return;
   }
   try {
@@ -59,7 +67,14 @@ async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextF
     next();
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Invalid token';
-    res.status(401).json({ error: `Invalid or expired session token: ${msg}` });
+    const isExpired = msg.toLowerCase().includes('expired');
+    res.status(401).json({
+      error: isExpired
+        ? 'Your session token expired. Retrying with a fresh session token...'
+        : `Session authentication failed: ${msg}`,
+      code: isExpired ? 'AUTH_EXPIRED' : 'AUTH_INVALID',
+      retryable: isExpired,
+    });
   }
 }
 
@@ -84,9 +99,13 @@ function resolveModel(requested?: unknown): string {
   return DEFAULT_GEMINI_MODEL;
 }
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function isFallbackEligibleError(err: unknown): boolean {
   const status = (err as { status?: number; code?: number })?.status ?? (err as { code?: number })?.code;
-  if (status === 503 || status === 429 || status === 500 || status === 404) return true;
+  if (status === 503 || status === 429 || status === 500 || status === 404 || status === 504) return true;
   const msg = err instanceof Error ? err.message : String(err ?? '');
   return (
     msg.includes('503') ||
@@ -96,11 +115,17 @@ function isFallbackEligibleError(err: unknown): boolean {
     msg.includes('RESOURCE_EXHAUSTED') ||
     msg.includes('404') ||
     msg.includes('NOT_FOUND') ||
-    msg.includes('no longer available')
+    msg.includes('no longer available') ||
+    msg.includes('ETIMEDOUT') ||
+    msg.includes('ECONNRESET') ||
+    msg.includes('fetch failed')
   );
 }
 
-function formatGeminiError(err: unknown, fallbackMessage: string): { status: number; message: string } {
+function formatGeminiError(
+  err: unknown,
+  fallbackMessage: string
+): { status: number; message: string; code: string; retryable: boolean } {
   const raw = err instanceof Error ? err.message : String(err ?? fallbackMessage);
   let parsedMsg = raw;
   let parsedCode = (err as { status?: number; code?: number })?.status ?? 500;
@@ -117,74 +142,176 @@ function formatGeminiError(err: unknown, fallbackMessage: string): { status: num
   }
 
   if (parsedMsg.includes('GEMINI_API_KEY')) {
-    return { status: 503, message: 'GEMINI_API_KEY is not configured in server Secrets.' };
-  }
-  if (parsedCode === 400 || parsedCode === 403 || raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED')) {
     return {
-      status: parsedCode,
-      message: 'Gemini API key permission error. Verify GEMINI_API_KEY in Settings > Secrets.',
+      status: 503,
+      code: 'AI_KEY_MISSING',
+      retryable: false,
+      message: 'GEMINI_API_KEY is not configured in the server environment.',
+    };
+  }
+  if (parsedCode === 400 || parsedCode === 401 || parsedCode === 403 || raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED')) {
+    return {
+      status: parsedCode === 400 ? 400 : 403,
+      code: parsedCode === 400 ? 'AI_BAD_REQUEST' : 'AI_KEY_INVALID',
+      retryable: false,
+      message:
+        parsedCode === 400 && !raw.includes('API_KEY_INVALID')
+          ? `AI request could not be processed: ${parsedMsg}`
+          : 'Gemini API key authentication failed. Verify GEMINI_API_KEY in environment configuration.',
     };
   }
   if (parsedCode === 503 || raw.includes('UNAVAILABLE') || raw.includes('high demand')) {
     return {
       status: 503,
-      message: 'All configured AI models are temporarily busy. Please retry in a few seconds.',
+      code: 'MODEL_UNAVAILABLE',
+      retryable: true,
+      message: 'All configured AI models are temporarily experiencing high demand. Please click Retry in a moment.',
     };
   }
   if (parsedCode === 429 || raw.includes('RESOURCE_EXHAUSTED')) {
     return {
       status: 429,
-      message: 'AI rate limit reached momentarily. Please wait a moment and try again.',
+      code: 'RATE_LIMITED',
+      retryable: true,
+      message: 'AI rate limit reached momentarily. Please wait a few seconds and click Retry.',
     };
   }
-  return { status: parsedCode >= 400 && parsedCode < 600 ? parsedCode : 500, message: parsedMsg || fallbackMessage };
+  return {
+    status: parsedCode >= 400 && parsedCode < 600 ? parsedCode : 500,
+    code: 'AI_REQUEST_FAILED',
+    retryable: parsedCode >= 500,
+    message: parsedMsg || fallbackMessage,
+  };
+}
+
+function safeExtractResponseText(response: { text?: string; candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }): string {
+  try {
+    if (typeof response.text === 'string' && response.text.trim()) {
+      return response.text.trim();
+    }
+  } catch {
+    // fallback to candidates inspection
+  }
+  const parts = response.candidates?.[0]?.content?.parts ?? [];
+  return parts
+    .map((p) => (typeof p.text === 'string' ? p.text : ''))
+    .join('')
+    .trim();
+}
+
+function normalizeChatContents(
+  history: unknown,
+  currentMessage: string
+): { role: 'user' | 'model'; parts: { text: string }[] }[] {
+  const cleanMsg = currentMessage.trim().slice(0, 6000);
+  const rawList = Array.isArray(history)
+    ? history
+        .slice(-14)
+        .filter(
+          (m: unknown): m is { role: 'user' | 'assistant'; content: string } =>
+            typeof m === 'object' &&
+            m !== null &&
+            ((m as { role?: string }).role === 'user' || (m as { role?: string }).role === 'assistant') &&
+            typeof (m as { content?: string }).content === 'string' &&
+            (m as { content: string }).content.trim().length > 0
+        )
+    : [];
+
+  // Ensure strictly alternating user -> model turns starting with user
+  const merged: { role: 'user' | 'model'; text: string }[] = [];
+  for (const item of rawList) {
+    const role: 'user' | 'model' = item.role === 'assistant' ? 'model' : 'user';
+    const snippet = item.content.trim().slice(0, 4000);
+    if (merged.length === 0 && role === 'model') {
+      continue;
+    }
+    const last = merged[merged.length - 1];
+    if (last && last.role === role) {
+      last.text = `${last.text}\n\n${snippet}`.slice(0, 4500);
+    } else {
+      merged.push({ role, text: snippet });
+    }
+  }
+
+  // Avoid duplicating the current prompt if it was already persisted at the end of history
+  const lastTurn = merged[merged.length - 1];
+  if (lastTurn && lastTurn.role === 'user' && lastTurn.text.trim() === cleanMsg) {
+    merged.pop();
+  }
+  // If trailing turn is still user (e.g., an unanswered previous turn), drop or merge cleanly
+  if (merged.length > 0 && merged[merged.length - 1].role === 'user') {
+    merged.pop();
+  }
+
+  const contents = merged.map((t) => ({ role: t.role, parts: [{ text: t.text }] }));
+  contents.push({ role: 'user', parts: [{ text: cleanMsg }] });
+  return contents;
 }
 
 async function generateWithFallback<T>(
   primaryModel: string,
   invoke: (model: string) => Promise<T>,
   options: { allowGemmaTextFallback?: boolean; invokePlainText?: (model: string) => Promise<T> } = {}
-): Promise<{ result: T; modelUsed: string }> {
+): Promise<{ result: T; modelUsed: string; triedModels: string[] }> {
   const orderedGemini = [
     ...(primaryModel !== 'gemma-4-31b-it' ? [primaryModel] : []),
     ...GEMINI_FALLBACK_ORDER.filter((m) => m !== primaryModel),
   ];
 
   let lastErr: unknown;
+  const triedModels: string[] = [];
 
-  // If user explicitly picked open-source gemma-4-31b-it and plain-text handler is available, try it first
   if (primaryModel === 'gemma-4-31b-it' && options.invokePlainText) {
+    triedModels.push('gemma-4-31b-it');
     try {
       const result = await options.invokePlainText('gemma-4-31b-it');
-      return { result, modelUsed: 'gemma-4-31b-it' };
+      return { result, modelUsed: 'gemma-4-31b-it', triedModels };
     } catch (err) {
       lastErr = err;
-      if (!isFallbackEligibleError(err)) throw err;
+      if (!isFallbackEligibleError(err)) throw Object.assign(err instanceof Error ? err : new Error(String(err)), { triedModels });
     }
   }
 
-  for (const model of orderedGemini) {
+  for (let i = 0; i < orderedGemini.length; i++) {
+    const model = orderedGemini[i];
+    triedModels.push(model);
     try {
       const result = await invoke(model);
-      return { result, modelUsed: model };
+      return { result, modelUsed: model, triedModels };
     } catch (err) {
       lastErr = err;
       if (!isFallbackEligibleError(err)) {
-        throw err;
+        throw Object.assign(err instanceof Error ? err : new Error(String(err)), { triedModels });
+      }
+      if (i < orderedGemini.length - 1) {
+        await sleep(180);
       }
     }
   }
 
-  // Final open-source Gemma 4 fallback when supported (e.g. Chat / Study Tutor)
   if (options.allowGemmaTextFallback && options.invokePlainText && primaryModel !== 'gemma-4-31b-it') {
+    triedModels.push('gemma-4-31b-it');
     try {
       const result = await options.invokePlainText('gemma-4-31b-it');
-      return { result, modelUsed: 'gemma-4-31b-it' };
+      return { result, modelUsed: 'gemma-4-31b-it', triedModels };
     } catch (err) {
       lastErr = err;
     }
   }
 
+  // Final brief backoff retry on default flash model in case of momentary 503 spike
+  await sleep(450);
+  triedModels.push(`${DEFAULT_GEMINI_MODEL}:retry`);
+  try {
+    const result = await invoke(DEFAULT_GEMINI_MODEL);
+    return { result, modelUsed: DEFAULT_GEMINI_MODEL, triedModels };
+  } catch (retryErr) {
+    lastErr = retryErr;
+  }
+
+  if (lastErr instanceof Error) {
+    (lastErr as Error & { triedModels?: string[] }).triedModels = triedModels;
+  }
   throw lastErr;
 }
 
@@ -279,6 +406,19 @@ const LIFEOS_TOOLS: FunctionDeclaration[] = [
       required: ['title', 'content', 'folder'],
     },
   },
+  {
+    name: 'create_workspace_page',
+    description: 'Create a new Notion-style Workspace / Knowledge Wiki page with structured text content.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: 'Workspace page title' },
+        content: { type: Type.STRING, description: 'Plain text paragraphs (separated by double newlines) for the page body' },
+        tags: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Up to 5 short knowledge tags' },
+      },
+      required: ['title', 'content'],
+    },
+  },
 ];
 
 const app = express();
@@ -289,6 +429,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
     status: 'ok',
     aiConfigured: Boolean(process.env.GEMINI_API_KEY),
     defaultModel: DEFAULT_GEMINI_MODEL,
+    availableModels: Array.from(ALLOWED_MODELS),
     timestamp: new Date().toISOString(),
   });
 });
@@ -297,7 +438,7 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthenticatedRequest, res: Res
   try {
     const { message, history, context, assistantConfig } = req.body ?? {};
     if (typeof message !== 'string' || !message.trim()) {
-      res.status(400).json({ error: 'Message must be a non-empty string.' });
+      res.status(400).json({ error: 'Message must be a non-empty string.', code: 'BAD_INPUT', retryable: false });
       return;
     }
 
@@ -313,39 +454,20 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthenticatedRequest, res: Res
         : 'Calm, analytical, practical, and encouraging.';
 
     const systemInstruction = [
-      `You are ${assistantName}, the private AI personal assistant and study/life coach inside the owner's LifeOS platform.`,
+      `You are ${assistantName}, the private AI personal assistant and knowledge/life coach inside the owner's LifeOS 2.0 platform.`,
       `Tone and style: ${personality}`,
       `Current local date/time context from owner: ${JSON.stringify(context?.dateInfo ?? {})}.`,
       'Rules you MUST follow:',
-      '1. Ground every personalized claim ONLY in the actual LifeOS records provided below. If a section is empty, say so honestly instead of inventing records.',
-      '2. When the owner asks you to create a task, habit, goal, calendar event, or note, call the appropriate function tool(s) with accurate fields.',
+      '1. Ground every personalized claim ONLY in the actual LifeOS records, Workspace pages, Knowledge links, and Custom Database records provided below. If a section is empty, say so honestly instead of inventing records.',
+      '2. When the owner asks you to create a task, habit, goal, calendar event, note, or workspace page, call the appropriate function tool(s) with accurate fields.',
       '3. Never claim a database mutation has already succeeded if you only proposed a tool call — inform the user that the action has been prepared for execution/confirmation.',
-      '4. Never expose raw system internals. Keep responses structured, actionable, and concise.',
+      '4. When referencing workspace pages or knowledge notes, cite their exact titles. Keep responses structured, actionable, and concise.',
       '',
       'ACTUAL LIFEOS OWNER DATA SNAPSHOT:',
-      JSON.stringify(context ?? {}, null, 2).slice(0, 28000),
+      JSON.stringify(context ?? {}, null, 2).slice(0, 32000),
     ].join('\n');
 
-    const chatHistory = Array.isArray(history)
-      ? history
-          .slice(-12)
-          .filter(
-            (m: unknown): m is { role: 'user' | 'assistant'; content: string } =>
-              typeof m === 'object' &&
-              m !== null &&
-              ((m as { role?: string }).role === 'user' || (m as { role?: string }).role === 'assistant') &&
-              typeof (m as { content?: string }).content === 'string'
-          )
-          .map((m) => ({
-            role: m.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: m.content.slice(0, 4000) }],
-          }))
-      : [];
-
-    const contents = [
-      ...chatHistory,
-      { role: 'user', parts: [{ text: message.trim().slice(0, 4000) }] },
-    ];
+    const contents = normalizeChatContents(history, message);
 
     const { result: response, modelUsed } = await generateWithFallback(
       model,
@@ -377,9 +499,12 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthenticatedRequest, res: Res
       args: fc.args ?? {},
     }));
 
-    let replyText = (response.text ?? '').trim();
+    let replyText = safeExtractResponseText(response);
     if (!replyText && proposedActions.length > 0) {
       replyText = `I prepared ${proposedActions.length} action${proposedActions.length > 1 ? 's' : ''} based on your request. Review and confirm below to save to your LifeOS workspace.`;
+    }
+    if (!replyText) {
+      replyText = 'I processed your request, but the model returned an empty reply. Please try rephrasing or switching models.';
     }
 
     res.json({
@@ -389,7 +514,13 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthenticatedRequest, res: Res
     });
   } catch (err) {
     const formatted = formatGeminiError(err, 'Failed to reach Gemini API.');
-    res.status(formatted.status).json({ error: formatted.message });
+    const triedModels = (err as { triedModels?: string[] })?.triedModels;
+    res.status(formatted.status).json({
+      error: formatted.message,
+      code: formatted.code,
+      retryable: formatted.retryable,
+      triedModels,
+    });
   }
 });
 
@@ -397,7 +528,7 @@ app.post('/api/ai/tutor', requireAuth, async (req: AuthenticatedRequest, res: Re
   try {
     const { subject, mode, question, model: requestedModel } = req.body ?? {};
     if (typeof question !== 'string' || !question.trim()) {
-      res.status(400).json({ error: 'Please enter a topic or question for the AI Study Tutor.' });
+      res.status(400).json({ error: 'Please enter a topic or question for the AI Study Tutor.', code: 'BAD_INPUT', retryable: false });
       return;
     }
 
@@ -448,12 +579,16 @@ app.post('/api/ai/tutor', requireAuth, async (req: AuthenticatedRequest, res: Re
     );
 
     res.json({
-      answer: (response.text ?? '').trim(),
+      answer: safeExtractResponseText(response),
       modelUsed,
     });
   } catch (err) {
     const formatted = formatGeminiError(err, 'Failed to get AI Study Tutor response.');
-    res.status(formatted.status).json({ error: formatted.message });
+    res.status(formatted.status).json({
+      error: formatted.message,
+      code: formatted.code,
+      retryable: formatted.retryable,
+    });
   }
 });
 

@@ -5,6 +5,7 @@ import {
   Focus,
   History,
   Image as ImageIcon,
+  Link2,
   Lock,
   Maximize2,
   MessageSquare,
@@ -12,6 +13,7 @@ import {
   PanelLeft,
   RotateCcw,
   Star,
+  Tag,
   Trash2,
   Unlock,
   X,
@@ -43,7 +45,12 @@ import type {
   Workspace,
   WorkspacePage,
 } from '../types/workspace';
-import { getPageBreadcrumbs, jsonToMarkdown } from '../utils/workspaceLogic';
+import {
+  computeKnowledgeBacklinks,
+  extractWikiMentions,
+  getPageBreadcrumbs,
+  jsonToMarkdown,
+} from '../utils/workspaceLogic';
 import { BlockDocumentEditor } from '../components/editor/BlockDocumentEditor';
 import { PageTreeSidebar } from '../components/workspace/PageTreeSidebar';
 import {
@@ -80,6 +87,8 @@ export function WorkspaceView() {
   const [newCommentText, setNewCommentText] = useState('');
   const [snapshotNote, setSnapshotNote] = useState('');
   const [titleDraft, setTitleDraft] = useState('');
+  const [tagDraft, setTagDraft] = useState('');
+  const [linkSelectId, setLinkSelectId] = useState('');
 
   useEffect(() => {
     if (!user) return;
@@ -165,6 +174,16 @@ export function WorkspaceView() {
   const breadcrumbs = useMemo(
     () => (activePage ? getPageBreadcrumbs(workspacePages, activePage.id) : []),
     [workspacePages, activePage]
+  );
+
+  const backlinksMap = useMemo(() => computeKnowledgeBacklinks(pages), [pages]);
+  const incomingBacklinks = useMemo(
+    () => (activePage ? backlinksMap.get(activePage.id) ?? [] : []),
+    [backlinksMap, activePage]
+  );
+  const outgoingMentionTitles = useMemo(
+    () => (activePage ? extractWikiMentions(activePage.plainText || '') : []),
+    [activePage]
   );
 
   const handleSelectPage = useCallback(
@@ -637,6 +656,180 @@ export function WorkspaceView() {
               onCreateInlineDatabase={handleCreateInlineDatabase}
               onAutosave={handleAutosave}
             />
+
+            {/* Phase 7: Knowledge Tags, Linked Pages & Backlinks */}
+            {!focusMode && (
+              <div className="max-w-4xl mx-auto w-full px-4 sm:px-8 pb-10 space-y-4">
+                <div className="rounded-2xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#181615] dark:text-[#FBF8F1]">
+                      <Tag className="w-3.5 h-3.5 text-[#7C2AE8]" /> Knowledge Tags &amp; Linked References
+                    </span>
+                    <span className="text-[11px] font-mono text-[#5E574E] dark:text-[#A9A094]">
+                      Tip: type [[Page Title]] in your document to auto-link pages
+                    </span>
+                  </div>
+
+                  {/* Tags row */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(activePage.tags ?? []).map((tg) => (
+                      <span
+                        key={tg}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#1C1917] text-xs font-bold"
+                      >
+                        #{tg}
+                        <button
+                          type="button"
+                          aria-label={`Remove tag ${tg}`}
+                          onClick={async () => {
+                            const next = (activePage.tags ?? []).filter((x) => x !== tg);
+                            await updateRecord(user.uid, 'workspace_pages', activePage.id, { tags: next });
+                          }}
+                          className="text-[#EA4C2B] hover:opacity-80"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const clean = tagDraft.trim().replace(/^#/, '').slice(0, 32);
+                        if (!clean) return;
+                        const existing = activePage.tags ?? [];
+                        if (!existing.includes(clean)) {
+                          await updateRecord(user.uid, 'workspace_pages', activePage.id, {
+                            tags: [...existing, clean].slice(0, 25),
+                          });
+                        }
+                        setTagDraft('');
+                      }}
+                      className="inline-flex items-center gap-1"
+                    >
+                      <input
+                        value={tagDraft}
+                        onChange={(e) => setTagDraft(e.target.value)}
+                        placeholder="+ Add tag"
+                        className="w-28 px-2 py-1 rounded-lg border border-[#181615]/30 dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#1C1917] text-xs"
+                      />
+                    </form>
+                  </div>
+
+                  {/* Outgoing & Incoming Backlinks */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#181615]/15 dark:border-[#49423A]">
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094]">
+                        Linked Pages ({(activePage.linkedPageIds ?? []).length + outgoingMentionTitles.length})
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(activePage.linkedPageIds ?? []).map((lid) => {
+                          const target = pages.find((p) => p.id === lid);
+                          if (!target) return null;
+                          return (
+                            <span
+                              key={lid}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#181615] dark:border-[#49423A] bg-[#EEF2FF] dark:bg-[#1E2235] text-xs font-semibold"
+                            >
+                              <button type="button" onClick={() => handleSelectPage(target.id)} className="hover:underline">
+                                <Link2 className="w-3 h-3 inline mr-1" />
+                                {target.title}
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Unlink page"
+                                onClick={async () => {
+                                  const next = (activePage.linkedPageIds ?? []).filter((x) => x !== lid);
+                                  await updateRecord(user.uid, 'workspace_pages', activePage.id, { linkedPageIds: next });
+                                }}
+                                className="text-[#EA4C2B]"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </span>
+                          );
+                        })}
+                        {outgoingMentionTitles.map((mt) => {
+                          const match = pages.find(
+                            (p) => !p.isDeleted && p.title.trim().toLowerCase() === mt.toLowerCase()
+                          );
+                          return match ? (
+                            <button
+                              key={`m_${mt}`}
+                              type="button"
+                              onClick={() => handleSelectPage(match.id)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#181615]/40 bg-[#FFFDF8] dark:bg-[#1C1917] text-xs font-semibold hover:underline"
+                            >
+                              [[{match.title}]]
+                            </button>
+                          ) : (
+                            <span
+                              key={`m_${mt}`}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-dashed border-[#181615]/40 text-xs opacity-70"
+                            >
+                              [[{mt}]] (unlinked)
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <div className="flex items-center gap-1.5 pt-1">
+                        <select
+                          value={linkSelectId}
+                          onChange={(e) => setLinkSelectId(e.target.value)}
+                          className="flex-1 px-2 py-1 rounded-lg border border-[#181615]/30 dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#1C1917] text-xs"
+                        >
+                          <option value="">Link another workspace page...</option>
+                          {pages
+                            .filter((p) => !p.isDeleted && p.id !== activePage.id && !(activePage.linkedPageIds ?? []).includes(p.id))
+                            .map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.title}
+                              </option>
+                            ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={!linkSelectId}
+                          onClick={async () => {
+                            if (!linkSelectId) return;
+                            const next = [...(activePage.linkedPageIds ?? []), linkSelectId].slice(0, 50);
+                            await updateRecord(user.uid, 'workspace_pages', activePage.id, { linkedPageIds: next });
+                            setLinkSelectId('');
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-[#2446F5] text-white text-xs font-bold disabled:opacity-40"
+                        >
+                          Link
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094]">
+                        Backlinks / Referenced By ({incomingBacklinks.length})
+                      </div>
+                      {incomingBacklinks.length === 0 ? (
+                        <p className="text-xs text-[#5E574E] dark:text-[#A9A094]">
+                          No other pages reference this page yet.
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {incomingBacklinks.map((src) => (
+                            <button
+                              key={src.id}
+                              type="button"
+                              onClick={() => handleSelectPage(src.id)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#181615] dark:border-[#49423A] bg-[#E8F8F0] dark:bg-[#112A20] text-xs font-bold hover:underline"
+                            >
+                              <Link2 className="w-3 h-3 text-[#0E8A5E]" />
+                              {src.title}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>

@@ -995,3 +995,410 @@ export function extractDateSpan(
   return null;
 }
 
+// ============================================================
+// PHASE 7: KNOWLEDGE MANAGEMENT, BACKLINKS & RELATIONSHIP GRAPH
+// ============================================================
+
+import type {
+  AutomationCondition,
+  CustomDatabase,
+  FormFieldSchema,
+  FormSubmission,
+} from '../types/workspace';
+import type { Project, Task } from '../types/lifeos';
+
+/**
+ * Extract unique `[[Page Title]]` wiki mentions from plain text.
+ */
+export function extractWikiMentions(plainText: string): string[] {
+  if (!plainText) return [];
+  const matches = plainText.matchAll(/\[\[([^[\]]{1,160})\]\]/g);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const m of matches) {
+    const clean = m[1].trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+    if (out.length >= 50) break;
+  }
+  return out;
+}
+
+/**
+ * Compute backlinks map: pageId -> array of pages that reference it via `linkedPageIds` or `[[Title]]`.
+ */
+export function computeKnowledgeBacklinks(
+  pages: WorkspacePage[]
+): Map<string, WorkspacePage[]> {
+  const activePages = pages.filter((p) => !p.isDeleted);
+  const titleMap = new Map<string, WorkspacePage>();
+  for (const p of activePages) {
+    const k = p.title.trim().toLowerCase();
+    if (k && !titleMap.has(k)) titleMap.set(k, p);
+  }
+
+  const backlinks = new Map<string, WorkspacePage[]>();
+  for (const p of activePages) backlinks.set(p.id, []);
+
+  for (const source of activePages) {
+    const targetIds = new Set<string>();
+    for (const lid of source.linkedPageIds ?? []) {
+      if (lid && lid !== source.id && backlinks.has(lid)) {
+        targetIds.add(lid);
+      }
+    }
+    const mentions = extractWikiMentions(source.plainText || '');
+    for (const title of mentions) {
+      const matched = titleMap.get(title.toLowerCase());
+      if (matched && matched.id !== source.id) {
+        targetIds.add(matched.id);
+      }
+    }
+    for (const tid of targetIds) {
+      const list = backlinks.get(tid);
+      if (list) list.push(source);
+    }
+  }
+  return backlinks;
+}
+
+export interface KnowledgeGraphNode {
+  id: string;
+  rawId: string;
+  kind: 'page' | 'project' | 'database';
+  title: string;
+  tags: string[];
+  degree: number;
+}
+
+export interface KnowledgeGraphEdge {
+  source: string;
+  target: string;
+  relation: 'mention' | 'link' | 'parent' | 'project' | 'database';
+}
+
+export function buildKnowledgeGraph(
+  pages: WorkspacePage[],
+  projects: Project[],
+  databases: CustomDatabase[]
+): { nodes: KnowledgeGraphNode[]; edges: KnowledgeGraphEdge[] } {
+  const activePages = pages.filter((p) => !p.isDeleted && !p.isArchived);
+  const activeProjects = projects.filter((p) => !p.archived);
+  const activeDbs = databases.filter((d) => !d.isDeleted && !d.isArchived);
+
+  const nodesMap = new Map<string, KnowledgeGraphNode>();
+  const pageTitleMap = new Map<string, string>();
+
+  for (const p of activePages) {
+    const nid = `page:${p.id}`;
+    nodesMap.set(nid, {
+      id: nid,
+      rawId: p.id,
+      kind: 'page',
+      title: p.title,
+      tags: p.tags ?? [],
+      degree: 0,
+    });
+    const k = p.title.trim().toLowerCase();
+    if (k && !pageTitleMap.has(k)) pageTitleMap.set(k, nid);
+  }
+
+  for (const pr of activeProjects) {
+    const nid = `project:${pr.id}`;
+    nodesMap.set(nid, {
+      id: nid,
+      rawId: pr.id,
+      kind: 'project',
+      title: pr.name,
+      tags: pr.tags ?? [],
+      degree: 0,
+    });
+  }
+
+  for (const db of activeDbs) {
+    const nid = `database:${db.id}`;
+    nodesMap.set(nid, {
+      id: nid,
+      rawId: db.id,
+      kind: 'database',
+      title: db.name,
+      tags: [],
+      degree: 0,
+    });
+  }
+
+  const edges: KnowledgeGraphEdge[] = [];
+  const edgeKeys = new Set<string>();
+  const addEdge = (source: string, target: string, relation: KnowledgeGraphEdge['relation']) => {
+    if (source === target || !nodesMap.has(source) || !nodesMap.has(target)) return;
+    const key = [source, target].sort().join('<>') + ':' + relation;
+    if (edgeKeys.has(key)) return;
+    edgeKeys.add(key);
+    edges.push({ source, target, relation });
+    nodesMap.get(source)!.degree += 1;
+    nodesMap.get(target)!.degree += 1;
+  };
+
+  for (const p of activePages) {
+    const src = `page:${p.id}`;
+    if (p.parentId) addEdge(src, `page:${p.parentId}`, 'parent');
+    if (p.linkedDatabaseId) addEdge(src, `database:${p.linkedDatabaseId}`, 'database');
+    for (const lid of p.linkedPageIds ?? []) addEdge(src, `page:${lid}`, 'link');
+    for (const m of extractWikiMentions(p.plainText || '')) {
+      const targetNid = pageTitleMap.get(m.toLowerCase());
+      if (targetNid) addEdge(src, targetNid, 'mention');
+    }
+  }
+
+  for (const pr of activeProjects) {
+    if (pr.workspacePageId) {
+      addEdge(`project:${pr.id}`, `page:${pr.workspacePageId}`, 'project');
+    }
+  }
+
+  return { nodes: Array.from(nodesMap.values()), edges };
+}
+
+// ============================================================
+// PHASE 8: ADVANCED PROJECT MANAGEMENT (DEPENDENCIES & EFFORT)
+// ============================================================
+
+export function isTaskBlocked(
+  task: Task,
+  allTasks: Task[]
+): { blocked: boolean; blockers: Task[] } {
+  const depIds = task.dependsOnIds ?? [];
+  if (depIds.length === 0) return { blocked: false, blockers: [] };
+  const byId = new Map<string, Task>();
+  for (const t of allTasks) byId.set(t.id, t);
+
+  const blockers: Task[] = [];
+  for (const id of depIds) {
+    if (id === task.id) continue;
+    const dep = byId.get(id);
+    if (dep && !dep.archived && dep.status !== 'Completed') {
+      blockers.push(dep);
+    }
+  }
+  return { blocked: blockers.length > 0, blockers };
+}
+
+export function computeProjectEffortSummary(
+  project: Project,
+  projectTasks: Task[]
+): {
+  totalTasks: number;
+  completedTasks: number;
+  blockedTasks: number;
+  progressPct: number;
+  estimatedHours: number;
+  actualHours: number;
+} {
+  const active = projectTasks.filter((t) => !t.archived);
+  const completedTasks = active.filter((t) => t.status === 'Completed').length;
+  const blockedTasks = active.filter((t) => isTaskBlocked(t, active).blocked).length;
+
+  const milestones = project.milestones ?? [];
+  const totalMilestones = milestones.length;
+  const doneMilestones = milestones.filter((m) => m.completed).length;
+
+  const totalUnits = active.length + totalMilestones;
+  const doneUnits = completedTasks + doneMilestones;
+  const progressPct =
+    project.status === 'Completed'
+      ? 100
+      : totalUnits > 0
+        ? Math.round((doneUnits / totalUnits) * 100)
+        : 0;
+
+  const taskEstHours = active.reduce((s, t) => s + (t.estimatedMinutes || 0), 0) / 60;
+  const taskActHours = active.reduce((s, t) => s + (t.actualMinutes || 0), 0) / 60;
+
+  return {
+    totalTasks: active.length,
+    completedTasks,
+    blockedTasks,
+    progressPct,
+    estimatedHours: Number(((project.estimatedHours ?? 0) > 0 ? (project.estimatedHours ?? 0) : taskEstHours).toFixed(1)),
+    actualHours: Number(((project.actualHours ?? 0) > 0 ? (project.actualHours ?? 0) : taskActHours).toFixed(1)),
+  };
+}
+
+// ============================================================
+// PHASE 9: FORMS VALIDATION, DATABASE MAPPING & CSV EXPORT
+// ============================================================
+
+export function validateFormSubmission(
+  fields: FormFieldSchema[],
+  values: Record<string, unknown>
+): { valid: boolean; errors: Record<string, string> } {
+  const errors: Record<string, string> = {};
+  for (const field of fields) {
+    const val = values[field.id];
+    const isEmpty =
+      val === undefined ||
+      val === null ||
+      val === '' ||
+      (Array.isArray(val) && val.length === 0) ||
+      (field.type === 'checkbox' && field.required && val !== true);
+
+    if (field.required && isEmpty) {
+      errors[field.id] = `${field.label} is required.`;
+      continue;
+    }
+    if (!isEmpty && field.type === 'email') {
+      const str = String(val).trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str)) {
+        errors[field.id] = 'Enter a valid email address.';
+      }
+    }
+    if (!isEmpty && field.type === 'number') {
+      const n = Number(val);
+      if (!Number.isFinite(n)) {
+        errors[field.id] = 'Enter a valid number.';
+      }
+    }
+  }
+  return { valid: Object.keys(errors).length === 0, errors };
+}
+
+export function mapFormSubmissionToDatabaseValues(
+  fields: FormFieldSchema[],
+  values: Record<string, unknown>,
+  dbProperties: DatabaseProperty[]
+): Record<string, DatabaseCellValue> {
+  const mapped: Record<string, DatabaseCellValue> = {};
+  const propById = new Map<string, DatabaseProperty>();
+  for (const p of dbProperties) propById.set(p.id, p);
+
+  for (const field of fields) {
+    if (!field.targetPropertyId) continue;
+    const prop = propById.get(field.targetPropertyId);
+    if (!prop) continue;
+    const raw = values[field.id];
+    if (raw === undefined || raw === null) continue;
+
+    if (field.type === 'file') {
+      const fileLabel =
+        typeof raw === 'object' && raw !== null && 'name' in raw
+          ? String((raw as { name: string }).name)
+          : String(raw);
+      mapped[prop.id] = fileLabel ? [fileLabel] : [];
+    } else if (prop.type === 'multi_select' || prop.type === 'files') {
+      mapped[prop.id] = Array.isArray(raw) ? raw.map(String) : [String(raw)].filter(Boolean);
+    } else {
+      mapped[prop.id] = coerceCellValue(prop.type, raw);
+    }
+  }
+  return mapped;
+}
+
+function escapeCsvCell(raw: unknown): string {
+  let str = '';
+  if (raw === null || raw === undefined) str = '';
+  else if (Array.isArray(raw)) str = raw.join('; ');
+  else if (typeof raw === 'object' && 'name' in (raw as Record<string, unknown>)) {
+    str = String((raw as { name: unknown }).name ?? '');
+  } else if (typeof raw === 'object') {
+    str = JSON.stringify(raw);
+  } else {
+    str = String(raw);
+  }
+  // Neutralize formula injection in spreadsheet tools
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function exportSubmissionsToCsv(
+  fields: FormFieldSchema[],
+  submissions: FormSubmission[]
+): string {
+  const headers = ['Submission ID', 'Submitted At', ...fields.map((f) => f.label)];
+  const lines = [headers.map(escapeCsvCell).join(',')];
+  for (const sub of submissions) {
+    const row = [
+      sub.id,
+      sub.submittedAtIso,
+      ...fields.map((f) => sub.values[f.id]),
+    ];
+    lines.push(row.map(escapeCsvCell).join(','));
+  }
+  return lines.join('\n');
+}
+
+// ============================================================
+// PHASE 10: AUTOMATION CONDITIONS & INFINITE LOOP GUARD
+// ============================================================
+
+export function matchesAutomationConditions(
+  conditions: AutomationCondition[],
+  payload: Record<string, unknown>
+): boolean {
+  if (!conditions || conditions.length === 0) return true;
+  for (const cond of conditions) {
+    const raw = payload[cond.field];
+    const strVal = raw === null || raw === undefined ? '' : String(raw).trim();
+    const target = (cond.value ?? '').trim();
+
+    switch (cond.operator) {
+      case 'is_empty':
+        if (strVal !== '') return false;
+        break;
+      case 'is_not_empty':
+        if (strVal === '') return false;
+        break;
+      case 'equals':
+        if (strVal.toLowerCase() !== target.toLowerCase()) return false;
+        break;
+      case 'not_equals':
+        if (strVal.toLowerCase() === target.toLowerCase()) return false;
+        break;
+      case 'contains':
+        if (!strVal.toLowerCase().includes(target.toLowerCase())) return false;
+        break;
+      case 'gt': {
+        const a = Number(raw);
+        const b = Number(target);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || !(a > b)) return false;
+        break;
+      }
+      case 'lt': {
+        const a = Number(raw);
+        const b = Number(target);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || !(a < b)) return false;
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  return true;
+}
+
+export function shouldSkipAutomationForLoop(
+  ruleId: string,
+  sourceEventId: string,
+  visitedKeys: Set<string>,
+  depth: number
+): boolean {
+  if (depth > 0) return true;
+  if (!sourceEventId) return false;
+  const key = `${ruleId}::${sourceEventId}`;
+  if (visitedKeys.has(key)) return true;
+  visitedKeys.add(key);
+  if (visitedKeys.size > 500) {
+    const first = visitedKeys.values().next().value;
+    if (first) visitedKeys.delete(first);
+  }
+  return false;
+}
+
+

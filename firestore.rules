@@ -180,7 +180,7 @@ service cloud.firestore {
       return data.keys().hasAll(['ownerId', 'title', 'priority', 'status', 'recurrence', 'archived', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly([
           'ownerId', 'title', 'description', 'priority', 'status', 'startDate', 'dueDate',
-          'dueTime', 'category', 'tags', 'subtasks', 'recurrence', 'reminderTime',
+          'dueTime', 'category', 'tags', 'subtasks', 'dependsOnIds', 'recurrence', 'reminderTime',
           'estimatedMinutes', 'actualMinutes', 'linkedGoalId', 'linkedProjectId',
           'isMyDay', 'isTopPriority', 'archived', 'notes', 'createdAt', 'updatedAt'
         ]) &&
@@ -195,6 +195,7 @@ service cloud.firestore {
         isValidOptionalString(data, 'category', 80) &&
         (!('tags' in data) || isValidStringList(data.tags, 15)) &&
         (!('subtasks' in data) || isValidMapList(data.subtasks, 30)) &&
+        (!('dependsOnIds' in data) || isValidStringList(data.dependsOnIds, 20)) &&
         data.recurrence in ['none', 'daily', 'weekdays', 'weekly', 'monthly'] &&
         isValidOptionalString(data, 'reminderTime', 10) &&
         isValidOptionalNumber(data, 'estimatedMinutes') &&
@@ -213,7 +214,8 @@ service cloud.firestore {
       return data.keys().hasAll(['ownerId', 'name', 'priority', 'status', 'archived', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly([
           'ownerId', 'name', 'description', 'startDate', 'deadline', 'priority',
-          'status', 'milestones', 'linkedGoalId', 'notes', 'archived', 'createdAt', 'updatedAt'
+          'status', 'milestones', 'linkedGoalId', 'workspacePageId', 'estimatedHours',
+          'actualHours', 'tags', 'notes', 'archived', 'createdAt', 'updatedAt'
         ]) &&
         data.ownerId == userId &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
@@ -224,6 +226,10 @@ service cloud.firestore {
         data.status in ['Planning', 'Active', 'On Hold', 'Completed', 'Archived'] &&
         (!('milestones' in data) || isValidMapList(data.milestones, 30)) &&
         isValidOptionalString(data, 'linkedGoalId', 128) &&
+        isValidOptionalNullableString(data, 'workspacePageId', 128) &&
+        isValidOptionalNumber(data, 'estimatedHours') &&
+        isValidOptionalNumber(data, 'actualHours') &&
+        (!('tags' in data) || isValidStringList(data.tags, 15)) &&
         isValidOptionalString(data, 'notes', 2000) &&
         data.archived is bool &&
         data.createdAt is timestamp &&
@@ -514,7 +520,7 @@ service cloud.firestore {
           'ownerId', 'workspaceId', 'parentId', 'title', 'icon', 'coverUrl', 'contentJson',
           'plainText', 'wordCount', 'order', 'isFavorite', 'isPrivate', 'isArchived',
           'isDeleted', 'deletedAtIso', 'fullWidth', 'focusModeDefault', 'lastVisitedAtIso',
-          'linkedDatabaseId', 'createdAt', 'updatedAt'
+          'linkedDatabaseId', 'tags', 'linkedPageIds', 'createdAt', 'updatedAt'
         ]) &&
         data.ownerId == userId &&
         isValidId(data.workspaceId) &&
@@ -535,6 +541,8 @@ service cloud.firestore {
         isValidOptionalBool(data, 'focusModeDefault') &&
         isValidOptionalString(data, 'lastVisitedAtIso', 40) &&
         isValidOptionalNullableString(data, 'linkedDatabaseId', 128) &&
+        (!('tags' in data) || isValidStringList(data.tags, 25)) &&
+        (!('linkedPageIds' in data) || isValidStringList(data.linkedPageIds, 50)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -655,6 +663,92 @@ service cloud.firestore {
         isValidOptionalString(data, 'defaultNotesJson', 100000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidCustomForm(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'isPublished', 'successMessage', 'fields', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'description', 'databaseId', 'isPublished',
+          'successMessage', 'fields', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        isValidOptionalString(data, 'description', 800) &&
+        isValidOptionalNullableString(data, 'databaseId', 128) &&
+        data.isPublished is bool &&
+        data.successMessage is string && data.successMessage.size() <= 400 &&
+        isValidMapList(data.fields, 60) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFormSubmission(data, userId) {
+      return data.keys().hasAll(['ownerId', 'formId', 'formTitle', 'values', 'submittedAtIso', 'createdAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'formId', 'formTitle', 'databaseId', 'databaseRecordId',
+          'values', 'submittedAtIso', 'createdAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.formId) &&
+        data.formTitle is string && data.formTitle.size() >= 1 && data.formTitle.size() <= 160 &&
+        isValidOptionalNullableString(data, 'databaseId', 128) &&
+        isValidOptionalNullableString(data, 'databaseRecordId', 128) &&
+        data.values is map && data.values.size() <= 80 &&
+        data.submittedAtIso is string && data.submittedAtIso.size() <= 40 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAutomationRule(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'enabled', 'triggerType', 'targetScope',
+          'conditions', 'actionType', 'actionConfig', 'runCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'description', 'enabled', 'triggerType', 'targetScope',
+          'targetDatabaseId', 'conditions', 'actionType', 'actionConfig', 'lastRunIso',
+          'runCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        isValidOptionalString(data, 'description', 600) &&
+        data.enabled is bool &&
+        data.triggerType in [
+          'record_created', 'record_updated', 'status_changed', 'date_reached',
+          'deadline_approaching', 'habit_completed', 'milestone_completed', 'scheduled_daily'
+        ] &&
+        data.targetScope in ['tasks', 'habits', 'goals', 'projects', 'database'] &&
+        isValidOptionalNullableString(data, 'targetDatabaseId', 128) &&
+        isValidMapList(data.conditions, 20) &&
+        data.actionType in [
+          'create_task', 'update_record', 'change_status',
+          'create_notification', 'create_calendar_event', 'run_ai_analysis'
+        ] &&
+        data.actionConfig is map && data.actionConfig.size() <= 20 &&
+        isValidOptionalString(data, 'lastRunIso', 40) &&
+        data.runCount is number && data.runCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAutomationExecutionLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'automationId', 'automationName', 'triggerType',
+          'actionType', 'status', 'message', 'executedAtIso', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'automationId', 'automationName', 'triggerType', 'actionType',
+          'status', 'message', 'sourceEventId', 'executedAtIso', 'createdAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.automationId) &&
+        data.automationName is string && data.automationName.size() >= 1 && data.automationName.size() <= 160 &&
+        data.triggerType is string && data.triggerType.size() <= 60 &&
+        data.actionType is string && data.actionType.size() <= 60 &&
+        data.status in ['success', 'skipped', 'error'] &&
+        data.message is string && data.message.size() <= 600 &&
+        isValidOptionalString(data, 'sourceEventId', 128) &&
+        data.executedAtIso is string && data.executedAtIso.size() <= 40 &&
+        data.createdAt is timestamp;
     }
 
     // Owner user document (PII isolated strictly to owner)
@@ -805,7 +899,7 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'title', 'description', 'priority', 'status', 'startDate', 'dueDate', 'dueTime',
-            'category', 'tags', 'subtasks', 'recurrence', 'reminderTime', 'estimatedMinutes',
+            'category', 'tags', 'subtasks', 'dependsOnIds', 'recurrence', 'reminderTime', 'estimatedMinutes',
             'actualMinutes', 'linkedGoalId', 'linkedProjectId', 'isMyDay', 'isTopPriority',
             'archived', 'notes', 'updatedAt'
           ]);
@@ -828,7 +922,8 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'name', 'description', 'startDate', 'deadline', 'priority', 'status',
-            'milestones', 'linkedGoalId', 'notes', 'archived', 'updatedAt'
+            'milestones', 'linkedGoalId', 'workspacePageId', 'estimatedHours', 'actualHours',
+            'tags', 'notes', 'archived', 'updatedAt'
           ]);
         allow delete: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
       }
@@ -1143,7 +1238,8 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'parentId', 'title', 'icon', 'coverUrl', 'contentJson', 'plainText', 'wordCount',
             'order', 'isFavorite', 'isPrivate', 'isArchived', 'isDeleted', 'deletedAtIso',
-            'fullWidth', 'focusModeDefault', 'lastVisitedAtIso', 'linkedDatabaseId', 'updatedAt'
+            'fullWidth', 'focusModeDefault', 'lastVisitedAtIso', 'linkedDatabaseId',
+            'tags', 'linkedPageIds', 'updatedAt'
           ]);
         allow delete: if isValidId(userId) && isValidId(pageId) && isOwner(userId);
       }
@@ -1284,6 +1380,73 @@ service cloud.firestore {
             'name', 'icon', 'defaultValues', 'defaultNotesJson', 'updatedAt'
           ]);
         allow delete: if isValidId(userId) && isValidId(tplId) && isOwner(userId);
+      }
+
+      // Custom Forms (Phase 9)
+      match /custom_forms/{formId} {
+        allow get: if isValidId(userId) && isValidId(formId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(formId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidCustomForm(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(formId) && isOwner(userId) &&
+          isValidCustomForm(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'databaseId', 'isPublished',
+            'successMessage', 'fields', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(formId) && isOwner(userId);
+      }
+
+      // Form Submissions (immutable log)
+      match /form_submissions/{subId} {
+        allow get: if isValidId(userId) && isValidId(subId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(subId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidFormSubmission(incoming(), userId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(subId) && isOwner(userId);
+      }
+
+      // Workflow Automations (Phase 10)
+      match /automations/{autoId} {
+        allow get: if isValidId(userId) && isValidId(autoId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(autoId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidAutomationRule(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(autoId) && isOwner(userId) &&
+          isValidAutomationRule(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'enabled', 'triggerType', 'targetScope',
+            'targetDatabaseId', 'conditions', 'actionType', 'actionConfig',
+            'lastRunIso', 'runCount', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(autoId) && isOwner(userId);
+      }
+
+      // Automation Execution Logs (immutable log)
+      match /automation_logs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(logId) && isOwner(userId) &&
+          parentUserExists(userId) &&
+          isValidAutomationExecutionLog(incoming(), userId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId);
       }
     }
   }

@@ -14,6 +14,7 @@ import { User } from 'firebase/auth';
 import { Compass, Lock, Mail, Search, ShieldCheck, Target } from 'lucide-react';
 import { HABIT_CATEGORIES, HABIT_TEMPLATES } from '../data/habitTemplates';
 import { GOAL_CATEGORIES, GOAL_TEMPLATES } from '../data/goalTemplates';
+import { ALL_MODULES } from '../services/lifeosService';
 import { filterGoalTemplates, filterHabitTemplates } from '../utils/lifeosLogic';
 import { MAX_JEWEL_WASHES } from '../utils/themeStyles';
 
@@ -35,8 +36,8 @@ const KPI_TILES = [
     accent: 'text-[#B45309] dark:text-[#FBBF24]',
   },
   {
-    value: '21',
-    label: 'Integrated productivity, health, finance & AI modules',
+    value: `${ALL_MODULES.length}`,
+    label: 'Integrated workspace, database, knowledge, AI & finance modules',
     wash: 'bg-[#E7F8F0] dark:bg-[#12261D]',
     accent: 'text-[#0E8A5E] dark:text-[#34D399]',
   },

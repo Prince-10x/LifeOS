@@ -27,6 +27,9 @@ export const ALL_MODULES: ModuleId[] = [
   'dashboard',
   'workspace',
   'databases',
+  'knowledge',
+  'forms',
+  'automations',
   'my-day',
   'habits',
   'discover-habits',
@@ -286,6 +289,10 @@ export const EXPORTABLE_COLLECTIONS = [
   'database_views',
   'database_records',
   'database_templates',
+  'custom_forms',
+  'form_submissions',
+  'automations',
+  'automation_logs',
 ] as const;
 
 export async function exportAllUserData(uid: string): Promise<Record<string, unknown>> {

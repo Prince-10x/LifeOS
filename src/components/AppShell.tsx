@@ -9,6 +9,7 @@ import {
   CheckSquare,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Compass,
   Database,
   FileText,
@@ -19,6 +20,7 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  Network,
   Newspaper,
   Plus,
   Repeat,
@@ -30,6 +32,7 @@ import {
   User as UserIcon,
   Wallet,
   X,
+  Zap,
 } from 'lucide-react';
 import { auth, signOut } from '../firebase';
 import { useLifeOS } from '../context/LifeOSContext';
@@ -47,6 +50,9 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', group: 'Workspace', icon: LayoutDashboard },
   { id: 'workspace', label: 'Workspace', group: 'Workspace', icon: Layers },
   { id: 'databases', label: 'Databases', group: 'Workspace', icon: Database },
+  { id: 'knowledge', label: 'Knowledge Hub', group: 'Workspace', icon: Network },
+  { id: 'forms', label: 'Forms', group: 'Workspace', icon: ClipboardList },
+  { id: 'automations', label: 'Automations', group: 'Workspace', icon: Zap },
   { id: 'my-day', label: 'My Day', group: 'Workspace', icon: Sun },
   { id: 'daily-briefing', label: 'Daily Briefing', group: 'Workspace', icon: Newspaper },
   { id: 'ai-assistant', label: 'AI Assistant', group: 'Workspace', icon: Bot },
@@ -104,6 +110,11 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
     if (!raw.includes('workspace') && !raw.includes('databases')) {
       set.add('workspace');
       set.add('databases');
+    }
+    if (!raw.includes('knowledge') && !raw.includes('forms') && !raw.includes('automations')) {
+      set.add('knowledge');
+      set.add('forms');
+      set.add('automations');
     }
     return set;
   }, [preferences.enabledModules]);

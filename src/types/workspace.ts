@@ -33,6 +33,8 @@ export interface WorkspacePage {
   focusModeDefault?: boolean;
   lastVisitedAtIso?: string;
   linkedDatabaseId?: string;
+  tags?: string[];
+  linkedPageIds?: string[];
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -257,3 +259,123 @@ export interface DatabaseStarterBlueprint {
   properties: Omit<DatabaseProperty, 'id' | 'ownerId' | 'databaseId' | 'createdAt' | 'updatedAt'>[];
   defaultViewLayout: DatabaseViewLayout;
 }
+
+// ============================================================
+// PHASE 9: FORMS & DATA COLLECTION
+// ============================================================
+
+export type FormFieldType =
+  | 'short_text'
+  | 'long_text'
+  | 'number'
+  | 'date'
+  | 'select'
+  | 'multi_select'
+  | 'checkbox'
+  | 'email'
+  | 'file';
+
+export interface FormFieldSchema {
+  id: string;
+  label: string;
+  type: FormFieldType;
+  required: boolean;
+  placeholder?: string;
+  options?: string[];
+  targetPropertyId?: string;
+}
+
+export interface CustomForm {
+  id: string;
+  ownerId: string;
+  title: string;
+  description?: string;
+  databaseId?: string | null;
+  isPublished: boolean;
+  successMessage: string;
+  fields: FormFieldSchema[];
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface FormSubmission {
+  id: string;
+  ownerId: string;
+  formId: string;
+  formTitle: string;
+  databaseId?: string | null;
+  databaseRecordId?: string | null;
+  values: Record<string, unknown>;
+  submittedAtIso: string;
+  createdAt?: unknown;
+}
+
+// ============================================================
+// PHASE 10: AUTOMATIONS & WORKFLOW ENGINE
+// ============================================================
+
+export type AutomationTriggerType =
+  | 'record_created'
+  | 'record_updated'
+  | 'status_changed'
+  | 'date_reached'
+  | 'deadline_approaching'
+  | 'habit_completed'
+  | 'milestone_completed'
+  | 'scheduled_daily';
+
+export type AutomationConditionOp =
+  | 'equals'
+  | 'not_equals'
+  | 'contains'
+  | 'gt'
+  | 'lt'
+  | 'is_empty'
+  | 'is_not_empty';
+
+export interface AutomationCondition {
+  field: string;
+  operator: AutomationConditionOp;
+  value?: string;
+}
+
+export type AutomationActionType =
+  | 'create_task'
+  | 'update_record'
+  | 'change_status'
+  | 'create_notification'
+  | 'create_calendar_event'
+  | 'run_ai_analysis';
+
+export interface AutomationRule {
+  id: string;
+  ownerId: string;
+  name: string;
+  description?: string;
+  enabled: boolean;
+  triggerType: AutomationTriggerType;
+  targetScope: 'tasks' | 'habits' | 'goals' | 'projects' | 'database';
+  targetDatabaseId?: string | null;
+  conditions: AutomationCondition[];
+  actionType: AutomationActionType;
+  actionConfig: Record<string, unknown>;
+  lastRunIso?: string;
+  runCount: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface AutomationExecutionLog {
+  id: string;
+  ownerId: string;
+  automationId: string;
+  automationName: string;
+  triggerType: string;
+  actionType: string;
+  status: 'success' | 'skipped' | 'error';
+  message: string;
+  sourceEventId?: string;
+  executedAtIso: string;
+  createdAt?: unknown;
+}
+

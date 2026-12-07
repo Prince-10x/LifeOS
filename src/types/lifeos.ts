@@ -4,6 +4,9 @@ export type ModuleId =
   | 'dashboard'
   | 'workspace'
   | 'databases'
+  | 'knowledge'
+  | 'forms'
+  | 'automations'
   | 'my-day'
   | 'habits'
   | 'discover-habits'
@@ -201,6 +204,7 @@ export interface Task {
   category?: string;
   tags?: string[];
   subtasks?: TaskSubtask[];
+  dependsOnIds?: string[];
   recurrence: TaskRecurrence;
   reminderTime?: string;
   estimatedMinutes?: number;
@@ -224,6 +228,10 @@ export interface Project {
   status: 'Planning' | 'Active' | 'On Hold' | 'Completed' | 'Archived';
   milestones?: GoalMilestone[];
   linkedGoalId?: string;
+  workspacePageId?: string;
+  estimatedHours?: number;
+  actualHours?: number;
+  tags?: string[];
   notes?: string;
   archived: boolean;
 }
@@ -420,6 +428,8 @@ export interface AiConversation {
   id: string;
   ownerId: string;
   title: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }
 
 export interface AiMessage {
@@ -429,6 +439,7 @@ export interface AiMessage {
   role: 'user' | 'assistant';
   content: string;
   proposedActions?: AiProposedAction[];
+  createdAt?: unknown;
 }
 
 export interface AiActionLog {
@@ -437,4 +448,5 @@ export interface AiActionLog {
   actionType: string;
   summary: string;
   status: 'executed' | 'rejected' | 'failed';
+  createdAt?: unknown;
 }

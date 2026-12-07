@@ -467,8 +467,16 @@ export function LearningView() {
           </form>
 
           {tutorError && (
-            <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]} p-3 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]`}>
-              {tutorError}
+            <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]} p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]`}>
+              <span>{tutorError}</span>
+              <button
+                type="button"
+                disabled={tutorLoading}
+                onClick={() => handleAskTutor(undefined, tutorQuestion)}
+                className="max-btn rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] px-3 py-1 text-xs font-bold text-[#181615] dark:text-[#FBF8F1]"
+              >
+                Retry Tutor
+              </button>
             </div>
           )}
 

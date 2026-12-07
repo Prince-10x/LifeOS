@@ -149,6 +149,7 @@
         "category": { "type": "string", "maxLength": 80 },
         "tags": { "type": "array" },
         "subtasks": { "type": "array" },
+        "dependsOnIds": { "type": "array" },
         "recurrence": { "type": "string", "enum": ["none", "daily", "weekdays", "weekly", "monthly"] },
         "reminderTime": { "type": "string", "maxLength": 10 },
         "estimatedMinutes": { "type": "number" },
@@ -178,6 +179,10 @@
         "status": { "type": "string", "enum": ["Planning", "Active", "On Hold", "Completed", "Archived"] },
         "milestones": { "type": "array" },
         "linkedGoalId": { "type": "string", "maxLength": 128 },
+        "workspacePageId": { "type": ["string", "null"], "maxLength": 128 },
+        "estimatedHours": { "type": "number" },
+        "actualHours": { "type": "number" },
+        "tags": { "type": "array" },
         "notes": { "type": "string", "maxLength": 2000 },
         "archived": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -502,6 +507,8 @@
         "focusModeDefault": { "type": "boolean" },
         "lastVisitedAtIso": { "type": "string", "maxLength": 40 },
         "linkedDatabaseId": { "type": ["string", "null"], "maxLength": 128 },
+        "tags": { "type": "array" },
+        "linkedPageIds": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -631,6 +638,79 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "databaseId", "name", "icon", "defaultValues", "createdAt", "updatedAt"]
+    },
+    "CustomForm": {
+      "title": "CustomForm",
+      "description": "Custom data collection form linked to a LifeOS database.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 800 },
+        "databaseId": { "type": ["string", "null"], "maxLength": 128 },
+        "isPublished": { "type": "boolean" },
+        "successMessage": { "type": "string", "maxLength": 400 },
+        "fields": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "isPublished", "successMessage", "fields", "createdAt", "updatedAt"]
+    },
+    "FormSubmission": {
+      "title": "FormSubmission",
+      "description": "Immutable submission entry recorded from a custom form.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "formId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "formTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "databaseId": { "type": ["string", "null"], "maxLength": 128 },
+        "databaseRecordId": { "type": ["string", "null"], "maxLength": 128 },
+        "values": { "type": "object" },
+        "submittedAtIso": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "formId", "formTitle", "values", "submittedAtIso", "createdAt"]
+    },
+    "AutomationRule": {
+      "title": "AutomationRule",
+      "description": "Configurable trigger-condition-action workflow rule.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 600 },
+        "enabled": { "type": "boolean" },
+        "triggerType": { "type": "string", "enum": ["record_created", "record_updated", "status_changed", "date_reached", "deadline_approaching", "habit_completed", "milestone_completed", "scheduled_daily"] },
+        "targetScope": { "type": "string", "enum": ["tasks", "habits", "goals", "projects", "database"] },
+        "targetDatabaseId": { "type": ["string", "null"], "maxLength": 128 },
+        "conditions": { "type": "array" },
+        "actionType": { "type": "string", "enum": ["create_task", "update_record", "change_status", "create_notification", "create_calendar_event", "run_ai_analysis"] },
+        "actionConfig": { "type": "object" },
+        "lastRunIso": { "type": "string", "maxLength": 40 },
+        "runCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "enabled", "triggerType", "targetScope", "conditions", "actionType", "actionConfig", "runCount", "createdAt", "updatedAt"]
+    },
+    "AutomationExecutionLog": {
+      "title": "AutomationExecutionLog",
+      "description": "Immutable workflow automation execution audit log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "automationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "automationName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "triggerType": { "type": "string", "maxLength": 60 },
+        "actionType": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["success", "skipped", "error"] },
+        "message": { "type": "string", "maxLength": 600 },
+        "sourceEventId": { "type": "string", "maxLength": 128 },
+        "executedAtIso": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "automationId", "automationName", "triggerType", "actionType", "status", "message", "executedAtIso", "createdAt"]
     }
   },
   "firestore": {
@@ -769,6 +849,22 @@
     "/users/{userId}/database_templates/{tplId}": {
       "schema": { "$ref": "#/entities/DatabaseTemplate" },
       "description": "Record templates in custom databases."
+    },
+    "/users/{userId}/custom_forms/{formId}": {
+      "schema": { "$ref": "#/entities/CustomForm" },
+      "description": "Owner custom forms connected to databases."
+    },
+    "/users/{userId}/form_submissions/{subId}": {
+      "schema": { "$ref": "#/entities/FormSubmission" },
+      "description": "Form submissions history."
+    },
+    "/users/{userId}/automations/{autoId}": {
+      "schema": { "$ref": "#/entities/AutomationRule" },
+      "description": "Owner workflow automation rules."
+    },
+    "/users/{userId}/automation_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AutomationExecutionLog" },
+      "description": "Execution and error logs for automation rules."
     }
   }
 }

@@ -8,7 +8,7 @@ import { addDays, calculateGoalProgress, toDateKey } from '../utils/lifeosLogic'
 import { getMaxCardSurface, MAX_JEWEL_HEX } from '../utils/themeStyles';
 
 export function GoalsView() {
-  const { user, preferences, goals, habits, tasks, setActiveModule, notify } = useLifeOS();
+  const { user, preferences, goals, habits, tasks, setActiveModule, runAutomationsForTrigger, notify } = useLifeOS();
   const cardSurface = getMaxCardSurface(preferences.cardStyle);
   const [timeframeFilter, setTimeframeFilter] = useState<'all' | 'short' | 'medium' | 'long'>('all');
   const [statusFilter, setStatusFilter] = useState<'active' | 'paused' | 'completed' | 'archived'>('active');
@@ -94,7 +94,8 @@ export function GoalsView() {
       });
       notify('Goal updated.');
     } else {
-      await createRecord(user.uid, 'goals', makeId('gol'), {
+      const goalId = makeId('gol');
+      await createRecord(user.uid, 'goals', goalId, {
         title: title.trim(),
         description: description.trim(),
         category,
@@ -108,6 +109,12 @@ export function GoalsView() {
         milestones,
         notes: notes.trim(),
       });
+      runAutomationsForTrigger({
+        triggerType: 'record_created',
+        targetScope: 'goals',
+        payload: { recordId: goalId, title: title.trim(), category, status: 'active' },
+        sourceEventId: `gol_create_${goalId}`,
+      }).catch((err) => console.error('Goal creation automation error:', err));
       notify('Goal created.');
     }
     setShowForm(false);
@@ -115,6 +122,8 @@ export function GoalsView() {
 
   async function toggleMilestone(goal: Goal, msId: string) {
     if (!user) return;
+    const toggledMs = (goal.milestones || []).find((m) => m.id === msId);
+    const becomingCompleted = Boolean(toggledMs && !toggledMs.completed);
     const nextMilestones = (goal.milestones || []).map((m) =>
       m.id === msId ? { ...m, completed: !m.completed } : m
     );
@@ -128,6 +137,19 @@ export function GoalsView() {
       progress: nextProgress,
       status: nextProgress === 100 ? 'completed' : goal.status,
     });
+    if (becomingCompleted && toggledMs) {
+      runAutomationsForTrigger({
+        triggerType: 'milestone_completed',
+        targetScope: 'goals',
+        payload: {
+          recordId: goal.id,
+          title: toggledMs.title,
+          goalTitle: goal.title,
+          progress: nextProgress,
+        },
+        sourceEventId: `gol_ms_${goal.id}_${msId}_${Date.now()}`,
+      }).catch((err) => console.error('Milestone automation error:', err));
+    }
   }
 
   return (

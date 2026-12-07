@@ -239,3 +239,203 @@ describe('Custom Database Formula, Rollup & Cell Logic', () => {
     assert.equal(extractDateSpan(rows[2], 'vp_due'), null);
   });
 });
+
+import {
+  buildKnowledgeGraph,
+  computeKnowledgeBacklinks,
+  computeProjectEffortSummary,
+  exportSubmissionsToCsv,
+  extractWikiMentions,
+  isTaskBlocked,
+  mapFormSubmissionToDatabaseValues,
+  matchesAutomationConditions,
+  shouldSkipAutomationForLoop,
+  validateFormSubmission,
+} from './workspaceLogic.ts';
+import type { FormFieldSchema, FormSubmission } from '../types/workspace.ts';
+import type { Project, Task } from '../types/lifeos.ts';
+
+describe('Phase 7 Knowledge Mentions, Backlinks & Relationship Graph', () => {
+  it('extracts unique [[wiki]] mentions and builds bi-directional backlinks + graph', () => {
+    const pages: WorkspacePage[] = [
+      makePage({
+        id: 'pg_py',
+        title: 'Python Learning',
+        tags: ['programming', 'ai'],
+        plainText: 'Notes on decorators and [[AI Projects]]. Also see [[python learning]] and [[Missing]].',
+      }),
+      makePage({
+        id: 'pg_ai',
+        title: 'AI Projects',
+        tags: ['ai'],
+        linkedPageIds: ['pg_py'],
+        plainText: 'Connecting [[Python Learning]] with RAG pipelines.',
+      }),
+    ];
+
+    const mentions = extractWikiMentions(pages[0].plainText || '');
+    assert.deepEqual(mentions, ['AI Projects', 'python learning', 'Missing']);
+
+    const backlinks = computeKnowledgeBacklinks(pages);
+    assert.deepEqual((backlinks.get('pg_ai') || []).map((p) => p.id), ['pg_py']);
+    assert.deepEqual((backlinks.get('pg_py') || []).map((p) => p.id), ['pg_ai']);
+
+    const projects: Project[] = [
+      {
+        id: 'pr1',
+        ownerId: 'u1',
+        name: 'Personal RAG',
+        priority: 'High',
+        status: 'Active',
+        archived: false,
+        workspacePageId: 'pg_ai',
+      },
+    ];
+    const graph = buildKnowledgeGraph(pages, projects, []);
+    assert.equal(graph.nodes.length, 3);
+    assert.ok(graph.edges.some((e) => e.source === 'project:pr1' && e.target === 'page:pg_ai'));
+    assert.ok(graph.edges.some((e) => e.relation === 'mention'));
+  });
+});
+
+describe('Phase 8 Project Dependencies & Effort Summary', () => {
+  it('detects blocked tasks and computes progress and hours accurately', () => {
+    const t1: Task = {
+      id: 't1',
+      ownerId: 'u1',
+      title: 'Design API',
+      priority: 'High',
+      status: 'In Progress',
+      recurrence: 'none',
+      archived: false,
+      estimatedMinutes: 90,
+      actualMinutes: 30,
+    };
+    const t2: Task = {
+      id: 't2',
+      ownerId: 'u1',
+      title: 'Implement Client',
+      priority: 'Medium',
+      status: 'Not Started',
+      dependsOnIds: ['t1'],
+      recurrence: 'none',
+      archived: false,
+      estimatedMinutes: 120,
+      actualMinutes: 0,
+    };
+    const t3: Task = {
+      id: 't3',
+      ownerId: 'u1',
+      title: 'Setup Repo',
+      priority: 'Low',
+      status: 'Completed',
+      recurrence: 'none',
+      archived: false,
+      estimatedMinutes: 30,
+      actualMinutes: 30,
+    };
+
+    assert.equal(isTaskBlocked(t2, [t1, t2, t3]).blocked, true);
+    assert.equal(isTaskBlocked(t1, [t1, t2, t3]).blocked, false);
+
+    const project: Project = {
+      id: 'p1',
+      ownerId: 'u1',
+      name: 'LifeOS',
+      priority: 'High',
+      status: 'Active',
+      archived: false,
+      milestones: [
+        { id: 'm1', title: 'Alpha', completed: true },
+        { id: 'm2', title: 'Beta', completed: false },
+      ],
+    };
+    const summary = computeProjectEffortSummary(project, [t1, t2, t3]);
+    assert.equal(summary.totalTasks, 3);
+    assert.equal(summary.completedTasks, 1);
+    assert.equal(summary.blockedTasks, 1);
+    assert.equal(summary.progressPct, 40);
+    assert.equal(summary.estimatedHours, 4);
+    assert.equal(summary.actualHours, 1);
+  });
+});
+
+describe('Phase 9 Forms Validation, DB Mapping & CSV Export', () => {
+  const fields: FormFieldSchema[] = [
+    { id: 'f_name', label: 'Full Name', type: 'short_text', required: true, targetPropertyId: 'p_name' },
+    { id: 'f_email', label: 'Email', type: 'email', required: true, targetPropertyId: 'p_email' },
+    { id: 'f_score', label: 'Score', type: 'number', required: false, targetPropertyId: 'p_score' },
+    { id: 'f_file', label: 'Resume', type: 'file', required: false, targetPropertyId: 'p_files' },
+  ];
+
+  it('validates required and typed fields and maps values cleanly to DatabaseRecord', () => {
+    const bad = validateFormSubmission(fields, { f_name: '', f_email: 'invalid-email' });
+    assert.equal(bad.valid, false);
+    assert.ok(bad.errors.f_name);
+    assert.ok(bad.errors.f_email);
+
+    const good = validateFormSubmission(fields, {
+      f_name: 'Asha',
+      f_email: 'asha@example.com',
+      f_score: '95',
+      f_file: { name: 'cv.pdf', size: 1200 },
+    });
+    assert.equal(good.valid, true);
+
+    const dbProps: DatabaseProperty[] = [
+      { id: 'p_name', ownerId: 'u1', databaseId: 'db1', name: 'Name', type: 'title', order: 0, width: 200, visible: true },
+      { id: 'p_email', ownerId: 'u1', databaseId: 'db1', name: 'Email', type: 'email', order: 1, width: 200, visible: true },
+      { id: 'p_score', ownerId: 'u1', databaseId: 'db1', name: 'Score', type: 'number', order: 2, width: 120, visible: true },
+      { id: 'p_files', ownerId: 'u1', databaseId: 'db1', name: 'Files', type: 'files', order: 3, width: 160, visible: true },
+    ];
+    const mapped = mapFormSubmissionToDatabaseValues(
+      fields,
+      { f_name: 'Asha', f_email: 'asha@example.com', f_score: '95', f_file: { name: 'cv.pdf' } },
+      dbProps
+    );
+    assert.equal(mapped.p_name, 'Asha');
+    assert.equal(mapped.p_score, 95);
+    assert.deepEqual(mapped.p_files, ['cv.pdf']);
+  });
+
+  it('exports CSV safely escaping formula prefixes and commas', () => {
+    const subs: FormSubmission[] = [
+      {
+        id: 'sub_1',
+        ownerId: 'u1',
+        formId: 'fm_1',
+        formTitle: 'Intake',
+        values: { f_name: '=CMD()', f_email: 'a,b@x.com' },
+        submittedAtIso: '2026-12-07T10:00:00.000Z',
+      },
+    ];
+    const csv = exportSubmissionsToCsv(fields.slice(0, 2), subs);
+    assert.equal(csv.includes("'=CMD()"), true);
+    assert.equal(csv.includes('"a,b@x.com"'), true);
+  });
+});
+
+describe('Phase 10 Automation Conditions & Loop Prevention', () => {
+  it('evaluates conditions and prevents recursive or duplicate event loops', () => {
+    assert.equal(
+      matchesAutomationConditions(
+        [
+          { field: 'status', operator: 'equals', value: 'Completed' },
+          { field: 'priority', operator: 'not_equals', value: 'Low' },
+        ],
+        { status: 'completed', priority: 'High' }
+      ),
+      true
+    );
+    assert.equal(
+      matchesAutomationConditions([{ field: 'count', operator: 'gt', value: '10' }], { count: 5 }),
+      false
+    );
+
+    const visited = new Set<string>();
+    assert.equal(shouldSkipAutomationForLoop('r1', 'evt1', visited, 1), true);
+    assert.equal(shouldSkipAutomationForLoop('r1', 'evt1', visited, 0), false);
+    assert.equal(shouldSkipAutomationForLoop('r1', 'evt1', visited, 0), true);
+  });
+});
+

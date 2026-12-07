@@ -15,7 +15,7 @@ import { filterTasks, isTaskOverdue, toDateKey, type TaskViewFilter } from '../u
 import { getMaxCardSurface, MAX_JEWEL_WASHES } from '../utils/themeStyles';
 
 export function TasksView() {
-  const { user, tasks, goals, projects, preferences, toggleTaskStatus, notify } = useLifeOS();
+  const { user, tasks, goals, projects, preferences, toggleTaskStatus, runAutomationsForTrigger, notify } = useLifeOS();
   const cardSurface = getMaxCardSurface(preferences.cardStyle);
 
   const [viewFilter, setViewFilter] = useState<TaskViewFilter>('all');
@@ -137,9 +137,24 @@ export function TasksView() {
 
     if (editing) {
       await updateRecord(user.uid, 'tasks', editing.id, payload);
+      if (editing.status !== status) {
+        runAutomationsForTrigger({
+          triggerType: 'status_changed',
+          targetScope: 'tasks',
+          payload: { recordId: editing.id, title: payload.title, status, priority, category },
+          sourceEventId: `tsk_edit_${editing.id}_${status}_${Date.now()}`,
+        }).catch((err) => console.error('Task status automation error:', err));
+      }
       notify('Task updated.');
     } else {
-      await createRecord(user.uid, 'tasks', makeId('tsk'), payload);
+      const taskId = makeId('tsk');
+      await createRecord(user.uid, 'tasks', taskId, payload);
+      runAutomationsForTrigger({
+        triggerType: 'record_created',
+        targetScope: 'tasks',
+        payload: { recordId: taskId, title: payload.title, status, priority, category },
+        sourceEventId: `tsk_create_${taskId}`,
+      }).catch((err) => console.error('Task create automation error:', err));
       notify('Task created.');
     }
     setShowEditor(false);
@@ -417,9 +432,23 @@ export function TasksView() {
                       </p>
                       <select
                         value={t.status}
-                        onChange={(e) =>
-                          user && updateRecord(user.uid, 'tasks', t.id, { status: e.target.value })
-                        }
+                        onChange={async (e) => {
+                          if (!user) return;
+                          const nextStatus = e.target.value;
+                          await updateRecord(user.uid, 'tasks', t.id, { status: nextStatus });
+                          runAutomationsForTrigger({
+                            triggerType: 'status_changed',
+                            targetScope: 'tasks',
+                            payload: {
+                              recordId: t.id,
+                              title: t.title,
+                              status: nextStatus,
+                              priority: t.priority,
+                              category: t.category || '',
+                            },
+                            sourceEventId: `tsk_kanban_${t.id}_${nextStatus}_${Date.now()}`,
+                          }).catch((err) => console.error('Task kanban automation error:', err));
+                        }}
                         aria-label={`Change status for ${t.title}`}
                         className="w-full px-2 py-1 text-[11px] font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615]/30 dark:border-[#49423A] rounded-lg"
                       >

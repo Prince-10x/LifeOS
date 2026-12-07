@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth, testConnection } from '../firebase';
+import { checkServerHealth, type AiHealthStatus } from '../services/aiService';
 import {
   createDefaultPreferences,
   createRecord,
@@ -15,6 +16,7 @@ import {
   updateRecord,
   updateUserProfileRecord,
 } from '../services/lifeosService';
+import { createWorkspacePage, ensureDefaultWorkspace } from '../services/workspaceService';
 import type {
   AiActionLog,
   AiConversation,
@@ -43,6 +45,17 @@ import type {
   UserPreferences,
   UserProfile,
 } from '../types/lifeos';
+import type {
+  AutomationExecutionLog,
+  AutomationRule,
+  AutomationTriggerType,
+  CustomDatabase,
+  CustomForm,
+  FormSubmission,
+  Workspace,
+  WorkspacePage,
+} from '../types/workspace';
+import { dispatchAutomationTrigger } from '../utils/automationRunner';
 import { computeNextRecurrenceDueDate, toDateKey } from '../utils/lifeosLogic';
 
 export interface ActiveTimerState {
@@ -58,6 +71,10 @@ export interface ActiveTimerState {
   linkedType: 'general' | 'task' | 'goal' | 'project' | 'study';
   linkedId?: string;
   linkedTitle?: string;
+}
+
+export interface ClientAiHealthState extends AiHealthStatus {
+  checked: boolean;
 }
 
 interface LifeOSContextValue {
@@ -89,6 +106,15 @@ interface LifeOSContextValue {
   aiConversations: AiConversation[];
   aiMessages: AiMessage[];
   aiActionLogs: AiActionLog[];
+  workspaces: Workspace[];
+  workspacePages: WorkspacePage[];
+  customDatabases: CustomDatabase[];
+  customForms: CustomForm[];
+  formSubmissions: FormSubmission[];
+  automations: AutomationRule[];
+  automationLogs: AutomationExecutionLog[];
+  aiHealth: ClientAiHealthState;
+  refreshAiHealth: () => Promise<void>;
   activeModule: ModuleId;
   setActiveModule: (mod: ModuleId) => void;
   targetWorkspacePageId: string | null;
@@ -116,6 +142,13 @@ interface LifeOSContextValue {
   toggleFavouriteHabit: (templateId: string) => Promise<void>;
   toggleTaskStatus: (task: Task) => Promise<void>;
   executeAiAction: (action: AiProposedAction) => Promise<{ ok: boolean; error?: string }>;
+  runAutomationsForTrigger: (params: {
+    triggerType: AutomationTriggerType;
+    targetScope: AutomationRule['targetScope'];
+    targetDatabaseId?: string | null;
+    payload: Record<string, unknown>;
+    sourceEventId: string;
+  }) => Promise<void>;
 }
 
 const DEFAULT_TIMER: ActiveTimerState = {
@@ -131,16 +164,72 @@ const DEFAULT_TIMER: ActiveTimerState = {
   linkedType: 'general',
 };
 
+function extractTimestampMs(item: { id: string; createdAt?: unknown; submittedAtIso?: string; executedAtIso?: string }): number {
+  const raw = item.createdAt;
+  if (raw && typeof raw === 'object') {
+    const obj = raw as { toMillis?: () => number; seconds?: number };
+    if (typeof obj.toMillis === 'function') return obj.toMillis();
+    if (typeof obj.seconds === 'number') return obj.seconds * 1000;
+  }
+  if (typeof raw === 'string') {
+    const parsed = Date.parse(raw);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  const iso = item.submittedAtIso || item.executedAtIso;
+  if (typeof iso === 'string') {
+    const parsed = Date.parse(iso);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  // Parse base-36 millisecond prefix encoded by makeId(): `${prefix}_${Date.now().toString(36)}_${rand}`
+  const parts = item.id.split('_');
+  if (parts.length >= 2) {
+    const ms = parseInt(parts[1], 36);
+    if (Number.isFinite(ms) && ms > 1_600_000_000_000) return ms;
+  }
+  return 0;
+}
+
+function sortChronological<T extends { id: string; createdAt?: unknown; submittedAtIso?: string; executedAtIso?: string }>(
+  items: T[],
+  direction: 'asc' | 'desc' = 'asc'
+): T[] {
+  return [...items].sort((a, b) => {
+    const diff = extractTimestampMs(a) - extractTimestampMs(b);
+    if (diff !== 0) return direction === 'asc' ? diff : -diff;
+    return direction === 'asc' ? a.id.localeCompare(b.id) : b.id.localeCompare(a.id);
+  });
+}
+
 const LifeOSContext = createContext<LifeOSContextValue | null>(null);
 
 export function LifeOSProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [firestoreConnected, setFirestoreConnected] = useState(true);
+  const [aiHealth, setAiHealth] = useState<ClientAiHealthState>({
+    checked: false,
+    status: 'checking',
+    aiConfigured: true,
+    defaultModel: 'gemini-3.6-flash',
+  });
   const [activeModule, setActiveModuleState] = useState<ModuleId>('dashboard');
   const [targetWorkspacePageId, setTargetWorkspacePageId] = useState<string | null>(null);
   const [targetDatabaseId, setTargetDatabaseId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  const refreshAiHealth = useCallback(async () => {
+    try {
+      const status = await checkServerHealth();
+      setAiHealth({ ...status, checked: true, error: status.aiConfigured ? undefined : status.error || 'Gemini API key is missing on server.' });
+    } catch (err) {
+      setAiHealth({
+        checked: true,
+        status: 'degraded',
+        aiConfigured: false,
+        error: err instanceof Error ? err.message : 'Unable to reach AI health endpoint.',
+      });
+    }
+  }, []);
 
   const openWorkspacePage = useCallback((pageId: string) => {
     setTargetWorkspacePageId(pageId);
@@ -174,9 +263,16 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
   const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [briefings, setBriefings] = useState<DailyBriefingData[]>([]);
-  const [aiConversations, setAiConversations] = useState<AiConversation[]>([]);
-  const [aiMessages, setAiMessages] = useState<AiMessage[]>([]);
-  const [aiActionLogs, setAiActionLogs] = useState<AiActionLog[]>([]);
+  const [rawAiConversations, setRawAiConversations] = useState<AiConversation[]>([]);
+  const [rawAiMessages, setRawAiMessages] = useState<AiMessage[]>([]);
+  const [rawAiActionLogs, setRawAiActionLogs] = useState<AiActionLog[]>([]);
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [workspacePages, setWorkspacePages] = useState<WorkspacePage[]>([]);
+  const [customDatabases, setCustomDatabases] = useState<CustomDatabase[]>([]);
+  const [customForms, setCustomForms] = useState<CustomForm[]>([]);
+  const [rawFormSubmissions, setRawFormSubmissions] = useState<FormSubmission[]>([]);
+  const [automations, setAutomations] = useState<AutomationRule[]>([]);
+  const [rawAutomationLogs, setRawAutomationLogs] = useState<AutomationExecutionLog[]>([]);
 
   const [timer, setTimer] = useState<ActiveTimerState>(DEFAULT_TIMER);
   const defaultAppliedRef = useRef(false);
@@ -190,6 +286,7 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     testConnection().then(setFirestoreConnected);
+    refreshAiHealth();
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setAuthReady(true);
@@ -198,7 +295,7 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
       }
     });
     return unsub;
-  }, []);
+  }, [refreshAiHealth]);
 
   // Load persisted timer for authenticated user
   useEffect(() => {
@@ -235,7 +332,6 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
       setTimer((prev) => {
         if (!prev.running) return prev;
         if (prev.remainingSeconds <= 1) {
-          // Session finished!
           if (!prev.isBreak && user && user.emailVerified) {
             const nowIso = new Date().toISOString();
             createRecord(
@@ -310,9 +406,16 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
       unsubs.push(subscribeUserCollection<JournalEntry>(uid, 'journal_entries', 300, setJournalEntries));
       unsubs.push(subscribeUserCollection<AppNotification>(uid, 'notifications', 100, setNotifications));
       unsubs.push(subscribeUserCollection<DailyBriefingData>(uid, 'daily_briefings', 30, setBriefings));
-      unsubs.push(subscribeUserCollection<AiConversation>(uid, 'ai_conversations', 30, setAiConversations));
-      unsubs.push(subscribeUserCollection<AiMessage>(uid, 'ai_messages', 300, setAiMessages));
-      unsubs.push(subscribeUserCollection<AiActionLog>(uid, 'ai_action_logs', 100, setAiActionLogs));
+      unsubs.push(subscribeUserCollection<AiConversation>(uid, 'ai_conversations', 30, setRawAiConversations));
+      unsubs.push(subscribeUserCollection<AiMessage>(uid, 'ai_messages', 300, setRawAiMessages));
+      unsubs.push(subscribeUserCollection<AiActionLog>(uid, 'ai_action_logs', 100, setRawAiActionLogs));
+      unsubs.push(subscribeUserCollection<Workspace>(uid, 'workspaces', 30, setWorkspaces));
+      unsubs.push(subscribeUserCollection<WorkspacePage>(uid, 'workspace_pages', 350, setWorkspacePages));
+      unsubs.push(subscribeUserCollection<CustomDatabase>(uid, 'databases', 150, setCustomDatabases));
+      unsubs.push(subscribeUserCollection<CustomForm>(uid, 'custom_forms', 80, setCustomForms));
+      unsubs.push(subscribeUserCollection<FormSubmission>(uid, 'form_submissions', 300, setRawFormSubmissions));
+      unsubs.push(subscribeUserCollection<AutomationRule>(uid, 'automations', 80, setAutomations));
+      unsubs.push(subscribeUserCollection<AutomationExecutionLog>(uid, 'automation_logs', 200, setRawAutomationLogs));
     });
 
     return () => {
@@ -320,6 +423,12 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
       unsubs.forEach((u) => u());
     };
   }, [authReady, user]);
+
+  const aiConversations = useMemo(() => sortChronological(rawAiConversations, 'desc'), [rawAiConversations]);
+  const aiMessages = useMemo(() => sortChronological(rawAiMessages, 'asc'), [rawAiMessages]);
+  const aiActionLogs = useMemo(() => sortChronological(rawAiActionLogs, 'desc'), [rawAiActionLogs]);
+  const formSubmissions = useMemo(() => sortChronological(rawFormSubmissions, 'desc'), [rawFormSubmissions]);
+  const automationLogs = useMemo(() => sortChronological(rawAutomationLogs, 'desc'), [rawAutomationLogs]);
 
   const preferences = useMemo<UserPreferences>(() => {
     const uid = user?.uid || '';
@@ -373,6 +482,29 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
     setActiveModuleState(mod);
   }, []);
 
+  const runAutomationsForTrigger = useCallback(
+    async (params: {
+      triggerType: AutomationTriggerType;
+      targetScope: AutomationRule['targetScope'];
+      targetDatabaseId?: string | null;
+      payload: Record<string, unknown>;
+      sourceEventId: string;
+    }) => {
+      if (!user || automations.length === 0) return;
+      await dispatchAutomationTrigger({
+        uid: user.uid,
+        rules: automations,
+        triggerType: params.triggerType,
+        targetScope: params.targetScope,
+        targetDatabaseId: params.targetDatabaseId ?? null,
+        payload: params.payload,
+        sourceEventId: params.sourceEventId,
+        depth: 0,
+      });
+    },
+    [user, automations]
+  );
+
   const updatePrefs = useCallback(
     async (updates: Partial<UserPreferences>) => {
       if (!user) return;
@@ -403,10 +535,12 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
       const logId = `${habit.id}_${dateKey}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
       const existing = habitLogs.find((l) => l.habitId === habit.id && l.dateKey === dateKey);
       const target = habit.targetValue || 1;
+      let completedNow = false;
 
       if (existing) {
         const nextVal = value !== undefined ? value : existing.completed ? 0 : target;
         const nextCompleted = nextVal >= target;
+        completedNow = !existing.completed && nextCompleted;
         await updateRecord(user.uid, 'habit_logs', existing.id, {
           value: nextVal,
           completed: nextCompleted,
@@ -414,16 +548,26 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
         });
       } else {
         const nextVal = value !== undefined ? value : target;
+        completedNow = nextVal >= target;
         await createRecord(user.uid, 'habit_logs', logId, {
           habitId: habit.id,
           dateKey,
           value: nextVal,
-          completed: nextVal >= target,
+          completed: completedNow,
           note: note || '',
         });
       }
+
+      if (completedNow) {
+        runAutomationsForTrigger({
+          triggerType: 'habit_completed',
+          targetScope: 'habits',
+          payload: { name: habit.name, title: habit.name, category: habit.category, dateKey },
+          sourceEventId: `hab_${habit.id}_${dateKey}_${Date.now()}`,
+        }).catch((err) => console.error('Habit automation trigger error:', err));
+      }
     },
-    [user, habitLogs]
+    [user, habitLogs, runAutomationsForTrigger]
   );
 
   const toggleFavouriteHabit = useCallback(
@@ -448,8 +592,9 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
     async (task: Task) => {
       if (!user) return;
       const isCompleting = task.status !== 'Completed';
+      const nextStatus = isCompleting ? 'Completed' : 'Not Started';
+
       if (isCompleting && task.recurrence !== 'none') {
-        // Recurring task: advance dueDate cleanly without duplicating records
         const nextDue = computeNextRecurrenceDueDate(task.dueDate, task.recurrence);
         await updateRecord(user.uid, 'tasks', task.id, {
           dueDate: nextDue,
@@ -458,11 +603,24 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
         notify(`Completed recurring task. Next occurrence scheduled for ${nextDue}.`);
       } else {
         await updateRecord(user.uid, 'tasks', task.id, {
-          status: isCompleting ? 'Completed' : 'Not Started',
+          status: nextStatus,
         });
       }
+
+      runAutomationsForTrigger({
+        triggerType: 'status_changed',
+        targetScope: 'tasks',
+        payload: {
+          recordId: task.id,
+          title: task.title,
+          status: nextStatus,
+          priority: task.priority,
+          category: task.category || '',
+        },
+        sourceEventId: `tsk_${task.id}_${nextStatus}_${Date.now()}`,
+      }).catch((err) => console.error('Task automation trigger error:', err));
     },
-    [user, notify]
+    [user, notify, runAutomationsForTrigger]
   );
 
   const startTimer = useCallback(() => {
@@ -643,6 +801,36 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
             archived: false,
           });
           summary = `Saved note: ${title}`;
+        } else if (action.name === 'create_workspace_page') {
+          const title = String(args.title || 'AI Workspace Page').slice(0, 240);
+          const bodyParagraphs = String(args.body || '')
+            .split(/\n+/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .slice(0, 40)
+            .map((line) => ({
+              type: 'paragraph',
+              content: [{ type: 'text', text: line.slice(0, 2000) }],
+            }));
+
+          const wsId =
+            workspaces[0]?.id || (await ensureDefaultWorkspace(uid, workspaces)) || makeId('ws');
+          const contentJson = JSON.stringify({
+            type: 'doc',
+            content: [
+              { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: title }] },
+              ...(bodyParagraphs.length > 0 ? bodyParagraphs : [{ type: 'paragraph' }]),
+            ],
+          });
+
+          await createWorkspacePage(uid, {
+            workspaceId: wsId,
+            title,
+            icon: String(args.icon || 'file').slice(0, 40),
+            contentJson,
+            order: workspacePages.length,
+          });
+          summary = `Created workspace page: ${title}`;
         } else {
           return { ok: false, error: `Unsupported action: ${action.name}` };
         }
@@ -673,7 +861,7 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: msg };
       }
     },
-    [user, preferences.accentColor, notify]
+    [user, preferences.accentColor, notify, workspaces, workspacePages.length]
   );
 
   const value: LifeOSContextValue = {
@@ -705,6 +893,15 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
     aiConversations,
     aiMessages,
     aiActionLogs,
+    workspaces,
+    workspacePages,
+    customDatabases,
+    customForms,
+    formSubmissions,
+    automations,
+    automationLogs,
+    aiHealth,
+    refreshAiHealth,
     activeModule,
     setActiveModule,
     targetWorkspacePageId,
@@ -730,6 +927,7 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
     toggleFavouriteHabit,
     toggleTaskStatus,
     executeAiAction,
+    runAutomationsForTrigger,
   };
 
   return <LifeOSContext.Provider value={value}>{children}</LifeOSContext.Provider>;

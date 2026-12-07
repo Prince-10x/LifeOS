@@ -18,6 +18,8 @@ export function GlobalSearchModal({ open, onClose }: { open: boolean; onClose: (
     notes,
     journalEntries,
     learningSubjects,
+    customForms,
+    automations,
     setActiveModule,
     openWorkspacePage,
     openDatabase,
@@ -118,6 +120,16 @@ export function GlobalSearchModal({ open, onClose }: { open: boolean; onClose: (
         items.push({ id: s.id, type: 'Learning', title: s.title, subtitle: s.category, module: 'learning' });
       }
     }
+    for (const f of customForms) {
+      if (f.title.toLowerCase().includes(q) || (f.description || '').toLowerCase().includes(q)) {
+        items.push({ id: f.id, type: 'Form', title: f.title, subtitle: `${f.fields.length} fields`, module: 'forms' });
+      }
+    }
+    for (const a of automations) {
+      if (a.name.toLowerCase().includes(q) || (a.description || '').toLowerCase().includes(q)) {
+        items.push({ id: a.id, type: 'Automation', title: a.name, subtitle: `${a.triggerType} → ${a.actionType}`, module: 'automations' });
+      }
+    }
     return items.slice(0, 25);
   }, [
     queryText,
@@ -130,6 +142,8 @@ export function GlobalSearchModal({ open, onClose }: { open: boolean; onClose: (
     notes,
     journalEntries,
     learningSubjects,
+    customForms,
+    automations,
     openWorkspacePage,
     openDatabase,
   ]);
