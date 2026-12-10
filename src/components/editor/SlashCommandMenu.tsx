@@ -27,17 +27,64 @@ import {
 } from 'lucide-react';
 import type { Editor } from '@tiptap/react';
 
+export interface SlashCommandContext {
+  onOpenCopilot?: (
+    mode?: 'draft_article' | 'proofread' | 'summarize' | 'extract_tasks' | 'custom',
+    selectedText?: string
+  ) => void;
+}
+
 export interface SlashCommandItem {
   id: string;
   label: string;
   description: string;
-  category: 'Text' | 'Structure' | 'Media' | 'Technical' | 'Database';
+  category: 'AI' | 'Text' | 'Structure' | 'Media' | 'Technical' | 'Database';
   icon: React.ComponentType<{ className?: string }>;
   keywords: string;
-  run: (editor: Editor) => void;
+  run: (editor: Editor, ctx?: SlashCommandContext) => void;
 }
 
 export const SLASH_COMMANDS: SlashCommandItem[] = [
+  {
+    id: 'ai-copilot',
+    label: 'AI Writing Copilot',
+    description: 'Draft, rewrite, or ask AI on this page',
+    category: 'AI',
+    icon: Sparkles,
+    keywords: 'ai copilot write prompt assistant gemini',
+    run: (editor, ctx) => {
+      const { from, to } = editor.state.selection;
+      const selected = from !== to ? editor.state.doc.textBetween(from, to, '\n') : '';
+      ctx?.onOpenCopilot?.('custom', selected.trim() || undefined);
+    },
+  },
+  {
+    id: 'ai-article',
+    label: 'AI Draft Article',
+    description: 'Generate structured essay from page title & notes',
+    category: 'AI',
+    icon: Sparkles,
+    keywords: 'ai article essay draft write generate',
+    run: (_editor, ctx) => ctx?.onOpenCopilot?.('draft_article'),
+  },
+  {
+    id: 'ai-polish',
+    label: 'AI Proofread & Polish',
+    description: 'Copyedit grammar, clarity, and editorial flow',
+    category: 'AI',
+    icon: Sparkles,
+    keywords: 'ai polish proofread edit grammar clarity',
+    run: (_editor, ctx) => ctx?.onOpenCopilot?.('proofread'),
+  },
+  {
+    id: 'ai-tasks',
+    label: 'AI Extract Tasks',
+    description: 'Turn document action points into LifeOS tasks',
+    category: 'AI',
+    icon: Sparkles,
+    keywords: 'ai extract tasks todo action items',
+    run: (_editor, ctx) => ctx?.onOpenCopilot?.('extract_tasks'),
+  },
   {
     id: 'paragraph',
     label: 'Text',
@@ -378,9 +425,9 @@ export function SlashCommandMenu({
     <div
       role="listbox"
       aria-label="Slash commands"
-      className="w-72 max-h-80 overflow-y-auto bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-xl p-1.5 space-y-0.5 z-50"
+      className="w-72 max-h-80 overflow-y-auto max-card rounded-2xl p-2 space-y-1 z-50"
     >
-      <div className="flex items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094]">
+      <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)]">
         <span>Insert Block</span>
         <button type="button" onClick={onClose} className="hover:underline">
           Esc
@@ -396,14 +443,18 @@ export function SlashCommandMenu({
             role="option"
             aria-selected={active}
             onClick={() => onSelect(item)}
-            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors ${
+            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-all ${
               active
-                ? 'bg-[#F4A900] text-[#181615]'
-                : 'hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'
+                ? 'neu-inset text-[#2446F5] dark:text-[#8FA8FF]'
+                : 'text-[var(--lifeos-ink)] hover:bg-[var(--neu-surface-alt)]'
             }`}
           >
-            <div className="w-7 h-7 rounded-lg bg-white dark:bg-[#141210] border border-[#181615]/20 flex items-center justify-center shrink-0">
-              <Icon className="w-3.5 h-3.5 text-[#181615] dark:text-[#F7F2E8]" />
+            <div
+              className={`w-7 h-7 rounded-xl max-card-flat flex items-center justify-center shrink-0 ${
+                item.category === 'AI' ? 'text-[#2446F5] dark:text-[#8FA8FF]' : 'text-[var(--lifeos-ink)]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold truncate">{item.label}</p>

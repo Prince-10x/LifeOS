@@ -323,18 +323,18 @@ export function ProjectsView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181615] dark:text-[#F7F2E8]">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--lifeos-ink)]">
             Projects &amp; Delivery
           </h1>
-          <p className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5">
+          <p className="text-xs font-medium text-[var(--lifeos-muted)] mt-0.5">
             Cards, Kanban boards, timelines, dependencies, effort tracking, and dedicated workspace docs.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-1">
+          <div className="flex items-center gap-1 rounded-2xl neu-inset p-1">
             {[
               { id: 'cards' as const, label: 'Cards', icon: LayoutGrid },
               { id: 'board' as const, label: 'Board', icon: Kanban },
@@ -346,10 +346,10 @@ export function ProjectsView() {
                   key={v.id}
                   type="button"
                   onClick={() => setViewMode(v.id)}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                     viewMode === v.id
-                      ? 'bg-[#F4A900] text-[#181615] border-2 border-[#181615] shadow-[2px_2px_0px_#181615]'
-                      : 'text-[#575049] dark:text-[#B8AFA3] border-2 border-transparent'
+                      ? 'bg-[#2446F5] text-white shadow-xs'
+                      : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -362,14 +362,14 @@ export function ProjectsView() {
           <button
             type="button"
             onClick={() => setShowArchived((a) => !a)}
-            className="px-3.5 py-2 text-xs font-bold bg-[#FFFDF8] dark:bg-[#1C1917] text-[#181615] dark:text-[#F7F2E8] max-btn rounded-xl"
+            className="px-3.5 py-2 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
           >
             {showArchived ? 'View Active' : 'View Archived'}
           </button>
           <button
             type="button"
             onClick={() => openModal()}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#EA4C2B] hover:bg-[#D43D1D] max-btn rounded-xl"
+            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#EA4C2B] hover:bg-[#D43D1D] max-btn rounded-xl whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             New Project
@@ -378,15 +378,15 @@ export function ProjectsView() {
       </div>
 
       {visibleProjects.length === 0 ? (
-        <div className={`${cardSurface} rounded-2xl p-10 text-center space-y-3`}>
-          <p className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">
+        <div className={`${cardSurface} rounded-3xl p-10 text-center space-y-3`}>
+          <p className="font-display text-base font-bold text-[var(--lifeos-ink)]">
             No {showArchived ? 'archived' : 'active'} projects yet.
           </p>
           {!showArchived && (
             <button
               type="button"
               onClick={() => openModal()}
-              className="px-4 py-2 text-xs font-bold text-white bg-[#EA4C2B] hover:bg-[#D43D1D] max-btn rounded-xl"
+              className="px-4 py-2 text-xs font-bold text-white bg-[#EA4C2B] hover:bg-[#D43D1D] max-btn rounded-xl whitespace-nowrap shrink-0"
             >
               Create First Project
             </button>
@@ -398,10 +398,10 @@ export function ProjectsView() {
           {KANBAN_STATUSES.map((colStatus, colIdx) => {
             const colProjects = visibleProjects.filter((p) => p.status === colStatus);
             return (
-              <div key={colStatus} className={`${cardSurface} rounded-2xl overflow-hidden flex flex-col`}>
-                <div className={`${MAX_JEWEL_WASHES[colIdx % MAX_JEWEL_WASHES.length]} px-4 py-3 border-b-2 border-[#181615] dark:border-[#49423A] flex items-center justify-between`}>
-                  <span className="font-display font-extrabold text-sm">{colStatus}</span>
-                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#FFFDF8] dark:bg-[#1C1917] border border-[#181615]">
+              <div key={colStatus} className={`${cardSurface} rounded-3xl overflow-hidden flex flex-col`}>
+                <div className={`${MAX_JEWEL_WASHES[colIdx % MAX_JEWEL_WASHES.length]} px-4 py-3 border-b border-[var(--neu-hairline)] flex items-center justify-between`}>
+                  <span className="font-display font-extrabold text-sm text-[var(--lifeos-ink)]">{colStatus}</span>
+                  <span className="text-xs font-mono tabular-nums font-bold px-2 py-0.5 rounded-lg bg-[var(--neu-surface)] text-[var(--lifeos-ink)]">
                     {colProjects.length}
                   </span>
                 </div>
@@ -412,13 +412,13 @@ export function ProjectsView() {
                     return (
                       <div
                         key={p.id}
-                        className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-3 space-y-2"
+                        className="rounded-2xl max-card-flat p-3.5 space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-display font-bold text-sm">{p.name}</h3>
-                          <span className="text-[11px] font-mono font-extrabold">{effort.progressPct}%</span>
+                          <h3 className="font-display font-bold text-sm text-[var(--lifeos-ink)]">{p.name}</h3>
+                          <span className="text-[11px] font-mono tabular-nums font-extrabold text-[var(--lifeos-ink)]">{effort.progressPct}%</span>
                         </div>
-                        <div className="text-[11px] font-mono text-[#575049] dark:text-[#C5BEB2]">
+                        <div className="text-[11px] font-mono text-[var(--lifeos-muted)]">
                           {p.priority} {p.deadline ? `· Due ${p.deadline}` : ''}
                         </div>
                         <div className="flex flex-wrap gap-1.5 pt-1">
@@ -443,7 +443,7 @@ export function ProjectsView() {
                                 sourceEventId: `prj_kanban_${p.id}_${nextStatus}_${Date.now()}`,
                               }).catch((err) => console.error('Project kanban automation error:', err));
                             }}
-                            className="flex-1 px-2 py-1 text-[11px] font-bold rounded-lg border border-[#181615] bg-[#FFFDF8] dark:bg-[#1C1917]"
+                            className="flex-1 px-2 py-1 text-[11px] font-bold rounded-xl neu-inset text-[var(--lifeos-ink)] outline-none"
                           >
                             {KANBAN_STATUSES.map((s) => (
                               <option key={s} value={s}>
@@ -454,14 +454,14 @@ export function ProjectsView() {
                           <button
                             type="button"
                             onClick={() => handleOpenProjectWorkspace(p)}
-                            className="px-2 py-1 text-[11px] font-bold rounded-lg bg-[#2446F5] text-white"
+                            className="px-2.5 py-1 text-[11px] font-bold rounded-xl bg-[#2446F5] text-white max-btn whitespace-nowrap shrink-0"
                           >
                             Doc
                           </button>
                           <button
                             type="button"
                             onClick={() => openModal(p)}
-                            className="px-2 py-1 text-[11px] font-bold rounded-lg border border-[#181615]/40 bg-[#FFFDF8] dark:bg-[#1C1917]"
+                            className="px-2.5 py-1 text-[11px] font-bold rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn whitespace-nowrap shrink-0"
                           >
                             Edit
                           </button>
@@ -470,7 +470,7 @@ export function ProjectsView() {
                     );
                   })}
                   {colProjects.length === 0 && (
-                    <p className="text-xs text-[#575049] dark:text-[#B8AFA3] text-center py-4">Empty</p>
+                    <p className="text-xs text-[var(--lifeos-muted)] text-center py-4">Empty</p>
                   )}
                 </div>
               </div>
@@ -479,8 +479,8 @@ export function ProjectsView() {
         </div>
       ) : viewMode === 'timeline' ? (
         /* TIMELINE VIEW */
-        <div className={`${cardSurface} rounded-2xl p-5 space-y-4`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#575049] dark:text-[#C5BEB2]">
+        <div className={`${cardSurface} rounded-3xl p-5 space-y-4`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--lifeos-muted)]">
             <span>Timeline Window: {timelineMeta.minDate} → {timelineMeta.maxDate}</span>
             <span>{visibleProjects.length} projects scheduled</span>
           </div>
@@ -502,19 +502,19 @@ export function ProjectsView() {
               return (
                 <div key={p.id} className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="font-bold flex items-center gap-2">
+                    <div className="font-bold flex items-center gap-2 text-[var(--lifeos-ink)]">
                       <span>{p.name}</span>
-                      <span className="text-[11px] font-mono opacity-75">
+                      <span className="text-[11px] font-mono tabular-nums text-[var(--lifeos-muted)]">
                         ({effort.completedTasks}/{effort.totalTasks} tasks · {effort.progressPct}%)
                       </span>
                     </div>
-                    <span className="font-mono text-[11px] opacity-80">
+                    <span className="font-mono tabular-nums text-[11px] text-[var(--lifeos-muted)]">
                       {s} → {p.deadline || 'No deadline'}
                     </span>
                   </div>
-                  <div className="relative h-7 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] overflow-hidden">
+                  <div className="relative h-7 rounded-xl neu-inset overflow-hidden p-0.5">
                     <div
-                      className="absolute top-0 bottom-0 rounded-lg border-r-2 border-[#181615] flex items-center px-2.5 text-[11px] font-bold text-white truncate"
+                      className="absolute top-0.5 bottom-0.5 rounded-lg flex items-center px-2.5 text-[11px] font-bold text-white truncate shadow-xs"
                       style={{
                         left: `${leftPct}%`,
                         width: `${widthPct}%`,
@@ -539,18 +539,18 @@ export function ProjectsView() {
             return (
               <article
                 key={p.id}
-                className={`${cardSurface} rounded-2xl p-5 space-y-4`}
+                className={`${cardSurface} rounded-3xl p-5 space-y-4`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#EA4C2B] dark:text-[#FF957E]">
                       {p.status} · {p.priority} {p.deadline ? `· Due ${p.deadline}` : ''}
                     </p>
-                    <h2 className="font-display font-bold text-lg text-[#181615] dark:text-[#F7F2E8] mt-0.5">
+                    <h2 className="font-display font-bold text-lg text-[var(--lifeos-ink)] mt-0.5">
                       {p.name}
                     </h2>
-                    {p.description && <p className="text-xs text-[#575049] dark:text-[#B8AFA3] mt-1">{p.description}</p>}
-                    <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px] font-mono text-[#575049] dark:text-[#B8AFA3]">
+                    {p.description && <p className="text-xs text-[var(--lifeos-muted)] mt-1">{p.description}</p>}
+                    <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px] font-mono tabular-nums text-[var(--lifeos-muted)]">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="w-3 h-3" /> {effort.actualHours}h / {effort.estimatedHours}h est
                       </span>
@@ -560,24 +560,24 @@ export function ProjectsView() {
                         </span>
                       )}
                       {(p.tags ?? []).map((t) => (
-                        <span key={t} className="px-1.5 py-0.5 rounded bg-[#FAF5EA] dark:bg-[#141210] border border-[#181615]/25">
+                        <span key={t} className="px-1.5 py-0.5 rounded-md neu-inset text-[var(--lifeos-ink)]">
                           #{t}
                         </span>
                       ))}
                     </div>
                   </div>
-                  <span className="font-mono tabular-nums text-sm font-extrabold px-2.5 py-1 rounded-lg bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A]">
+                  <span className="font-mono tabular-nums text-sm font-extrabold px-2.5 py-1 rounded-xl neu-inset text-[var(--lifeos-ink)]">
                     {effort.progressPct}%
                   </span>
                 </div>
 
-                <div className="h-3 bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-full overflow-hidden">
-                  <div className="h-full transition-all" style={{ width: `${effort.progressPct}%`, backgroundColor: barColor }} />
+                <div className="h-3 neu-inset rounded-full overflow-hidden p-0.5">
+                  <div className="h-full rounded-full transition-all" style={{ width: `${effort.progressPct}%`, backgroundColor: barColor }} />
                 </div>
 
                 {(p.milestones || []).length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-xs font-bold text-[#181615] dark:text-[#F7F2E8]">Milestones</p>
+                    <p className="text-xs font-bold text-[var(--lifeos-ink)]">Milestones</p>
                     {(p.milestones || []).map((m) => (
                       <button
                         key={m.id}
@@ -590,32 +590,32 @@ export function ProjectsView() {
                             ),
                           })
                         }
-                        className="flex items-center gap-2 text-xs text-left hover:text-[#2446F5] dark:hover:text-[#93A8FF]"
+                        className="flex items-center gap-2 text-xs text-left text-[var(--lifeos-ink)] hover:text-[#2446F5] dark:hover:text-[#93A8FF]"
                       >
-                        <CheckCircle2 className={`w-4 h-4 shrink-0 ${m.completed ? 'text-[#0E8A5E]' : 'text-[#575049] dark:text-[#B8AFA3]'}`} />
+                        <CheckCircle2 className={`w-4 h-4 shrink-0 ${m.completed ? 'text-[#0E8A5E]' : 'text-[var(--lifeos-muted)]'}`} />
                         <span className={m.completed ? 'line-through opacity-60' : 'font-medium'}>{m.title}</span>
                       </button>
                     ))}
                   </div>
                 )}
 
-                <div className="space-y-2.5 pt-2.5 border-t-2 border-[#181615]/10 dark:border-[#49423A]/60">
-                  <p className="text-xs font-bold text-[#181615] dark:text-[#F7F2E8]">
+                <div className="space-y-2.5 pt-2.5 border-t border-[var(--neu-hairline)]">
+                  <p className="text-xs font-bold text-[var(--lifeos-ink)]">
                     Tasks &amp; Dependencies ({projTasks.length})
                   </p>
                   {projTasks.map((t) => {
                     const blockState = isTaskBlocked(t, projTasks);
                     const isDepOpen = depEditorTaskId === t.id;
                     return (
-                      <div key={t.id} className="space-y-1.5 rounded-xl bg-[#FAF5EA]/70 dark:bg-[#141210]/70 p-2 border border-[#181615]/15 dark:border-[#49423A]">
+                      <div key={t.id} className="space-y-1.5 rounded-2xl max-card-flat p-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <button
                             type="button"
                             onClick={() => toggleTaskStatus(t)}
-                            className="flex items-center gap-2 text-xs text-left hover:text-[#2446F5] dark:hover:text-[#93A8FF]"
+                            className="flex items-center gap-2 text-xs text-left text-[var(--lifeos-ink)] hover:text-[#2446F5] dark:hover:text-[#93A8FF]"
                           >
                             <CheckCircle2
-                              className={`w-4 h-4 shrink-0 ${t.status === 'Completed' ? 'text-[#0E8A5E]' : 'text-[#575049] dark:text-[#B8AFA3]'}`}
+                              className={`w-4 h-4 shrink-0 ${t.status === 'Completed' ? 'text-[#0E8A5E]' : 'text-[var(--lifeos-muted)]'}`}
                             />
                             <span className={t.status === 'Completed' ? 'line-through opacity-60' : 'font-semibold'}>
                               {t.title}
@@ -626,7 +626,7 @@ export function ProjectsView() {
                             {blockState.blocked && (
                               <span
                                 title={`Waiting on: ${blockState.blockers.map((b) => b.title).join(', ')}`}
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#FFEBE5] dark:bg-[#3A1B14] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#181615]/30 text-[10px] font-bold"
+                                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-[#FFEBE5] dark:bg-[#3A1B14] text-[#B91C1C] dark:text-[#FCA5A5] text-[10px] font-bold"
                               >
                                 <Lock className="w-2.5 h-2.5" />
                                 Blocked ({blockState.blockers.length})
@@ -636,7 +636,7 @@ export function ProjectsView() {
                               type="button"
                               onClick={() => setDepEditorTaskId(isDepOpen ? null : t.id)}
                               title="Configure task dependencies & subtasks"
-                              className="p-1 rounded hover:bg-[#FFFDF8] dark:hover:bg-[#1C1917] text-[#575049]"
+                              className="p-1.5 rounded-lg hover:bg-[var(--neu-surface)] text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]"
                             >
                               <Link2 className="w-3.5 h-3.5" />
                             </button>
@@ -651,7 +651,7 @@ export function ProjectsView() {
                                 key={sub.id}
                                 type="button"
                                 onClick={() => handleToggleSubtask(t, sub.id)}
-                                className="flex items-center gap-1.5 text-[11px] text-left"
+                                className="flex items-center gap-1.5 text-[11px] text-left text-[var(--lifeos-ink)]"
                               >
                                 <input type="checkbox" readOnly checked={sub.completed} className="accent-[#0E8A5E]" />
                                 <span className={sub.completed ? 'line-through opacity-60' : ''}>{sub.title}</span>
@@ -661,8 +661,8 @@ export function ProjectsView() {
                         )}
 
                         {isDepOpen && (
-                          <div className="pl-6 pt-1.5 space-y-2 border-t border-[#181615]/10 dark:border-[#49423A]">
-                            <div className="text-[10px] font-bold uppercase text-[#575049]">Depends on (Blockers):</div>
+                          <div className="pl-6 pt-1.5 space-y-2 border-t border-[var(--neu-hairline)]">
+                            <div className="text-[10px] font-bold uppercase text-[var(--lifeos-muted)]">Depends on (Blockers):</div>
                             <div className="flex flex-wrap gap-1.5">
                               {projTasks
                                 .filter((other) => other.id !== t.id)
@@ -673,10 +673,10 @@ export function ProjectsView() {
                                       key={other.id}
                                       type="button"
                                       onClick={() => handleToggleDependency(t, other.id)}
-                                      className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                                      className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-colors ${
                                         selected
-                                          ? 'bg-[#EA4C2B] text-white border-[#181615]'
-                                          : 'bg-[#FFFDF8] dark:bg-[#1C1917] border-[#181615]/30'
+                                          ? 'bg-[#EA4C2B] text-white shadow-xs'
+                                          : 'neu-inset text-[var(--lifeos-ink)]'
                                       }`}
                                     >
                                       {selected ? '✓ ' : '+ '}
@@ -690,12 +690,12 @@ export function ProjectsView() {
                                 value={subtaskDrafts[t.id] || ''}
                                 onChange={(e) => setSubtaskDrafts((prev) => ({ ...prev, [t.id]: e.target.value }))}
                                 placeholder="Add subtask..."
-                                className="flex-1 px-2 py-1 text-[11px] rounded-lg border border-[#181615]/30 bg-[#FFFDF8] dark:bg-[#1C1917]"
+                                className="flex-1 px-2.5 py-1 text-[11px] rounded-xl neu-inset text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => handleAddSubtask(t)}
-                                className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-[#2446F5] text-white"
+                                className="px-2.5 py-1 text-[11px] font-bold rounded-xl bg-[#2446F5] text-white max-btn whitespace-nowrap shrink-0"
                               >
                                 + Subtask
                               </button>
@@ -712,23 +712,23 @@ export function ProjectsView() {
                       value={newTaskInputs[p.id] || ''}
                       onChange={(e) => setNewTaskInputs((prev) => ({ ...prev, [p.id]: e.target.value }))}
                       placeholder="Add task to project..."
-                      className="flex-1 px-2.5 py-1.5 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                      className="flex-1 px-3 py-1.5 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => handleQuickAddProjectTask(p.id)}
-                      className="px-3 py-1.5 text-xs font-bold bg-[#F4A900] text-[#181615] border-2 border-[#181615] rounded-xl"
+                      className="px-3.5 py-1.5 text-xs font-bold bg-[#F4A900] text-[#111827] max-btn rounded-xl whitespace-nowrap shrink-0"
                     >
                       Add
                     </button>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t-2 border-[#181615]/10 dark:border-[#49423A]/60">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--neu-hairline)]">
                   <button
                     type="button"
                     onClick={() => handleOpenProjectWorkspace(p)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-[#2446F5] text-white rounded-xl max-btn"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-[#2446F5] text-white rounded-xl max-btn whitespace-nowrap shrink-0"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     {p.workspacePageId ? 'Open Workspace Page' : 'Create Workspace Page'}
@@ -738,7 +738,7 @@ export function ProjectsView() {
                     <button
                       type="button"
                       onClick={() => openModal(p)}
-                      className="px-3 py-1.5 text-xs font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615]/30 dark:border-[#49423A] rounded-xl"
+                      className="px-3 py-1.5 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
                     >
                       Edit
                     </button>
@@ -746,7 +746,7 @@ export function ProjectsView() {
                       type="button"
                       onClick={() => user && updateRecord(user.uid, 'projects', p.id, { archived: !p.archived })}
                       aria-label={`Archive ${p.name}`}
-                      className="p-1.5 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8]"
+                      className="p-1.5 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)] rounded-lg"
                     >
                       <Archive className="w-3.5 h-3.5" />
                     </button>
@@ -754,7 +754,7 @@ export function ProjectsView() {
                       type="button"
                       onClick={() => user && deleteRecord(user.uid, 'projects', p.id)}
                       aria-label={`Delete ${p.name}`}
-                      className="p-1.5 text-[#575049] hover:text-[#EA4C2B]"
+                      className="p-1.5 text-[var(--lifeos-muted)] hover:text-[#EA4C2B] rounded-lg"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -767,21 +767,21 @@ export function ProjectsView() {
       )}
 
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-[#181615]/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
           <div
             role="dialog"
             aria-label={editing ? 'Edit Project' : 'Create Project'}
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-2xl"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[var(--neu-surface)] max-card rounded-3xl"
           >
-            <div className="flex items-center justify-between px-6 py-4 bg-[#FFEBE5] dark:bg-[#2B1713] border-b-2 border-[#181615] dark:border-[#49423A]">
-              <h2 className="font-display text-lg font-bold text-[#181615] dark:text-[#F7F2E8]">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#FFEBE5] dark:bg-[#2B1713] border-b border-[var(--neu-hairline)]">
+              <h2 className="font-display text-lg font-bold text-[var(--lifeos-ink)]">
                 {editing ? 'Edit Project' : 'Create Project'}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
                 aria-label="Close project modal"
-                className="p-1.5 rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A]"
+                className="p-1.5 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -789,11 +789,11 @@ export function ProjectsView() {
             <form onSubmit={handleSave} className="p-6 space-y-3.5">
               {!editing && (
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Apply Starter Template</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Apply Starter Template</label>
                   <select
                     defaultValue=""
                     onChange={(e) => applyTemplate(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     <option value="">Blank Project</option>
                     {PROJECT_TEMPLATES.map((t) => (
@@ -806,31 +806,31 @@ export function ProjectsView() {
               )}
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Project Name</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Project Name</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Description</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Description</label>
                 <textarea
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Priority</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Priority</label>
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-                    className="w-full px-2 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     <option value="Low">Low</option>
                     <option value="Medium">Medium</option>
@@ -839,11 +839,11 @@ export function ProjectsView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Status</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Status</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as Project['status'])}
-                    className="w-full px-2 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     <option value="Planning">Planning</option>
                     <option value="Active">Active</option>
@@ -852,64 +852,64 @@ export function ProjectsView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Start Date</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Start Date</label>
                   <input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full px-2 py-2 text-xs font-mono font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-mono font-bold neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Deadline</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Deadline</label>
                   <input
                     type="date"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
-                    className="w-full px-2 py-2 text-xs font-mono font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-mono font-bold neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Est. Hours</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Est. Hours</label>
                   <input
                     type="number"
                     min="0"
                     step="0.5"
                     value={estimatedHours}
                     onChange={(e) => setEstimatedHours(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs font-mono bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2.5 py-2 text-xs font-mono neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Actual Hours</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Actual Hours</label>
                   <input
                     type="number"
                     min="0"
                     step="0.5"
                     value={actualHours}
                     onChange={(e) => setActualHours(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs font-mono bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2.5 py-2 text-xs font-mono neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Tags (comma)</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Tags (comma)</label>
                   <input
                     type="text"
                     value={tagsText}
                     onChange={(e) => setTagsText(e.target.value)}
                     placeholder="work, launch"
-                    className="w-full px-2.5 py-2 text-xs bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2.5 py-2 text-xs neu-inset rounded-xl text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Linked Goal</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Linked Goal</label>
                 <select
                   value={linkedGoalId}
                   onChange={(e) => setLinkedGoalId(e.target.value)}
-                  className="w-full px-2.5 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-2.5 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 >
                   <option value="">None</option>
                   {goals.map((g) => (
@@ -920,25 +920,25 @@ export function ProjectsView() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Milestones (one per line)</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Milestones (one per line)</label>
                 <textarea
                   rows={3}
                   value={milestonesText}
                   onChange={(e) => setMilestonesText(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 text-xs font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="px-4 py-2 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#EA4C2B] hover:bg-[#D43D1D] max-btn rounded-xl"
+                  className="px-5 py-2 text-xs font-bold text-white bg-[#EA4C2B] hover:bg-[#D43D1D] max-btn rounded-xl whitespace-nowrap shrink-0"
                 >
                   Save Project
                 </button>

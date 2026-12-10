@@ -22,6 +22,7 @@ import {
   Palette,
   Plus,
   Redo2,
+  Sparkles,
   Strikethrough,
   Trash2,
   Underline as UnderlineIcon,
@@ -81,6 +82,10 @@ interface BlockDocumentEditorProps {
   onSelectPage: (pageId: string) => void;
   onCreateInlineDatabase: () => Promise<string | null>;
   onAutosave: (pageId: string, nextJson: string, plainText: string, wordCount: number) => Promise<void>;
+  onOpenCopilot?: (
+    mode?: 'draft_article' | 'proofread' | 'summarize' | 'extract_tasks' | 'custom',
+    selectedText?: string
+  ) => void;
 }
 
 export function BlockDocumentEditor({
@@ -94,6 +99,7 @@ export function BlockDocumentEditor({
   onSelectPage,
   onCreateInlineDatabase,
   onAutosave,
+  onOpenCopilot,
 }: BlockDocumentEditorProps) {
   const [liveJson, setLiveJson] = useState(contentJson || EMPTY_TIPTAP_DOC_JSON);
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'dirty'>('saved');
@@ -281,9 +287,9 @@ export function BlockDocumentEditor({
         editor.chain().focus().deleteRange({ from: slashState.from, to: slashState.to }).run();
       }
       setSlashState((prev) => ({ ...prev, open: false, query: '', selectedIndex: 0 }));
-      item.run(editor);
+      item.run(editor, { onOpenCopilot });
     },
-    [editor, slashState]
+    [editor, slashState, onOpenCopilot]
   );
 
   // Keyboard navigation for Slash menu
@@ -378,8 +384,9 @@ export function BlockDocumentEditor({
       databases,
       onSelectPage,
       onCreateInlineDatabase,
+      onOpenCopilot,
     }),
-    [breadcrumbs, headings, databases, onSelectPage, onCreateInlineDatabase]
+    [breadcrumbs, headings, databases, onSelectPage, onCreateInlineDatabase, onOpenCopilot]
   );
 
   if (!editor) return null;
@@ -488,7 +495,7 @@ export function BlockDocumentEditor({
               type="button"
               onClick={() => editor.chain().focus().toggleBold().run()}
               aria-label="Bold"
-              className={`p-1.5 rounded-lg ${editor.isActive('bold') ? 'bg-[#F4A900] text-[#181615]' : 'hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'}`}
+              className={`p-1.5 rounded-xl transition-all ${editor.isActive('bold') ? 'neu-inset text-[#2446F5] dark:text-[#8FA8FF]' : 'hover:bg-[var(--neu-surface-alt)]'}`}
             >
               <Bold className="w-3.5 h-3.5" />
             </button>
@@ -496,7 +503,7 @@ export function BlockDocumentEditor({
               type="button"
               onClick={() => editor.chain().focus().toggleItalic().run()}
               aria-label="Italic"
-              className={`p-1.5 rounded-lg ${editor.isActive('italic') ? 'bg-[#F4A900] text-[#181615]' : 'hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'}`}
+              className={`p-1.5 rounded-xl transition-all ${editor.isActive('italic') ? 'neu-inset text-[#2446F5] dark:text-[#8FA8FF]' : 'hover:bg-[var(--neu-surface-alt)]'}`}
             >
               <Italic className="w-3.5 h-3.5" />
             </button>
@@ -504,7 +511,7 @@ export function BlockDocumentEditor({
               type="button"
               onClick={() => editor.chain().focus().toggleUnderline().run()}
               aria-label="Underline"
-              className={`p-1.5 rounded-lg ${editor.isActive('underline') ? 'bg-[#F4A900] text-[#181615]' : 'hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'}`}
+              className={`p-1.5 rounded-xl transition-all ${editor.isActive('underline') ? 'neu-inset text-[#2446F5] dark:text-[#8FA8FF]' : 'hover:bg-[var(--neu-surface-alt)]'}`}
             >
               <UnderlineIcon className="w-3.5 h-3.5" />
             </button>
@@ -512,7 +519,7 @@ export function BlockDocumentEditor({
               type="button"
               onClick={() => editor.chain().focus().toggleStrike().run()}
               aria-label="Strikethrough"
-              className={`p-1.5 rounded-lg ${editor.isActive('strike') ? 'bg-[#F4A900] text-[#181615]' : 'hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'}`}
+              className={`p-1.5 rounded-xl transition-all ${editor.isActive('strike') ? 'neu-inset text-[#2446F5] dark:text-[#8FA8FF]' : 'hover:bg-[var(--neu-surface-alt)]'}`}
             >
               <Strikethrough className="w-3.5 h-3.5" />
             </button>
@@ -520,7 +527,7 @@ export function BlockDocumentEditor({
               type="button"
               onClick={() => editor.chain().focus().toggleCode().run()}
               aria-label="Inline code"
-              className={`p-1.5 rounded-lg ${editor.isActive('code') ? 'bg-[#F4A900] text-[#181615]' : 'hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'}`}
+              className={`p-1.5 rounded-xl transition-all ${editor.isActive('code') ? 'neu-inset text-[#2446F5] dark:text-[#8FA8FF]' : 'hover:bg-[var(--neu-surface-alt)]'}`}
             >
               <Code className="w-3.5 h-3.5" />
             </button>
@@ -533,18 +540,18 @@ export function BlockDocumentEditor({
                   setLinkModalOpen((o) => !o);
                 }}
                 aria-label="Add or edit link"
-                className={`p-1.5 rounded-lg ${editor.isActive('link') ? 'bg-[#F4A900] text-[#181615]' : 'hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'}`}
+                className={`p-1.5 rounded-xl transition-all ${editor.isActive('link') ? 'neu-inset text-[#2446F5] dark:text-[#8FA8FF]' : 'hover:bg-[var(--neu-surface-alt)]'}`}
               >
                 <Link2 className="w-3.5 h-3.5" />
               </button>
               {linkModalOpen && (
-                <div className="absolute left-0 top-full mt-1 z-40 w-64 bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-xl p-2.5 flex gap-1.5">
+                <div className="absolute left-0 top-full mt-1 z-40 w-64 max-card rounded-2xl p-2.5 flex gap-1.5">
                   <input
                     type="url"
                     value={linkUrlInput}
                     onChange={(e) => setLinkUrlInput(e.target.value)}
                     placeholder="https://..."
-                    className="flex-1 px-2 py-1 text-xs rounded border border-[#181615]/30 bg-[#FAF5EA] dark:bg-[#141210]"
+                    className="flex-1 px-2.5 py-1 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)]"
                   />
                   <button
                     type="button"
@@ -556,7 +563,7 @@ export function BlockDocumentEditor({
                       }
                       setLinkModalOpen(false);
                     }}
-                    className="px-2.5 py-1 rounded bg-[#2446F5] text-white text-xs font-bold"
+                    className="max-btn px-2.5 py-1 rounded-xl bg-[#2446F5] text-white text-xs font-bold"
                   >
                     Set
                   </button>
@@ -572,12 +579,12 @@ export function BlockDocumentEditor({
                   setHighlightMenuOpen(false);
                 }}
                 aria-label="Text color"
-                className="p-1.5 rounded-lg hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+                className="p-1.5 rounded-xl hover:bg-[var(--neu-surface-alt)]"
               >
                 <Palette className="w-3.5 h-3.5" />
               </button>
               {colorMenuOpen && (
-                <div className="absolute left-0 top-full mt-1 z-40 bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-xl p-2 flex gap-1.5">
+                <div className="absolute left-0 top-full mt-1 z-40 max-card rounded-2xl p-2 flex gap-1.5">
                   {TEXT_COLORS.map((c) => (
                     <button
                       key={c.label}
@@ -588,8 +595,8 @@ export function BlockDocumentEditor({
                         else editor.chain().focus().setColor(c.value).run();
                         setColorMenuOpen(false);
                       }}
-                      className="w-5 h-5 rounded-full border border-[#181615]"
-                      style={{ backgroundColor: c.value || '#181615' }}
+                      className="w-5 h-5 rounded-full border border-[var(--neu-hairline)] shadow-xs"
+                      style={{ backgroundColor: c.value || '#1A2130' }}
                     />
                   ))}
                 </div>
@@ -604,12 +611,12 @@ export function BlockDocumentEditor({
                   setColorMenuOpen(false);
                 }}
                 aria-label="Highlight color"
-                className="p-1.5 rounded-lg hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+                className="p-1.5 rounded-xl hover:bg-[var(--neu-surface-alt)]"
               >
                 <Highlighter className="w-3.5 h-3.5" />
               </button>
               {highlightMenuOpen && (
-                <div className="absolute left-0 top-full mt-1 z-40 bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-xl p-2 flex gap-1.5">
+                <div className="absolute left-0 top-full mt-1 z-40 max-card rounded-2xl p-2 flex gap-1.5">
                   {HIGHLIGHT_COLORS.map((c) => (
                     <button
                       key={c.label}
@@ -620,7 +627,7 @@ export function BlockDocumentEditor({
                         else editor.chain().focus().toggleHighlight({ color: c.value }).run();
                         setHighlightMenuOpen(false);
                       }}
-                      className="w-5 h-5 rounded border border-[#181615]"
+                      className="w-5 h-5 rounded-lg border border-[var(--neu-hairline)] shadow-xs"
                       style={{ backgroundColor: c.value || '#FFFFFF' }}
                     />
                   ))}
@@ -628,7 +635,7 @@ export function BlockDocumentEditor({
               )}
             </div>
 
-            <div className="h-4 w-px bg-[#181615]/20 dark:bg-[#49423A] mx-1" />
+            <div className="h-4 w-px bg-[var(--neu-hairline)] mx-1" />
 
             {/* Block Order, Duplicate, Delete */}
             <button
@@ -636,7 +643,7 @@ export function BlockDocumentEditor({
               onClick={() => moveBlock(-1)}
               title="Move current block up"
               aria-label="Move block up"
-              className="p-1.5 rounded-lg hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+              className="p-1.5 rounded-xl hover:bg-[var(--neu-surface-alt)]"
             >
               <ArrowUp className="w-3.5 h-3.5" />
             </button>
@@ -645,7 +652,7 @@ export function BlockDocumentEditor({
               onClick={() => moveBlock(1)}
               title="Move current block down"
               aria-label="Move block down"
-              className="p-1.5 rounded-lg hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+              className="p-1.5 rounded-xl hover:bg-[var(--neu-surface-alt)]"
             >
               <ArrowDown className="w-3.5 h-3.5" />
             </button>
@@ -654,7 +661,7 @@ export function BlockDocumentEditor({
               onClick={duplicateCurrentBlock}
               title="Duplicate current block"
               aria-label="Duplicate block"
-              className="p-1.5 rounded-lg hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+              className="p-1.5 rounded-xl hover:bg-[var(--neu-surface-alt)]"
             >
               <Copy className="w-3.5 h-3.5" />
             </button>
@@ -663,45 +670,60 @@ export function BlockDocumentEditor({
               onClick={deleteCurrentBlock}
               title="Delete current block"
               aria-label="Delete block"
-              className="p-1.5 rounded-lg text-[#EA4C2B] hover:bg-[#FFEBE5]"
+              className="p-1.5 rounded-xl text-[#E04628] hover:bg-[#F4E6E6] dark:hover:bg-[#312326]"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
 
             {editor.isActive('table') && (
               <>
-                <div className="h-4 w-px bg-[#181615]/20 mx-1" />
+                <div className="h-4 w-px bg-[var(--neu-hairline)] mx-1" />
                 <button
                   type="button"
                   onClick={() => editor.chain().focus().addRowAfter().run()}
-                  className="px-2 py-1 text-[11px] font-bold rounded bg-[#FAF5EA] border border-[#181615]/20"
+                  className="px-2 py-1 text-[11px] font-bold rounded-lg neu-inset"
                 >
                   +Row
                 </button>
                 <button
                   type="button"
                   onClick={() => editor.chain().focus().addColumnAfter().run()}
-                  className="px-2 py-1 text-[11px] font-bold rounded bg-[#FAF5EA] border border-[#181615]/20"
+                  className="px-2 py-1 text-[11px] font-bold rounded-lg neu-inset"
                 >
                   +Col
                 </button>
                 <button
                   type="button"
                   onClick={() => editor.chain().focus().deleteTable().run()}
-                  className="px-2 py-1 text-[11px] font-bold rounded bg-[#FFEBE5] text-[#B91C1C]"
+                  className="px-2 py-1 text-[11px] font-bold rounded-lg bg-[#F4E6E6] dark:bg-[#312326] text-[#B91C1C] dark:text-[#FCA5A5]"
                 >
                   Del Table
                 </button>
               </>
             )}
 
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ml-auto flex items-center gap-1.5">
+              {onOpenCopilot && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const { from, to } = editor.state.selection;
+                    const selected = from !== to ? editor.state.doc.textBetween(from, to, '\n').trim() : '';
+                    onOpenCopilot(selected ? 'custom' : 'draft_article', selected || undefined);
+                  }}
+                  title="Open AI Writing Copilot (⌘J)"
+                  className="max-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[var(--neu-surface)] text-[#2446F5] dark:text-[#93B4FF] text-xs font-bold whitespace-nowrap shrink-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>AI Write</span>
+                </button>
+              )}
               <button
                 type="button"
                 disabled={!editor.can().undo()}
                 onClick={() => editor.chain().focus().undo().run()}
                 aria-label="Undo"
-                className="p-1.5 rounded-lg disabled:opacity-30 hover:bg-[#FAF5EA]"
+                className="p-1.5 rounded-xl disabled:opacity-30 hover:bg-[var(--neu-surface-alt)]"
               >
                 <Undo2 className="w-3.5 h-3.5" />
               </button>
@@ -710,11 +732,11 @@ export function BlockDocumentEditor({
                 disabled={!editor.can().redo()}
                 onClick={() => editor.chain().focus().redo().run()}
                 aria-label="Redo"
-                className="p-1.5 rounded-lg disabled:opacity-30 hover:bg-[#FAF5EA]"
+                className="p-1.5 rounded-xl disabled:opacity-30 hover:bg-[var(--neu-surface-alt)]"
               >
                 <Redo2 className="w-3.5 h-3.5" />
               </button>
-              <span className="ml-1.5 text-[11px] font-mono tabular-nums text-[#5E574E] dark:text-[#A9A094]">
+              <span className="ml-1 text-[11px] font-mono tabular-nums text-[var(--lifeos-muted)]">
                 {saveState === 'saving' ? 'Saving...' : saveState === 'dirty' ? 'Unsaved' : 'Saved'}
               </span>
             </div>

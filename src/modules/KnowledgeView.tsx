@@ -159,24 +159,24 @@ export function KnowledgeView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#181615] dark:text-[#FBF8F1]">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--lifeos-ink)]">
             Knowledge Hub &amp; Graph
           </h1>
-          <p className="text-sm text-[#575049] dark:text-[#C5BEB2] mt-1">
+          <p className="text-sm text-[var(--lifeos-muted)] mt-1">
             Personal wiki, linked references, tags, backlinks, and interactive relationship graph across your workspace.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-1">
+        <div className="flex items-center gap-1 rounded-2xl neu-inset p-1">
           <button
             type="button"
             onClick={() => setViewMode('library')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
               viewMode === 'library'
-                ? 'bg-[#F4A900] text-[#181615] border-2 border-[#181615] shadow-[2px_2px_0px_#181615]'
-                : 'text-[#575049] dark:text-[#C5BEB2] border-2 border-transparent'
+                ? 'bg-[#2446F5] text-white shadow-xs'
+                : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
@@ -185,10 +185,10 @@ export function KnowledgeView() {
           <button
             type="button"
             onClick={() => setViewMode('graph')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
               viewMode === 'graph'
-                ? 'bg-[#F4A900] text-[#181615] border-2 border-[#181615] shadow-[2px_2px_0px_#181615]'
-                : 'text-[#575049] dark:text-[#C5BEB2] border-2 border-transparent'
+                ? 'bg-[#2446F5] text-white shadow-xs'
+                : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
             }`}
           >
             <Network className="w-3.5 h-3.5" />
@@ -201,41 +201,41 @@ export function KnowledgeView() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <form
           onSubmit={handleQuickCreateWikiPage}
-          className={`${cardSurface} rounded-2xl p-4 lg:col-span-2 flex flex-wrap items-center gap-2.5`}
+          className={`${cardSurface} rounded-3xl p-4 lg:col-span-2 flex flex-wrap items-center gap-2.5`}
         >
           <input
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="New knowledge page title (e.g., Python Decorators, AI Architecture)..."
-            className="flex-1 min-w-[200px] rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3.5 py-2 text-xs font-semibold"
+            className="flex-1 min-w-[200px] rounded-xl neu-inset px-3.5 py-2 text-xs font-semibold text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
           />
           <input
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
             placeholder="Tag (optional)"
-            className="w-32 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-xs font-semibold"
+            className="w-32 rounded-xl neu-inset px-3 py-2 text-xs font-semibold text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
           />
           <button
             type="submit"
             disabled={!newTitle.trim()}
-            className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[#2446F5] px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+            className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[#2446F5] px-4 py-2 text-xs font-bold text-white whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <Plus className="w-3.5 h-3.5" /> Create Wiki Page
           </button>
         </form>
 
-        <div className={`${cardSurface} rounded-2xl p-4 grid grid-cols-3 gap-2 text-center`}>
+        <div className={`${cardSurface} rounded-3xl p-4 grid grid-cols-3 gap-2 text-center`}>
           <div>
-            <div className="text-[11px] font-bold uppercase text-[#575049] dark:text-[#C5BEB2]">Pages</div>
-            <div className="text-xl font-display font-extrabold tabular-nums">{activePages.length}</div>
+            <div className="text-[11px] font-bold uppercase text-[var(--lifeos-muted)]">Pages</div>
+            <div className="text-xl font-display font-extrabold text-[var(--lifeos-ink)] tabular-nums">{activePages.length}</div>
           </div>
           <div>
-            <div className="text-[11px] font-bold uppercase text-[#575049] dark:text-[#C5BEB2]">Topics</div>
-            <div className="text-xl font-display font-extrabold tabular-nums">{allTags.length}</div>
+            <div className="text-[11px] font-bold uppercase text-[var(--lifeos-muted)]">Topics</div>
+            <div className="text-xl font-display font-extrabold text-[var(--lifeos-ink)] tabular-nums">{allTags.length}</div>
           </div>
           <div>
-            <div className="text-[11px] font-bold uppercase text-[#575049] dark:text-[#C5BEB2]">Connections</div>
-            <div className="text-xl font-display font-extrabold tabular-nums">{graph.edges.length}</div>
+            <div className="text-[11px] font-bold uppercase text-[var(--lifeos-muted)]">Connections</div>
+            <div className="text-xl font-display font-extrabold text-[var(--lifeos-ink)] tabular-nums">{graph.edges.length}</div>
           </div>
         </div>
       </div>
@@ -243,22 +243,24 @@ export function KnowledgeView() {
       {viewMode === 'library' ? (
         <div className="space-y-4">
           {/* Search & Tag Filters */}
-          <div className={`${cardSurface} rounded-2xl p-4 space-y-3`}>
+          <div className={`${cardSurface} rounded-3xl p-4 space-y-3`}>
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative flex-1 min-w-[220px]">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#575049]" />
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--lifeos-muted)]" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search knowledge pages, content, [[mentions]], or tags..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] text-xs font-semibold"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl neu-inset text-xs font-semibold text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setOnlyFavorites((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181615] dark:border-[#49423A] px-3 py-2 text-xs font-bold ${
-                  onlyFavorites ? 'bg-[#F4A900] text-[#181615]' : 'bg-[#FAF5EA] dark:bg-[#141210]'
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
+                  onlyFavorites
+                    ? 'max-btn bg-[#2446F5] text-white'
+                    : 'max-card-flat text-[var(--lifeos-ink)] hover:text-[#2446F5]'
                 }`}
               >
                 <Star className="w-3.5 h-3.5" /> Favorites
@@ -270,10 +272,10 @@ export function KnowledgeView() {
                 <button
                   type="button"
                   onClick={() => setSelectedTag('All')}
-                  className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${
+                  className={`px-2.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                     selectedTag === 'All'
-                      ? 'bg-[#181615] text-white border-[#181615]'
-                      : 'border-[#181615]/30 bg-[#FAF5EA] dark:bg-[#141210]'
+                      ? 'bg-[#2446F5] text-white shadow-xs'
+                      : 'max-card-flat text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
                   }`}
                 >
                   All Topics
@@ -283,10 +285,10 @@ export function KnowledgeView() {
                     key={tag}
                     type="button"
                     onClick={() => setSelectedTag(tag)}
-                    className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${
+                    className={`px-2.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                       selectedTag === tag
-                        ? 'bg-[#7C2AE8] text-white border-[#181615]'
-                        : 'border-[#181615]/30 bg-[#FAF5EA] dark:bg-[#141210]'
+                        ? 'bg-[#7C2AE8] text-white shadow-xs'
+                        : 'max-card-flat text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
                     }`}
                   >
                     #{tag} ({count})
@@ -297,10 +299,10 @@ export function KnowledgeView() {
           </div>
 
           {filteredPages.length === 0 ? (
-            <div className={`${cardSurface} rounded-2xl p-10 text-center space-y-2`}>
+            <div className={`${cardSurface} rounded-3xl p-10 text-center space-y-2`}>
               <Sparkles className="w-7 h-7 mx-auto text-[#7C2AE8]" />
-              <div className="font-display font-bold text-base">No matching knowledge pages</div>
-              <p className="text-xs text-[#575049] dark:text-[#C5BEB2]">
+              <div className="font-display font-bold text-base text-[var(--lifeos-ink)]">No matching knowledge pages</div>
+              <p className="text-xs text-[var(--lifeos-muted)]">
                 Create a topic page above or adjust your tag filter.
               </p>
             </div>
@@ -313,13 +315,13 @@ export function KnowledgeView() {
                 return (
                   <div
                     key={page.id}
-                    className={`${cardSurface} rounded-2xl overflow-hidden flex flex-col justify-between`}
+                    className={`${cardSurface} rounded-3xl overflow-hidden flex flex-col justify-between`}
                   >
-                    <div className={`${wash} px-4 py-3 border-b-2 border-[#181615] dark:border-[#49423A] flex items-center justify-between gap-2`}>
+                    <div className={`${wash} px-4 py-3 border-b border-[var(--neu-hairline)] flex items-center justify-between gap-2`}>
                       <button
                         type="button"
                         onClick={() => openWorkspacePage(page.id)}
-                        className="font-display font-extrabold text-sm text-left truncate hover:underline"
+                        className="font-display font-extrabold text-sm text-[var(--lifeos-ink)] text-left truncate hover:underline"
                       >
                         {page.title}
                       </button>
@@ -327,17 +329,17 @@ export function KnowledgeView() {
                     </div>
 
                     <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
-                      <p className="text-xs text-[#575049] dark:text-[#C5BEB2] line-clamp-3">
+                      <p className="text-xs text-[var(--lifeos-muted)] line-clamp-3">
                         {page.plainText?.trim() || 'Empty page — open in Workspace to start writing.'}
                       </p>
 
                       <div className="space-y-2">
                         {(page.tags ?? []).length > 0 && (
-                          <div className="flex flex-wrap gap-1">
+                          <div className="flex flex-wrap gap-1.5">
                             {(page.tags ?? []).map((t) => (
                               <span
                                 key={t}
-                                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md border border-[#181615]/30 bg-[#FAF5EA] dark:bg-[#141210] text-[11px] font-bold"
+                                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg max-card-flat text-[11px] font-bold text-[var(--lifeos-muted)]"
                               >
                                 <Tag className="w-2.5 h-2.5" /> {t}
                               </span>
@@ -345,14 +347,14 @@ export function KnowledgeView() {
                           </div>
                         )}
 
-                        <div className="flex items-center justify-between pt-2 border-t border-[#181615]/10 dark:border-[#49423A] text-[11px] font-mono">
-                          <span className="inline-flex items-center gap-1 text-[#0E8A5E] font-bold">
+                        <div className="flex items-center justify-between pt-2 border-t border-[var(--neu-hairline)] text-[11px] font-mono tabular-nums">
+                          <span className="inline-flex items-center gap-1 text-[#0E8A5E] dark:text-[#34D399] font-bold">
                             <Link2 className="w-3 h-3" /> {incoming.length} backlinks · {mentions.length} mentions
                           </span>
                           <button
                             type="button"
                             onClick={() => openWorkspacePage(page.id)}
-                            className="font-sans font-bold text-[#2446F5] dark:text-[#93C5FD] hover:underline"
+                            className="font-sans font-bold text-[#2446F5] dark:text-[#93C5FD] hover:underline whitespace-nowrap shrink-0"
                           >
                             Open →
                           </button>
@@ -368,30 +370,30 @@ export function KnowledgeView() {
       ) : (
         /* Interactive SVG Relationship Graph */
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-          <div className={`${cardSurface} rounded-2xl p-4 lg:col-span-3 space-y-3`}>
+          <div className={`${cardSurface} rounded-3xl p-4 lg:col-span-3 space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#575049] dark:text-[#C5BEB2]">
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)]">
                 Interactive Knowledge Network (Click any node to inspect)
               </div>
-              <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold">
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-3 h-3 rounded-full bg-[#2446F5] border border-[#181615]" /> Workspace Page
+              <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-[var(--lifeos-ink)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#2446F5]" /> Workspace Page
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-3 h-3 rounded-full bg-[#0E8A5E] border border-[#181615]" /> Project
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#0E8A5E]" /> Project
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-3 h-3 rounded-full bg-[#F4A900] border border-[#181615]" /> Database
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#F4A900]" /> Database
                 </span>
               </div>
             </div>
 
             {graph.nodes.length === 0 ? (
-              <div className="py-16 text-center text-xs text-[#575049] dark:text-[#C5BEB2]">
+              <div className="py-16 text-center text-xs text-[var(--lifeos-muted)]">
                 Create workspace pages, projects, or custom databases to populate your knowledge graph.
               </div>
             ) : (
-              <div className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] overflow-hidden">
+              <div className="rounded-2xl neu-inset overflow-hidden">
                 <svg
                   viewBox={`0 0 ${graphLayout.width} ${graphLayout.height}`}
                   className="w-full h-[420px]"
@@ -411,7 +413,7 @@ export function KnowledgeView() {
                         y1={p1.y}
                         x2={p2.x}
                         y2={p2.y}
-                        stroke={highlighted ? '#2446F5' : '#8A8175'}
+                        stroke={highlighted ? '#2446F5' : '#8A94A6'}
                         strokeWidth={highlighted ? 2.8 : 1.4}
                         strokeDasharray={edge.relation === 'mention' ? '5 3' : undefined}
                         opacity={selectedNodeId && !highlighted ? 0.25 : 0.85}
@@ -441,13 +443,13 @@ export function KnowledgeView() {
                         <circle
                           r={isSelected ? radius + 4 : radius}
                           fill={fill}
-                          stroke="#181615"
-                          strokeWidth={isSelected ? 3.5 : 2}
+                          stroke="var(--neu-surface)"
+                          strokeWidth={isSelected ? 4 : 2.5}
                         />
                         <text
                           y={radius + 14}
                           textAnchor="middle"
-                          className="fill-[#181615] dark:fill-[#FBF8F1] text-[11px] font-bold"
+                          className="fill-[var(--lifeos-ink)] text-[11px] font-bold"
                         >
                           {node.title.length > 20 ? `${node.title.slice(0, 19)}…` : node.title}
                         </text>
@@ -460,12 +462,12 @@ export function KnowledgeView() {
           </div>
 
           {/* Node Inspector Sidebar */}
-          <div className={`${cardSurface} rounded-2xl p-4 space-y-4`}>
-            <div className="text-xs font-extrabold uppercase tracking-wider border-b border-[#181615]/15 dark:border-[#49423A] pb-2">
+          <div className={`${cardSurface} rounded-3xl p-4 space-y-4`}>
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[var(--lifeos-ink)] border-b border-[var(--neu-hairline)] pb-2">
               Node Inspector
             </div>
             {!selectedNode ? (
-              <p className="text-xs text-[#575049] dark:text-[#C5BEB2]">
+              <p className="text-xs text-[var(--lifeos-muted)]">
                 Select any node in the graph to view its type, tags, and connected records.
               </p>
             ) : (
@@ -474,18 +476,18 @@ export function KnowledgeView() {
                   {selectedNode.kind === 'page' && <FileText className="w-4 h-4 text-[#2446F5]" />}
                   {selectedNode.kind === 'project' && <FolderKanban className="w-4 h-4 text-[#0E8A5E]" />}
                   {selectedNode.kind === 'database' && <Database className="w-4 h-4 text-[#F4A900]" />}
-                  <span className="font-display font-bold text-sm">{selectedNode.title}</span>
+                  <span className="font-display font-bold text-sm text-[var(--lifeos-ink)]">{selectedNode.title}</span>
                 </div>
-                <div className="text-[11px] font-mono uppercase text-[#575049] dark:text-[#C5BEB2]">
+                <div className="text-[11px] font-mono uppercase text-[var(--lifeos-muted)] tabular-nums">
                   Type: {selectedNode.kind} · Links: {selectedNodeEdges.length}
                 </div>
 
                 {selectedNode.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {selectedNode.tags.map((t) => (
                       <span
                         key={t}
-                        className="px-2 py-0.5 rounded bg-[#FAF5EA] dark:bg-[#141210] border border-[#181615]/25 text-[11px] font-bold"
+                        className="px-2 py-0.5 rounded-lg max-card-flat text-[11px] font-bold text-[var(--lifeos-muted)]"
                       >
                         #{t}
                       </span>
@@ -494,13 +496,13 @@ export function KnowledgeView() {
                 )}
 
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase text-[#575049] dark:text-[#C5BEB2]">
+                  <div className="text-[11px] font-bold uppercase text-[var(--lifeos-muted)]">
                     Connected Items
                   </div>
                   {selectedNodeEdges.length === 0 ? (
-                    <p className="text-xs text-[#575049] dark:text-[#C5BEB2]">No edges connected yet.</p>
+                    <p className="text-xs text-[var(--lifeos-muted)]">No edges connected yet.</p>
                   ) : (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       {selectedNodeEdges.map((edge, i) => {
                         const otherId = edge.source === selectedNode.id ? edge.target : edge.source;
                         const other = graph.nodes.find((n) => n.id === otherId);
@@ -510,10 +512,10 @@ export function KnowledgeView() {
                             key={i}
                             type="button"
                             onClick={() => setSelectedNodeId(other.id)}
-                            className="w-full text-left px-2.5 py-1.5 rounded-lg border border-[#181615]/20 bg-[#FAF5EA] dark:bg-[#141210] text-xs font-semibold flex items-center justify-between"
+                            className="w-full text-left px-3 py-2 rounded-xl max-card-flat text-xs font-semibold text-[var(--lifeos-ink)] flex items-center justify-between gap-2"
                           >
                             <span className="truncate">{other.title}</span>
-                            <span className="text-[10px] font-mono uppercase opacity-70">{edge.relation}</span>
+                            <span className="text-[10px] font-mono uppercase text-[var(--lifeos-muted)] shrink-0">{edge.relation}</span>
                           </button>
                         );
                       })}
@@ -528,7 +530,7 @@ export function KnowledgeView() {
                     else if (selectedNode.kind === 'database') openDatabase(selectedNode.rawId);
                     else setActiveModule('projects');
                   }}
-                  className="max-btn w-full rounded-xl bg-[#2446F5] px-3 py-2 text-xs font-bold text-white"
+                  className="max-btn w-full rounded-xl bg-[#2446F5] px-3 py-2 text-xs font-bold text-white whitespace-nowrap shrink-0"
                 >
                   Open {selectedNode.kind} →
                 </button>

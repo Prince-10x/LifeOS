@@ -194,17 +194,17 @@ export function TasksView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181615] dark:text-[#F7F2E8]">Tasks</h1>
-          <p className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--lifeos-ink)]">Tasks</h1>
+          <p className="text-xs font-medium text-[var(--lifeos-muted)] mt-0.5">
             List, Kanban Board, and Calendar views with subtasks, recurrence, and project links.
           </p>
         </div>
         <button
           type="button"
           onClick={() => openEditor()}
-          className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#2446F5] hover:bg-[#1B36C7] max-btn rounded-xl self-start sm:self-auto"
+          className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#2446F5] hover:bg-[#1B36C7] max-btn rounded-xl self-start sm:self-auto whitespace-nowrap shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
           New Task
@@ -213,7 +213,7 @@ export function TasksView() {
 
       {/* Filters & Layout Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5 bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] p-1 rounded-xl">
+        <div className="flex flex-wrap gap-1 neu-inset p-1 rounded-2xl">
           {(
             [
               ['all', 'All'],
@@ -229,10 +229,10 @@ export function TasksView() {
               key={id}
               type="button"
               onClick={() => setViewFilter(id)}
-              className={`px-2.5 py-1.5 text-xs font-bold rounded-lg ${
+              className={`px-3 py-1.5 text-xs font-bold rounded-xl whitespace-nowrap shrink-0 transition-all ${
                 viewFilter === id
-                  ? 'bg-[#F4A900] text-[#181615] border-2 border-[#181615] shadow-[2px_2px_0px_#181615]'
-                  : 'text-[#575049] dark:text-[#B8AFA3] hover:text-[#181615] dark:hover:text-[#F7F2E8]'
+                  ? 'bg-[#2446F5] text-white shadow-xs'
+                  : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
               }`}
             >
               {label}
@@ -242,36 +242,36 @@ export function TasksView() {
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#575049] dark:text-[#B8AFA3] absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[var(--lifeos-muted)] absolute left-3 top-2.5" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search tasks..."
               aria-label="Search tasks"
-              className="pl-8 pr-3 py-2 text-xs font-medium bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] rounded-xl text-[#181615] dark:text-[#F7F2E8]"
+              className="pl-8 pr-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
             />
           </div>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'dueDate' | 'priority' | 'title')}
             aria-label="Sort tasks"
-            className="px-3 py-2 text-xs font-bold bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] rounded-xl text-[#181615] dark:text-[#F7F2E8]"
+            className="px-3 py-2 text-xs font-bold neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
           >
             <option value="dueDate">Sort: Due Date</option>
             <option value="priority">Sort: Priority</option>
             <option value="title">Sort: Title</option>
           </select>
-          <div className="flex items-center gap-1 bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] p-1 rounded-xl">
+          <div className="flex items-center gap-1 neu-inset p-1 rounded-2xl">
             {(['list', 'kanban', 'calendar'] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => setLayoutMode(mode)}
-                className={`px-2.5 py-1 text-xs font-bold capitalize rounded-lg ${
+                className={`px-2.5 py-1 text-xs font-bold capitalize rounded-xl whitespace-nowrap shrink-0 transition-all ${
                   layoutMode === mode
-                    ? 'bg-[#2446F5] text-white border-2 border-[#181615]'
-                    : 'text-[#575049] dark:text-[#B8AFA3]'
+                    ? 'bg-[#2446F5] text-white shadow-xs'
+                    : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
                 }`}
               >
                 {mode}
@@ -283,16 +283,16 @@ export function TasksView() {
 
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl bg-[#FFF4D6] dark:bg-[#272011] border-2 border-[#181615] dark:border-[#49423A] text-xs">
-          <span className="font-mono font-bold tabular-nums text-[#181615] dark:text-[#F7F2E8]">{selectedIds.size} selected</span>
+        <div className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[1]} text-xs`}>
+          <span className="font-mono font-bold tabular-nums text-[var(--lifeos-ink)]">{selectedIds.size} selected</span>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => handleBulkAction('complete')} className="px-3 py-1.5 font-bold bg-[#0E8A5E] text-white max-btn rounded-lg">
+            <button type="button" onClick={() => handleBulkAction('complete')} className="px-3 py-1.5 font-bold bg-[#0E8A5E] text-white max-btn rounded-xl whitespace-nowrap shrink-0">
               Complete
             </button>
-            <button type="button" onClick={() => handleBulkAction('archive')} className="px-3 py-1.5 font-bold bg-[#181615] text-white max-btn rounded-lg">
+            <button type="button" onClick={() => handleBulkAction('archive')} className="px-3 py-1.5 font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0">
               Archive
             </button>
-            <button type="button" onClick={() => handleBulkAction('delete')} className="px-3 py-1.5 font-bold bg-[#EA4C2B] text-white max-btn rounded-lg">
+            <button type="button" onClick={() => handleBulkAction('delete')} className="px-3 py-1.5 font-bold bg-[#EA4C2B] text-white max-btn rounded-xl whitespace-nowrap shrink-0">
               Delete
             </button>
           </div>
@@ -301,25 +301,25 @@ export function TasksView() {
 
       {/* List View */}
       {layoutMode === 'list' && (
-        <div className={`${cardSurface} rounded-2xl overflow-hidden`}>
+        <div className={`${cardSurface} rounded-3xl overflow-hidden`}>
           {filteredTasks.length === 0 ? (
             <div className="p-10 text-center space-y-3">
-              <p className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">No tasks in this view.</p>
+              <p className="font-display text-base font-bold text-[var(--lifeos-ink)]">No tasks in this view.</p>
               <button
                 type="button"
                 onClick={() => openEditor()}
-                className="px-4 py-2 text-xs font-bold text-white bg-[#2446F5] hover:bg-[#1B36C7] max-btn rounded-xl"
+                className="px-4 py-2 text-xs font-bold text-white bg-[#2446F5] hover:bg-[#1B36C7] max-btn rounded-xl whitespace-nowrap shrink-0"
               >
                 Create First Task
               </button>
             </div>
           ) : (
-            <ul className="divide-y-2 divide-[#181615]/10 dark:divide-[#49423A]/60">
+            <ul className="divide-y divide-[var(--neu-hairline)]">
               {filteredTasks.map((t) => {
                 const overdue = isTaskOverdue(t, todayKey);
                 const doneSubtasks = (t.subtasks || []).filter((s) => s.completed).length;
                 return (
-                  <li key={t.id} className="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FAF5EA]/70 dark:hover:bg-[#141210]/60">
+                  <li key={t.id} className="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[var(--neu-surface-alt)]/60 transition-colors">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <input
                         type="checkbox"
@@ -342,7 +342,7 @@ export function TasksView() {
                       >
                         <CheckCircle2
                           className={`w-4 h-4 ${
-                            t.status === 'Completed' ? 'text-[#0E8A5E]' : 'text-[#575049] dark:text-[#B8AFA3]'
+                            t.status === 'Completed' ? 'text-[#0E8A5E]' : 'text-[var(--lifeos-muted)]'
                           }`}
                         />
                       </button>
@@ -351,12 +351,12 @@ export function TasksView() {
                           type="button"
                           onClick={() => openEditor(t)}
                           className={`text-sm font-bold text-left truncate block w-full ${
-                            t.status === 'Completed' ? 'line-through opacity-55' : 'text-[#181615] dark:text-[#F7F2E8]'
+                            t.status === 'Completed' ? 'line-through opacity-55 text-[var(--lifeos-muted)]' : 'text-[var(--lifeos-ink)]'
                           }`}
                         >
                           {t.title}
                         </button>
-                        <p className={`text-[11px] font-medium ${overdue ? 'text-[#EA4C2B] dark:text-[#FF957E] font-bold' : 'text-[#575049] dark:text-[#B8AFA3]'}`}>
+                        <p className={`text-[11px] font-medium tabular-nums ${overdue ? 'text-[#EA4C2B] dark:text-[#FF957E] font-bold' : 'text-[var(--lifeos-muted)]'}`}>
                           {t.priority} · {t.status}
                           {t.dueDate ? ` · Due ${t.dueDate}${overdue ? ' (Overdue)' : ''}` : ''}
                           {t.recurrence !== 'none' ? ` · Repeats ${t.recurrence}` : ''}
@@ -369,7 +369,7 @@ export function TasksView() {
                         type="button"
                         onClick={() => handleDuplicate(t)}
                         aria-label={`Duplicate ${t.title}`}
-                        className="p-1.5 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8]"
+                        className="p-1.5 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]"
                       >
                         <Copy className="w-3.5 h-3.5" />
                       </button>
@@ -379,7 +379,7 @@ export function TasksView() {
                           user && updateRecord(user.uid, 'tasks', t.id, { archived: !t.archived })
                         }
                         aria-label={`Archive ${t.title}`}
-                        className="p-1.5 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8]"
+                        className="p-1.5 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]"
                       >
                         <Archive className="w-3.5 h-3.5" />
                       </button>
@@ -387,7 +387,7 @@ export function TasksView() {
                         type="button"
                         onClick={() => user && deleteRecord(user.uid, 'tasks', t.id)}
                         aria-label={`Delete ${t.title}`}
-                        className="p-1.5 text-[#575049] hover:text-[#EA4C2B]"
+                        className="p-1.5 text-[var(--lifeos-muted)] hover:text-[#EA4C2B]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -407,10 +407,10 @@ export function TasksView() {
             const colTasks = filteredTasks.filter((t) => t.status === col);
             const colWash = colIdx === 0 ? MAX_JEWEL_WASHES[0] : colIdx === 1 ? MAX_JEWEL_WASHES[1] : MAX_JEWEL_WASHES[2];
             return (
-              <div key={col} className={`border-2 border-[#181615] dark:border-[#49423A] rounded-2xl p-4 ${colWash} space-y-3`}>
-                <div className="flex items-center justify-between pb-2 border-b-2 border-[#181615]/15 dark:border-[#49423A]">
-                  <h2 className="font-display text-sm font-bold text-[#181615] dark:text-[#F7F2E8]">{col}</h2>
-                  <span className="text-xs font-mono font-bold tabular-nums px-2 py-0.5 rounded bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A]">
+              <div key={col} className={`${cardSurface} rounded-3xl p-4 ${colWash} space-y-3`}>
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--neu-hairline)]">
+                  <h2 className="font-display text-sm font-bold text-[var(--lifeos-ink)]">{col}</h2>
+                  <span className="text-xs font-mono font-bold tabular-nums px-2.5 py-0.5 rounded-xl neu-inset text-[var(--lifeos-ink)]">
                     {colTasks.length}
                   </span>
                 </div>
@@ -418,16 +418,16 @@ export function TasksView() {
                   {colTasks.map((t) => (
                     <div
                       key={t.id}
-                      className="border-2 border-[#181615] dark:border-[#49423A] rounded-xl p-3 bg-[#FFFDF8] dark:bg-[#1C1917] shadow-[2px_2px_0px_#181615] dark:shadow-[2px_2px_0px_#000000] space-y-2"
+                      className="rounded-2xl p-3 max-card-flat space-y-2"
                     >
                       <button
                         type="button"
                         onClick={() => openEditor(t)}
-                        className="text-xs font-bold text-left text-[#181615] dark:text-[#F7F2E8] hover:text-[#2446F5] dark:hover:text-[#93A8FF] block w-full"
+                        className="text-xs font-bold text-left text-[var(--lifeos-ink)] hover:text-[#2446F5] dark:hover:text-[#93A8FF] block w-full"
                       >
                         {t.title}
                       </button>
-                      <p className="text-[11px] font-medium text-[#575049] dark:text-[#B8AFA3]">
+                      <p className="text-[11px] font-medium text-[var(--lifeos-muted)] tabular-nums">
                         {t.priority} {t.dueDate ? `· ${t.dueDate}` : ''}
                       </p>
                       <select
@@ -450,7 +450,7 @@ export function TasksView() {
                           }).catch((err) => console.error('Task kanban automation error:', err));
                         }}
                         aria-label={`Change status for ${t.title}`}
-                        className="w-full px-2 py-1 text-[11px] font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615]/30 dark:border-[#49423A] rounded-lg"
+                        className="w-full px-2.5 py-1.5 text-[11px] font-bold neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                       >
                         <option value="Not Started">Not Started</option>
                         <option value="In Progress">In Progress</option>
@@ -468,10 +468,10 @@ export function TasksView() {
 
       {/* Task Calendar Strip View */}
       {layoutMode === 'calendar' && (
-        <div className={`${cardSurface} rounded-2xl p-5 space-y-4`}>
-          <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">Tasks Grouped by Due Date</h2>
+        <div className={`${cardSurface} rounded-3xl p-5 space-y-4`}>
+          <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)]">Tasks Grouped by Due Date</h2>
           {filteredTasks.length === 0 ? (
-            <p className="text-xs text-[#575049] dark:text-[#B8AFA3]">No tasks with matching filters.</p>
+            <p className="text-xs text-[var(--lifeos-muted)]">No tasks with matching filters.</p>
           ) : (
             <div className="space-y-3">
               {Object.entries(
@@ -483,17 +483,17 @@ export function TasksView() {
               )
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([dateKey, items]) => (
-                  <div key={dateKey} className="border-t-2 border-[#181615]/10 dark:border-[#49423A]/60 pt-3">
-                    <p className="text-xs font-mono font-bold text-[#2446F5] dark:text-[#93A8FF] mb-2">
+                  <div key={dateKey} className="border-t border-[var(--neu-hairline)] pt-3">
+                    <p className="text-xs font-mono font-bold text-[#2446F5] dark:text-[#93A8FF] mb-2 tabular-nums">
                       {dateKey}
                     </p>
                     <ul className="space-y-1.5">
                       {items.map((t) => (
-                        <li key={t.id} className="flex items-center justify-between text-xs p-2 rounded-lg bg-[#FAF5EA] dark:bg-[#141210] border border-[#181615]/20 dark:border-[#49423A]">
-                          <button type="button" onClick={() => openEditor(t)} className="font-bold hover:text-[#2446F5] dark:hover:text-[#93A8FF] text-left">
+                        <li key={t.id} className="flex items-center justify-between text-xs p-2.5 rounded-xl neu-inset">
+                          <button type="button" onClick={() => openEditor(t)} className="font-bold text-[var(--lifeos-ink)] hover:text-[#2446F5] dark:hover:text-[#93A8FF] text-left">
                             {t.title}
                           </button>
-                          <span className="text-[#575049] dark:text-[#B8AFA3] font-medium">
+                          <span className="text-[var(--lifeos-muted)] font-medium">
                             {t.priority} · {t.status}
                           </span>
                         </li>
@@ -508,50 +508,50 @@ export function TasksView() {
 
       {/* Task Modal */}
       {showEditor && (
-        <div className="fixed inset-0 z-50 bg-[#181615]/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
           <div
             role="dialog"
             aria-label={editing ? 'Edit Task' : 'Create Task'}
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-2xl"
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[var(--neu-surface)] max-card rounded-3xl"
           >
-            <div className="flex items-center justify-between px-6 py-4 bg-[#EEF2FF] dark:bg-[#1A2038] border-b-2 border-[#181615] dark:border-[#49423A]">
-              <h2 className="font-display text-lg font-bold text-[#181615] dark:text-[#F7F2E8]">{editing ? 'Edit Task' : 'Create Task'}</h2>
+            <div className="flex items-center justify-between px-6 py-4 bg-[var(--neu-surface-alt)] border-b border-[var(--neu-hairline)]">
+              <h2 className="font-display text-lg font-bold text-[var(--lifeos-ink)]">{editing ? 'Edit Task' : 'Create Task'}</h2>
               <button
                 type="button"
                 onClick={() => setShowEditor(false)}
                 aria-label="Close task editor"
-                className="p-1.5 rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A]"
+                className="p-1.5 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSave} className="p-6 space-y-3.5">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Title</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Title</label>
                 <input
                   type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Description</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Description</label>
                 <textarea
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Priority</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Priority</label>
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-                    className="w-full px-2 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     <option value="Low">Low</option>
                     <option value="Medium">Medium</option>
@@ -560,11 +560,11 @@ export function TasksView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Status</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Status</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as TaskStatus)}
-                    className="w-full px-2 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     <option value="Not Started">Not Started</option>
                     <option value="In Progress">In Progress</option>
@@ -573,20 +573,20 @@ export function TasksView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Due Date</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Due Date</label>
                   <input
                     type="date"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full px-2 py-2 text-xs font-mono font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-mono font-bold neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Recurrence</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Recurrence</label>
                   <select
                     value={recurrence}
                     onChange={(e) => setRecurrence(e.target.value as TaskRecurrence)}
-                    className="w-full px-2 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     <option value="none">None</option>
                     <option value="daily">Daily</option>
@@ -599,52 +599,52 @@ export function TasksView() {
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Category</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Category</label>
                   <input
                     type="text"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2.5 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Tags (comma)</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Tags (comma)</label>
                   <input
                     type="text"
                     value={tagsText}
                     onChange={(e) => setTagsText(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2.5 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Est. Min</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Est. Min</label>
                   <input
                     type="number"
                     min={0}
                     value={estimatedMinutes}
                     onChange={(e) => setEstimatedMinutes(Number(e.target.value))}
-                    className="w-full px-2.5 py-2 text-xs font-mono font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2.5 py-2 text-xs font-mono font-bold neu-inset rounded-xl text-[var(--lifeos-ink)] tabular-nums outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Actual Min</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Actual Min</label>
                   <input
                     type="number"
                     min={0}
                     value={actualMinutes}
                     onChange={(e) => setActualMinutes(Number(e.target.value))}
-                    className="w-full px-2.5 py-2 text-xs font-mono font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2.5 py-2 text-xs font-mono font-bold neu-inset rounded-xl text-[var(--lifeos-ink)] tabular-nums outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Linked Goal</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Linked Goal</label>
                   <select
                     value={linkedGoalId}
                     onChange={(e) => setLinkedGoalId(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2.5 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     <option value="">None</option>
                     {goals.map((g) => (
@@ -655,11 +655,11 @@ export function TasksView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Linked Project</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Linked Project</label>
                   <select
                     value={linkedProjectId}
                     onChange={(e) => setLinkedProjectId(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2.5 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     <option value="">None</option>
                     {projects.map((p) => (
@@ -672,11 +672,11 @@ export function TasksView() {
               </div>
 
               {/* Subtasks */}
-              <div className="p-3.5 rounded-xl bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider">Subtasks</p>
+              <div className="p-3.5 rounded-2xl max-card-flat space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)]">Subtasks</p>
                 {subtasks.map((st) => (
                   <div key={st.id} className="flex items-center justify-between gap-2 text-xs">
-                    <label className="flex items-center gap-2 flex-1 font-medium">
+                    <label className="flex items-center gap-2 flex-1 font-medium text-[var(--lifeos-ink)]">
                       <input
                         type="checkbox"
                         checked={st.completed}
@@ -692,7 +692,7 @@ export function TasksView() {
                     <button
                       type="button"
                       onClick={() => setSubtasks((prev) => prev.filter((x) => x.id !== st.id))}
-                      className="text-[#575049] hover:text-[#EA4C2B] font-bold"
+                      className="text-[var(--lifeos-muted)] hover:text-[#EA4C2B] font-bold"
                     >
                       Remove
                     </button>
@@ -704,7 +704,7 @@ export function TasksView() {
                     value={newSubtask}
                     onChange={(e) => setNewSubtask(e.target.value)}
                     placeholder="Add subtask..."
-                    className="flex-1 px-2.5 py-1.5 text-xs font-medium bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] rounded-lg"
+                    className="flex-1 px-2.5 py-1.5 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
                   />
                   <button
                     type="button"
@@ -716,25 +716,25 @@ export function TasksView() {
                       ]);
                       setNewSubtask('');
                     }}
-                    className="px-3 py-1.5 text-xs font-bold bg-[#F4A900] text-[#181615] border-2 border-[#181615] rounded-lg"
+                    className="max-btn px-3 py-1.5 text-xs font-bold bg-[#2446F5] text-white rounded-xl whitespace-nowrap shrink-0"
                   >
                     Add
                   </button>
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-xs font-bold">
-                <input type="checkbox" checked={isMyDay} onChange={(e) => setIsMyDay(e.target.checked)} className="accent-[#F4A900]" />
+              <label className="flex items-center gap-2 text-xs font-bold text-[var(--lifeos-ink)]">
+                <input type="checkbox" checked={isMyDay} onChange={(e) => setIsMyDay(e.target.checked)} className="accent-[#2446F5]" />
                 <span>Include in My Day</span>
               </label>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Notes</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Notes</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
 
@@ -742,13 +742,13 @@ export function TasksView() {
                 <button
                   type="button"
                   onClick={() => setShowEditor(false)}
-                  className="px-4 py-2 text-xs font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="max-card-flat px-4 py-2 text-xs font-bold text-[var(--lifeos-ink)] rounded-xl whitespace-nowrap shrink-0"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#2446F5] hover:bg-[#1B36C7] max-btn rounded-xl"
+                  className="px-5 py-2 text-xs font-bold text-white bg-[#2446F5] hover:bg-[#1B36C7] max-btn rounded-xl whitespace-nowrap shrink-0"
                 >
                   Save Task
                 </button>

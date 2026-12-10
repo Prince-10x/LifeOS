@@ -514,3 +514,36 @@ describe('Articles & Essays Workspace Starter Templates', () => {
   });
 });
 
+import { buildJournalSynthesisInput, buildNoteMarkdownForWorkspace } from './workspaceLogic.ts';
+import type { JournalEntry } from '../types/lifeos.ts';
+
+describe('Phase 12 Notes Promotion & Journal Synthesis Helpers', () => {
+  it('formats note metadata and body into Workspace Markdown', () => {
+    const md = buildNoteMarkdownForWorkspace({
+      title: 'System Design Ideas',
+      folder: 'Work',
+      tags: ['architecture', 'q4'],
+      content: '## Goals\n- Reduce latency\n- Simplify UI',
+    });
+    assert.equal(md.includes('> Folder: Work · Tags: #architecture #q4'), true);
+    assert.equal(md.includes('## Goals'), true);
+    const doc = JSON.parse(buildTipTapDocFromMarkdown(md)) as { content: { type: string }[] };
+    assert.equal(doc.content[0]?.type, 'blockquote');
+    assert.equal(doc.content[1]?.type, 'heading');
+  });
+
+  it('summarizes recent journal entries and mood distribution in chronological reverse', () => {
+    const entries: JournalEntry[] = [
+      { id: 'j1', ownerId: 'u1', dateKey: '2026-12-01', mood: 'neutral', highlight: 'Started sprint' },
+      { id: 'j2', ownerId: 'u1', dateKey: '2026-12-03', mood: 'great', highlight: 'Shipped feature', lesson: 'Test early' },
+      { id: 'j3', ownerId: 'u1', dateKey: '2026-12-02', mood: 'good', highlight: 'Deep focus block', challenge: 'Too many pings' },
+    ];
+    const synth = buildJournalSynthesisInput(entries, 2);
+    assert.equal(synth.entryCount, 2);
+    assert.equal(synth.pageTitle.includes('2026-12-02 to 2026-12-03'), true);
+    assert.equal(synth.moodCounts.great, 1);
+    assert.equal(synth.moodCounts.good, 1);
+    assert.equal(synth.moodCounts.neutral, 0);
+    assert.ok(synth.pageContent.indexOf('2026-12-03') < synth.pageContent.indexOf('2026-12-02'));
+  });
+});

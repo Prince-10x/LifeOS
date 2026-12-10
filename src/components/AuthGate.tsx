@@ -11,7 +11,7 @@ import {
   updateProfile,
 } from '../firebase';
 import { User } from 'firebase/auth';
-import { Compass, Lock, Mail, Search, ShieldCheck, Target } from 'lucide-react';
+import { Compass, Lock, Mail, Moon, Search, ShieldCheck, Sun, Target } from 'lucide-react';
 import { HABIT_CATEGORIES, HABIT_TEMPLATES } from '../data/habitTemplates';
 import { GOAL_CATEGORIES, GOAL_TEMPLATES } from '../data/goalTemplates';
 import { ALL_MODULES } from '../services/lifeosService';
@@ -98,6 +98,28 @@ export function AuthGate({ user }: AuthGateProps) {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return (
+        localStorage.getItem('lifeos_gate_theme') === 'dark' ||
+        document.documentElement.classList.contains('dark')
+      );
+    } catch {
+      return document.documentElement.classList.contains('dark');
+    }
+  });
+
+  function toggleGateTheme() {
+    const nextDark = !isDark;
+    setIsDark(nextDark);
+    try {
+      localStorage.setItem('lifeos_gate_theme', nextDark ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
+    document.documentElement.classList.toggle('dark', nextDark);
+  }
 
   const [habitSearch, setHabitSearch] = useState('');
   const [habitCategory, setHabitCategory] = useState('All');
@@ -164,9 +186,20 @@ export function AuthGate({ user }: AuthGateProps) {
     return (
       <div className="min-h-screen max-canvas flex items-center justify-center p-6">
         <div className="max-w-md w-full max-card rounded-3xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#CBD5E1]/40 dark:border-white/10 flex items-center gap-2.5">
-            <NeumorphicMark className="w-7 h-7" />
-            <span className="font-display font-extrabold text-lg text-[#1A2130] dark:text-white">LifeOS</span>
+          <div className="px-6 py-4 border-b border-[#CBD5E1]/40 dark:border-white/10 flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <NeumorphicMark className="w-7 h-7" />
+              <span className="font-display font-extrabold text-lg text-[#1A2130] dark:text-white">LifeOS</span>
+            </div>
+            <button
+              type="button"
+              onClick={toggleGateTheme}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="min-h-[36px] min-w-[36px] rounded-xl max-btn bg-[#ECF0F7] dark:bg-[#232832] text-[#475569] dark:text-[#CBD5E1] hover:text-[#1A2130] dark:hover:text-white flex items-center justify-center shrink-0"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-[#FBBF24]" /> : <Moon className="w-4 h-4" />}
+            </button>
           </div>
           <div className="p-6 sm:p-8">
             <h1 className="font-display text-2xl font-bold text-[#1A2130] dark:text-[#EEF2F7]">
@@ -283,14 +316,25 @@ export function AuthGate({ user }: AuthGateProps) {
           </button>
         </nav>
 
-        <button
-          type="button"
-          onClick={handleGoogleSignIn}
-          disabled={busy}
-          className="order-2 sm:order-3 px-4 py-2 text-xs font-bold text-white bg-[#2446F5] hover:bg-[#1B36C7] rounded-2xl max-btn whitespace-nowrap shrink-0"
-        >
-          Continue with Google
-        </button>
+        <div className="order-2 sm:order-3 flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={toggleGateTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="min-h-[36px] min-w-[36px] rounded-2xl max-btn bg-[#ECF0F7] dark:bg-[#232832] text-[#475569] dark:text-[#CBD5E1] hover:text-[#1A2130] dark:hover:text-white flex items-center justify-center shrink-0"
+          >
+            {isDark ? <Sun className="w-4 h-4 text-[#FBBF24]" /> : <Moon className="w-4 h-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={busy}
+            className="px-4 py-2 text-xs font-bold text-white bg-[#2446F5] hover:bg-[#1B36C7] rounded-2xl max-btn whitespace-nowrap shrink-0"
+          >
+            Continue with Google
+          </button>
+        </div>
       </header>
 
       {surfaceTab === 'account' && (

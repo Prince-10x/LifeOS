@@ -154,42 +154,47 @@ export function PropertyEditorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#181615]/60 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-[#1A2130]/55 backdrop-blur-xs flex items-center justify-center p-4">
       <div
         role="dialog"
         aria-label={existing ? 'Edit Database Property' : 'Add Database Property'}
-        className="w-full max-w-lg bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-2xl overflow-hidden max-h-[90vh] flex flex-col"
+        className="w-full max-w-lg max-card rounded-3xl overflow-hidden max-h-[90vh] flex flex-col"
       >
-        <div className="px-5 py-3.5 border-b-2 border-[#181615] dark:border-[#49423A] bg-[#FFF4D6] dark:bg-[#221D15] flex items-center justify-between">
-          <h3 className="font-display font-bold text-base">
+        <div className="px-6 py-4 border-b border-[var(--neu-hairline)] flex items-center justify-between">
+          <h3 className="font-display font-bold text-base text-[var(--lifeos-ink)]">
             {existing ? `Edit Property: ${existing.name}` : 'New Database Property'}
           </h3>
-          <button type="button" onClick={onClose} aria-label="Close property modal" className="p-1 rounded-lg">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close property modal"
+            className="p-1.5 rounded-xl max-btn bg-[var(--neu-surface)] text-[var(--lifeos-ink)]"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto text-xs">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold uppercase tracking-wider mb-1">Property Name</label>
+              <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Property Name</label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Priority, Budget, Due Date"
-                className="w-full px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                className="w-full px-3 py-2 rounded-xl neu-inset text-[var(--lifeos-ink)]"
               />
             </div>
 
             <div>
-              <label className="block font-bold uppercase tracking-wider mb-1">Property Type</label>
+              <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Property Type</label>
               <select
                 value={type}
                 disabled={existing?.type === 'title'}
                 onChange={(e) => setType(e.target.value as DatabasePropertyType)}
-                className="w-full px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                className="w-full px-3 py-2 rounded-xl neu-inset text-[var(--lifeos-ink)]"
               >
                 {ALL_PROPERTY_TYPES.map((pt) => (
                   <option key={pt.type} value={pt.type}>
@@ -202,17 +207,17 @@ export function PropertyEditorModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold uppercase tracking-wider mb-1">Column Width (px)</label>
+              <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Column Width (px)</label>
               <input
                 type="number"
                 min={70}
                 max={550}
                 value={width}
                 onChange={(e) => setWidth(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] font-mono tabular-nums"
+                className="w-full px-3 py-2 rounded-xl neu-inset text-[var(--lifeos-ink)] font-mono tabular-nums"
               />
             </div>
-            <label className="flex items-center gap-2 pt-5 font-bold cursor-pointer">
+            <label className="flex items-center gap-2 pt-5 font-bold cursor-pointer text-[var(--lifeos-ink)]">
               <input
                 type="checkbox"
                 checked={visible}
@@ -224,18 +229,18 @@ export function PropertyEditorModal({
           </div>
 
           {(type === 'select' || type === 'multi_select' || type === 'status') && (
-            <div className="space-y-2 p-3 rounded-xl border-2 border-[#181615]/20 dark:border-[#49423A]">
-              <p className="font-bold uppercase tracking-wider">Options</p>
+            <div className="space-y-2 p-3.5 rounded-2xl neu-inset">
+              <p className="font-bold uppercase tracking-wider text-[var(--lifeos-muted)]">Options</p>
               <div className="space-y-1.5">
                 {options.map((opt) => (
                   <div key={opt.id} className="flex items-center gap-2">
-                    <span className="flex-1 px-2.5 py-1 rounded-lg bg-[#FAF5EA] dark:bg-[#141210] border border-[#181615]/20 font-semibold">
+                    <span className="flex-1 px-2.5 py-1 rounded-xl max-card-flat font-semibold text-[var(--lifeos-ink)]">
                       {opt.label} ({opt.color})
                     </span>
                     <button
                       type="button"
                       onClick={() => setOptions(options.filter((o) => o.id !== opt.id))}
-                      className="p-1 text-[#EA4C2B]"
+                      className="p-1 text-[#E04628]"
                       aria-label={`Remove ${opt.label}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -249,12 +254,12 @@ export function PropertyEditorModal({
                   value={newOptLabel}
                   onChange={(e) => setNewOptLabel(e.target.value)}
                   placeholder="New option label..."
-                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#181615]/30 bg-white dark:bg-[#141210]"
+                  className="flex-1 px-2.5 py-1.5 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                 />
                 <select
                   value={newOptColor}
                   onChange={(e) => setNewOptColor(e.target.value as SelectOption['color'])}
-                  className="px-2 py-1.5 rounded-lg border border-[#181615]/30 bg-white dark:bg-[#141210]"
+                  className="px-2 py-1.5 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                 >
                   {OPTION_COLORS.map((c) => (
                     <option key={c} value={c}>
@@ -269,7 +274,7 @@ export function PropertyEditorModal({
                     setOptions([...options, { id: makeId('opt'), label: newOptLabel.trim(), color: newOptColor }]);
                     setNewOptLabel('');
                   }}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#2446F5] text-white font-bold flex items-center gap-1"
+                  className="max-btn px-2.5 py-1.5 rounded-xl bg-[#2446F5] text-white font-bold flex items-center gap-1"
                 >
                   <Plus className="w-3 h-3" /> Add
                 </button>
@@ -279,11 +284,11 @@ export function PropertyEditorModal({
 
           {type === 'number' && (
             <div>
-              <label className="block font-bold uppercase tracking-wider mb-1">Number Format</label>
+              <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Number Format</label>
               <select
                 value={numberFormat}
                 onChange={(e) => setNumberFormat(e.target.value as NumberFormat)}
-                className="w-full px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                className="w-full px-3 py-2 rounded-xl neu-inset text-[var(--lifeos-ink)]"
               >
                 <option value="number">Plain Number</option>
                 <option value="currency_inr">INR (₹)</option>
@@ -295,15 +300,15 @@ export function PropertyEditorModal({
 
           {type === 'formula' && (
             <div>
-              <label className="block font-bold uppercase tracking-wider mb-1">Formula Expression</label>
+              <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Formula Expression</label>
               <input
                 type="text"
                 value={formulaExpression}
                 onChange={(e) => setFormulaExpression(e.target.value)}
                 placeholder='e.g. prop("Hours") * prop("Rate") or if(prop("Done"), 100, 0)'
-                className="w-full px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] font-mono"
+                className="w-full px-3 py-2 rounded-xl neu-inset text-[var(--lifeos-ink)] font-mono"
               />
-              <p className="mt-1 text-[11px] text-[#5E574E] dark:text-[#A9A094]">
+              <p className="mt-1 text-[11px] text-[var(--lifeos-muted)]">
                 Supports prop("Name"), +, -, *, /, %, ==, !=, &gt;, &lt;, if(), concat(), round(), abs(), min(), max(), len(), empty(), now(), daysBetween().
               </p>
             </div>
@@ -311,11 +316,11 @@ export function PropertyEditorModal({
 
           {type === 'relation' && (
             <div>
-              <label className="block font-bold uppercase tracking-wider mb-1">Target Database</label>
+              <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Target Database</label>
               <select
                 value={relationDatabaseId}
                 onChange={(e) => setRelationDatabaseId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                className="w-full px-3 py-2 rounded-xl neu-inset text-[var(--lifeos-ink)]"
               >
                 <option value="">Select database to link...</option>
                 {allDatabases
@@ -330,13 +335,13 @@ export function PropertyEditorModal({
           )}
 
           {type === 'rollup' && (
-            <div className="space-y-3 p-3 rounded-xl border-2 border-[#181615]/20 dark:border-[#49423A]">
+            <div className="space-y-3 p-3.5 rounded-2xl neu-inset">
               <div>
-                <label className="block font-bold uppercase tracking-wider mb-1">Relation Property</label>
+                <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Relation Property</label>
                 <select
                   value={rollupRelationPropertyId}
                   onChange={(e) => setRollupRelationPropertyId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                  className="w-full px-3 py-2 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                 >
                   <option value="">Select relation column...</option>
                   {relationProps.map((rp) => (
@@ -348,21 +353,21 @@ export function PropertyEditorModal({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-bold uppercase tracking-wider mb-1">Target Property ID (Optional)</label>
+                  <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Target Property ID (Optional)</label>
                   <input
                     type="text"
                     value={rollupTargetPropertyId}
                     onChange={(e) => setRollupTargetPropertyId(e.target.value)}
                     placeholder="Property ID in target DB"
-                    className="w-full px-2.5 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                    className="w-full px-2.5 py-2 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold uppercase tracking-wider mb-1">Aggregation</label>
+                  <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Aggregation</label>
                   <select
                     value={rollupAggregation}
                     onChange={(e) => setRollupAggregation(e.target.value as RollupAggregation)}
-                    className="w-full px-2.5 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                    className="w-full px-2.5 py-2 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                   >
                     <option value="count">Count Linked</option>
                     <option value="count_values">Count Non-Empty</option>
@@ -378,23 +383,23 @@ export function PropertyEditorModal({
           )}
 
           {type === 'button' && (
-            <div className="space-y-3 p-3 rounded-xl border-2 border-[#181615]/20 dark:border-[#49423A]">
+            <div className="space-y-3 p-3.5 rounded-2xl neu-inset">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-bold uppercase tracking-wider mb-1">Button Label</label>
+                  <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Button Label</label>
                   <input
                     type="text"
                     value={buttonLabel}
                     onChange={(e) => setButtonLabel(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                    className="w-full px-2.5 py-2 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold uppercase tracking-wider mb-1">Action</label>
+                  <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Action</label>
                   <select
                     value={buttonAction}
                     onChange={(e) => setButtonAction(e.target.value as ButtonActionType)}
-                    className="w-full px-2.5 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                    className="w-full px-2.5 py-2 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                   >
                     <option value="toggle_checkbox">Toggle Checkbox</option>
                     <option value="increment_number">Increment Number (+1)</option>
@@ -405,11 +410,11 @@ export function PropertyEditorModal({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-bold uppercase tracking-wider mb-1">Target Column</label>
+                  <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Target Column</label>
                   <select
                     value={buttonTargetPropertyId}
                     onChange={(e) => setButtonTargetPropertyId(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                    className="w-full px-2.5 py-2 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                   >
                     <option value="">Auto-detect</option>
                     {allProperties.map((p) => (
@@ -421,13 +426,13 @@ export function PropertyEditorModal({
                 </div>
                 {buttonAction === 'set_status' && (
                   <div>
-                    <label className="block font-bold uppercase tracking-wider mb-1">Value to Set</label>
+                    <label className="block font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Value to Set</label>
                     <input
                       type="text"
                       value={buttonValue}
                       onChange={(e) => setButtonValue(e.target.value)}
                       placeholder="e.g. Done"
-                      className="w-full px-2.5 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                      className="w-full px-2.5 py-2 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                     />
                   </div>
                 )}
@@ -435,7 +440,7 @@ export function PropertyEditorModal({
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-2 border-t border-[#181615]/15 dark:border-[#49423A]">
+          <div className="flex items-center justify-between pt-3 border-t border-[var(--neu-hairline)]">
             {existing && existing.type !== 'title' && onDelete ? (
               <button
                 type="button"
@@ -443,7 +448,7 @@ export function PropertyEditorModal({
                   await onDelete();
                   onClose();
                 }}
-                className="px-3 py-2 rounded-xl text-[#EA4C2B] font-bold hover:bg-[#FFEBE5] flex items-center gap-1"
+                className="px-3 py-2 rounded-xl text-[#E04628] font-bold hover:bg-[#F4E6E6] dark:hover:bg-[#312326] flex items-center gap-1"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Delete Property
               </button>
@@ -454,14 +459,14 @@ export function PropertyEditorModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] font-bold"
+                className="max-btn px-4 py-2 rounded-2xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] font-bold"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 rounded-xl bg-[#2446F5] text-white font-bold max-btn"
+                className="px-4 py-2 rounded-2xl bg-[#2446F5] text-white font-bold max-btn"
               >
                 {saving ? 'Saving...' : 'Save Property'}
               </button>

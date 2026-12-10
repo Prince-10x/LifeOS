@@ -85,69 +85,69 @@ export function AnalyticsView() {
 
   return (
     <div className="space-y-6">
-      <div className="pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#181615] dark:text-[#FBF8F1]">
+      <div className="pb-4 border-b border-[var(--neu-hairline)]">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--lifeos-ink)]">
           Cross-Module Analytics
         </h1>
-        <p className="text-sm text-[#575049] dark:text-[#C5BEB2] mt-1">
+        <p className="text-sm text-[var(--lifeos-muted)] mt-1">
           Real metrics derived strictly from your tracked LifeOS habits, tasks, focus, fitness, learning, and finances.
         </p>
       </div>
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className={`${cardSurface} ${MAX_JEWEL_WASHES[0]} rounded-2xl p-4`}>
+        <div className={`${cardSurface} ${MAX_JEWEL_WASHES[0]} rounded-3xl p-4`}>
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#2446F5] dark:text-[#93C5FD]">
             7-Day Habit Rate
           </div>
-          <div className="font-display text-2xl font-extrabold text-[#181615] dark:text-[#FBF8F1] mt-1 tabular-nums">
+          <div className="font-display text-2xl font-extrabold text-[var(--lifeos-ink)] mt-1 tabular-nums">
             {avgHabit7d}%
           </div>
-          <div className="text-xs font-medium text-[#575049] dark:text-[#C5BEB2] mt-1">
+          <div className="text-xs font-medium text-[var(--lifeos-muted)] mt-1 tabular-nums">
             {activeHabits.length} active habits
           </div>
         </div>
-        <div className={`${cardSurface} ${MAX_JEWEL_WASHES[1]} rounded-2xl p-4`}>
+        <div className={`${cardSurface} ${MAX_JEWEL_WASHES[1]} rounded-3xl p-4`}>
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#9A6500] dark:text-[#FBBF24]">
             Task Completion
           </div>
-          <div className="font-display text-2xl font-extrabold text-[#181615] dark:text-[#FBF8F1] mt-1 tabular-nums">
+          <div className="font-display text-2xl font-extrabold text-[var(--lifeos-ink)] mt-1 tabular-nums">
             {taskCompletionPct}%
           </div>
-          <div className="text-xs font-medium text-[#575049] dark:text-[#C5BEB2] mt-1 tabular-nums">
+          <div className="text-xs font-medium text-[var(--lifeos-muted)] mt-1 tabular-nums">
             {completedTasks} / {activeTasks.length} tasks
           </div>
         </div>
-        <div className={`${cardSurface} ${MAX_JEWEL_WASHES[2]} rounded-2xl p-4`}>
+        <div className={`${cardSurface} ${MAX_JEWEL_WASHES[2]} rounded-3xl p-4`}>
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#0E8A5E] dark:text-[#34D399]">
             Weekly Fitness
           </div>
-          <div className="font-display text-2xl font-extrabold text-[#181615] dark:text-[#FBF8F1] mt-1 tabular-nums">
+          <div className="font-display text-2xl font-extrabold text-[var(--lifeos-ink)] mt-1 tabular-nums">
             {prs.weeklyMinutes}m
           </div>
-          <div className="text-xs font-medium text-[#575049] dark:text-[#C5BEB2] mt-1 tabular-nums">
+          <div className="text-xs font-medium text-[var(--lifeos-muted)] mt-1 tabular-nums">
             {prs.totalWorkouts} workouts
           </div>
         </div>
-        <div className={`${cardSurface} ${MAX_JEWEL_WASHES[4]} rounded-2xl p-4`}>
+        <div className={`${cardSurface} ${MAX_JEWEL_WASHES[4]} rounded-3xl p-4`}>
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#7C2AE8] dark:text-[#C084FC]">
             Study Logged
           </div>
-          <div className="font-display text-2xl font-extrabold text-[#181615] dark:text-[#FBF8F1] mt-1 tabular-nums">
+          <div className="font-display text-2xl font-extrabold text-[var(--lifeos-ink)] mt-1 tabular-nums">
             {totalStudyHours}h
           </div>
-          <div className="text-xs font-medium text-[#575049] dark:text-[#C5BEB2] mt-1 tabular-nums">
+          <div className="text-xs font-medium text-[var(--lifeos-muted)] mt-1 tabular-nums">
             {goals.length} goals tracked
           </div>
         </div>
-        <div className={`${cardSurface} ${MAX_JEWEL_WASHES[3]} rounded-2xl p-4 col-span-2 lg:col-span-1`}>
+        <div className={`${cardSurface} ${MAX_JEWEL_WASHES[3]} rounded-3xl p-4 col-span-2 lg:col-span-1`}>
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#EA4C2B] dark:text-[#FB923C]">
             Monthly Net
           </div>
-          <div className="font-display text-2xl font-extrabold text-[#181615] dark:text-[#FBF8F1] mt-1 tabular-nums">
+          <div className="font-display text-2xl font-extrabold text-[var(--lifeos-ink)] mt-1 tabular-nums">
             {formatINR(finance.netSavings)}
           </div>
-          <div className="text-xs font-medium text-[#575049] dark:text-[#C5BEB2] mt-1 tabular-nums">
+          <div className="text-xs font-medium text-[var(--lifeos-muted)] mt-1 tabular-nums">
             Spent {formatINR(finance.totalExpenses)}
           </div>
         </div>
@@ -155,8 +155,8 @@ export function AnalyticsView() {
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className={`${cardSurface} rounded-2xl p-5`}>
-          <h2 className="font-display text-base font-extrabold text-[#181615] dark:text-[#FBF8F1] mb-3">
+        <div className={`${cardSurface} rounded-3xl p-5`}>
+          <h2 className="font-display text-base font-extrabold text-[var(--lifeos-ink)] mb-3">
             14-Day Habit Completion Trend (%)
           </h2>
           <div className="h-64 w-full">
@@ -177,8 +177,8 @@ export function AnalyticsView() {
           </div>
         </div>
 
-        <div className={`${cardSurface} rounded-2xl p-5`}>
-          <h2 className="font-display text-base font-extrabold text-[#181615] dark:text-[#FBF8F1] mb-3">
+        <div className={`${cardSurface} rounded-3xl p-5`}>
+          <h2 className="font-display text-base font-extrabold text-[var(--lifeos-ink)] mb-3">
             7-Day Focus vs Fitness Minutes
           </h2>
           <div className="h-64 w-full">

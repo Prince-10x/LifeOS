@@ -12,6 +12,7 @@
     --lifeos-emerald: #0e8a5e;
     --lifeos-plum: #7c2ae8;
     --lifeos-ink: #1a2130;
+    --lifeos-muted: #5c6678;
     --lifeos-paper: #e8edf5;
     --neu-bg: #e8edf5;
     --neu-surface: #ecf0f7;
@@ -25,6 +26,7 @@
 
   .dark {
     --lifeos-ink: #eef2f7;
+    --lifeos-muted: #9aa6b8;
     --lifeos-paper: #1e222a;
     --neu-bg: #1e222a;
     --neu-surface: #232832;

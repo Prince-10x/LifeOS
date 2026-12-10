@@ -67,22 +67,22 @@ export const COVER_PRESETS: { id: string; label: string; style: React.CSSPropert
   {
     id: 'gradient:cobalt',
     label: 'Cobalt Editorial',
-    style: { background: 'linear-gradient(120deg, #EEF2FF 0%, #2446F5 65%, #181615 100%)' },
+    style: { background: 'linear-gradient(120deg, #E4EAF8 0%, #2446F5 65%, #1A2130 100%)' },
   },
   {
     id: 'gradient:emerald',
     label: 'Archival Emerald',
-    style: { background: 'linear-gradient(120deg, #E7F8F0 0%, #0E8A5E 65%, #064E3B 100%)' },
+    style: { background: 'linear-gradient(120deg, #E0F0EC 0%, #0E8A5E 65%, #064E3B 100%)' },
   },
   {
     id: 'gradient:plum',
     label: 'Plum Studio',
-    style: { background: 'linear-gradient(120deg, #F5EEFF 0%, #7C2AE8 65%, #2E1065 100%)' },
+    style: { background: 'linear-gradient(120deg, #EBE5F6 0%, #7C2AE8 65%, #2E1065 100%)' },
   },
   {
     id: 'gradient:ink',
     label: 'Charcoal Paper',
-    style: { background: 'linear-gradient(120deg, #FAF5EA 0%, #575049 55%, #181615 100%)' },
+    style: { background: 'linear-gradient(120deg, #E8EDF5 0%, #5C6678 55%, #1A2130 100%)' },
   },
 ];
 

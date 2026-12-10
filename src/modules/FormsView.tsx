@@ -309,12 +309,12 @@ export function FormsView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#181615] dark:text-[#FBF8F1]">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--lifeos-ink)]">
             Forms &amp; Data Collection
           </h1>
-          <p className="text-sm text-[#575049] dark:text-[#C5BEB2] mt-1">
+          <p className="text-sm text-[var(--lifeos-muted)] mt-1">
             Build custom forms connected directly to your databases, capture responses, and export submission history.
           </p>
         </div>
@@ -322,7 +322,7 @@ export function FormsView() {
         <button
           type="button"
           onClick={handleCreateNewForm}
-          className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[#2446F5] px-4 py-2 text-xs font-bold text-white whitespace-nowrap"
+          className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[#2446F5] px-4 py-2 text-xs font-bold text-white whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4" /> New Form
         </button>
@@ -330,12 +330,12 @@ export function FormsView() {
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
         {/* Sidebar Forms List */}
-        <div className={`${cardSurface} rounded-2xl p-4 space-y-2.5`}>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#575049] dark:text-[#C5BEB2] pb-1.5 border-b border-[#181615]/15 dark:border-[#49423A]">
+        <div className={`${cardSurface} rounded-3xl p-4 space-y-2.5`}>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)] pb-2 border-b border-[var(--neu-hairline)]">
             Your Forms ({customForms.length})
           </div>
           {customForms.length === 0 ? (
-            <p className="text-xs text-[#575049] dark:text-[#C5BEB2] py-4">
+            <p className="text-xs text-[var(--lifeos-muted)] py-4">
               Click &ldquo;New Form&rdquo; to create your first data intake form.
             </p>
           ) : (
@@ -346,10 +346,10 @@ export function FormsView() {
                 return (
                   <div
                     key={f.id}
-                    className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
+                    className={`flex items-center justify-between rounded-2xl px-3 py-2.5 text-xs transition-all ${
                       isSelected
-                        ? `${MAX_JEWEL_WASHES[0]} border-2 border-[#181615] dark:border-[#49423A] font-bold`
-                        : 'border-2 border-transparent hover:bg-[#FAF5EA] dark:hover:bg-[#141210]'
+                        ? `${MAX_JEWEL_WASHES[0]} max-card-flat font-bold text-[var(--lifeos-ink)]`
+                        : 'text-[var(--lifeos-muted)] hover:bg-[var(--neu-surface-alt)] hover:text-[var(--lifeos-ink)]'
                     }`}
                   >
                     <button
@@ -357,8 +357,8 @@ export function FormsView() {
                       onClick={() => setSelectedFormId(f.id)}
                       className="flex-1 text-left truncate"
                     >
-                      <div>{f.title}</div>
-                      <div className="text-[10px] font-mono opacity-75">
+                      <div className="text-[var(--lifeos-ink)]">{f.title}</div>
+                      <div className="text-[10px] font-mono text-[var(--lifeos-muted)] tabular-nums">
                         {f.fields.length} fields · {count} responses
                       </div>
                     </button>
@@ -366,7 +366,7 @@ export function FormsView() {
                       type="button"
                       aria-label={`Delete ${f.title}`}
                       onClick={() => user && deleteRecord(user.uid, 'custom_forms', f.id)}
-                      className="text-[#575049] hover:text-[#EA4C2B] ml-2"
+                      className="text-[var(--lifeos-muted)] hover:text-[#EA4C2B] ml-2"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -380,25 +380,25 @@ export function FormsView() {
         {/* Main Panel */}
         <div className="lg:col-span-3 space-y-4">
           {!activeForm ? (
-            <div className={`${cardSurface} rounded-2xl p-12 text-center space-y-3`}>
+            <div className={`${cardSurface} rounded-3xl p-12 text-center space-y-3`}>
               <ClipboardList className="w-8 h-8 mx-auto text-[#2446F5]" />
-              <h2 className="font-display text-lg font-extrabold">No Form Selected</h2>
-              <p className="text-xs text-[#575049] dark:text-[#C5BEB2]">
+              <h2 className="font-display text-lg font-extrabold text-[var(--lifeos-ink)]">No Form Selected</h2>
+              <p className="text-xs text-[var(--lifeos-muted)]">
                 Create a form to capture feedback, intake entries, daily check-ins, or expense logs directly into a database.
               </p>
               <button
                 type="button"
                 onClick={handleCreateNewForm}
-                className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[#2446F5] px-4 py-2 text-xs font-bold text-white"
+                className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[#2446F5] px-4 py-2 text-xs font-bold text-white whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4" /> Create First Form
               </button>
             </div>
           ) : (
-            <div className={`${cardSurface} rounded-2xl p-5 space-y-5`}>
+            <div className={`${cardSurface} rounded-3xl p-5 space-y-5`}>
               {/* Sub-nav Tabs */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-[#181615]/15 dark:border-[#49423A]">
-                <div className="flex items-center gap-1 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-1">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--neu-hairline)]">
+                <div className="flex flex-wrap items-center gap-1 rounded-2xl neu-inset p-1">
                   {[
                     { id: 'builder' as const, label: 'Form Builder', icon: Wrench },
                     { id: 'preview' as const, label: 'Fill & Preview', icon: Eye },
@@ -410,10 +410,10 @@ export function FormsView() {
                         key={t.id}
                         type="button"
                         onClick={() => setTab(t.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                           tab === t.id
-                            ? 'bg-[#F4A900] text-[#181615] border-2 border-[#181615] shadow-[2px_2px_0px_#181615]'
-                            : 'text-[#575049] dark:text-[#C5BEB2] border-2 border-transparent'
+                            ? 'bg-[#2446F5] text-white shadow-xs'
+                            : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
@@ -428,7 +428,7 @@ export function FormsView() {
                     type="button"
                     disabled={savingForm}
                     onClick={handleSaveForm}
-                    className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[#0E8A5E] px-4 py-2 text-xs font-bold text-white"
+                    className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[#0E8A5E] px-4 py-2 text-xs font-bold text-white whitespace-nowrap shrink-0"
                   >
                     <Save className="w-3.5 h-3.5" />
                     {savingForm ? 'Saving...' : 'Save Form'}
@@ -441,20 +441,20 @@ export function FormsView() {
                   {/* Form Settings */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider mb-1">Form Title</label>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Form Title</label>
                       <input
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-semibold rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                        className="w-full px-3 py-2 text-xs font-semibold rounded-xl neu-inset text-[var(--lifeos-ink)] outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider mb-1">Target Database (Optional)</label>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Target Database (Optional)</label>
                       <div className="flex gap-2">
                         <select
                           value={databaseId}
                           onChange={(e) => setDatabaseId(e.target.value)}
-                          className="flex-1 px-3 py-2 text-xs font-semibold rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                          className="flex-1 px-3 py-2 text-xs font-semibold rounded-xl neu-inset text-[var(--lifeos-ink)] outline-none"
                         >
                           <option value="">Standalone Form (Submissions Log Only)</option>
                           {activeDbList.map((db) => (
@@ -468,27 +468,27 @@ export function FormsView() {
                             type="button"
                             onClick={handleSyncFieldsFromDatabase}
                             title="Import fields from connected database schema"
-                            className="px-3 py-2 rounded-xl border-2 border-[#181615] bg-[#EEF2FF] dark:bg-[#1E2235] text-xs font-bold inline-flex items-center gap-1"
+                            className="max-btn px-3 py-2 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                           >
-                            <Database className="w-3.5 h-3.5" /> Sync
+                            <Database className="w-3.5 h-3.5 text-[#2446F5]" /> Sync
                           </button>
                         )}
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider mb-1">Description</label>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Description</label>
                       <input
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                        className="w-full px-3 py-2 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)] outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider mb-1">Success Message</label>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Success Message</label>
                       <input
                         value={successMessage}
                         onChange={(e) => setSuccessMessage(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                        className="w-full px-3 py-2 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)] outline-none"
                       />
                     </div>
                   </div>
@@ -511,7 +511,7 @@ export function FormsView() {
                     {fields.map((fld, idx) => (
                       <div
                         key={fld.id}
-                        className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-3.5 space-y-2.5"
+                        className="rounded-2xl max-card-flat p-3.5 space-y-2.5"
                       >
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                           <div className="sm:col-span-4">
@@ -523,7 +523,7 @@ export function FormsView() {
                                 )
                               }
                               placeholder="Field label"
-                              className="w-full px-2.5 py-1.5 text-xs font-bold rounded-lg border border-[#181615]/30 bg-[#FFFDF8] dark:bg-[#1C1917]"
+                              className="w-full px-2.5 py-1.5 text-xs font-bold rounded-xl neu-inset text-[var(--lifeos-ink)] outline-none"
                             />
                           </div>
                           <div className="sm:col-span-3">
@@ -536,7 +536,7 @@ export function FormsView() {
                                   )
                                 )
                               }
-                              className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#181615]/30 bg-[#FFFDF8] dark:bg-[#1C1917]"
+                              className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-xl neu-inset text-[var(--lifeos-ink)] outline-none"
                             >
                               {FIELD_TYPES.map((ft) => (
                                 <option key={ft.id} value={ft.id}>
@@ -556,7 +556,7 @@ export function FormsView() {
                                     )
                                   )
                                 }
-                                className="w-full px-2 py-1.5 text-xs rounded-lg border border-[#181615]/30 bg-[#FFFDF8] dark:bg-[#1C1917]"
+                                className="w-full px-2 py-1.5 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)] outline-none"
                               >
                                 <option value="">Map DB column...</option>
                                 {dbProperties.map((p) => (
@@ -568,7 +568,7 @@ export function FormsView() {
                             </div>
                           )}
                           <div className={`${databaseId ? 'sm:col-span-2' : 'sm:col-span-5'} flex items-center justify-end gap-1.5`}>
-                            <label className="inline-flex items-center gap-1 text-[11px] font-bold">
+                            <label className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--lifeos-ink)]">
                               <input
                                 type="checkbox"
                                 checked={fld.required}
@@ -580,10 +580,10 @@ export function FormsView() {
                               />
                               Req
                             </label>
-                            <button type="button" onClick={() => moveField(idx, -1)} className="p-1 rounded hover:bg-black/5">
+                            <button type="button" onClick={() => moveField(idx, -1)} className="p-1 rounded-lg hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-muted)]">
                               <ArrowUp className="w-3.5 h-3.5" />
                             </button>
-                            <button type="button" onClick={() => moveField(idx, 1)} className="p-1 rounded hover:bg-black/5">
+                            <button type="button" onClick={() => moveField(idx, 1)} className="p-1 rounded-lg hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-muted)]">
                               <ArrowDown className="w-3.5 h-3.5" />
                             </button>
                             <button
@@ -615,7 +615,7 @@ export function FormsView() {
                               )
                             }
                             placeholder="Options separated by commas (e.g. Option A, Option B, Option C)"
-                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#181615]/30 bg-[#FFFDF8] dark:bg-[#1C1917]"
+                            className="w-full px-2.5 py-1.5 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)] outline-none"
                           />
                         )}
                       </div>
@@ -627,12 +627,12 @@ export function FormsView() {
               {tab === 'preview' && (
                 <form onSubmit={handleSubmitForm} className="max-w-xl mx-auto space-y-4 py-2">
                   <div>
-                    <h2 className="font-display text-xl font-extrabold">{title}</h2>
-                    {description && <p className="text-xs text-[#575049] dark:text-[#C5BEB2] mt-1">{description}</p>}
+                    <h2 className="font-display text-xl font-extrabold text-[var(--lifeos-ink)]">{title}</h2>
+                    {description && <p className="text-xs text-[var(--lifeos-muted)] mt-1">{description}</p>}
                   </div>
 
                   {submittedNotice && (
-                    <div className={`rounded-xl border-2 border-[#181615] ${MAX_JEWEL_WASHES[2]} p-4 flex items-center gap-2.5 text-xs font-bold text-[#0E8A5E]`}>
+                    <div className={`rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[2]} p-4 flex items-center gap-2.5 text-xs font-bold text-[#0E8A5E] dark:text-[#34D399]`}>
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>{submittedNotice}</span>
                     </div>
@@ -643,7 +643,7 @@ export function FormsView() {
                     const err = fillErrors[fld.id];
                     return (
                       <div key={fld.id} className="space-y-1">
-                        <label className="block text-xs font-bold">
+                        <label className="block text-xs font-bold text-[var(--lifeos-ink)]">
                           {fld.label}
                           {fld.required && <span className="text-[#EA4C2B] ml-1">*</span>}
                         </label>
@@ -653,13 +653,13 @@ export function FormsView() {
                             rows={3}
                             value={String(val ?? '')}
                             onChange={(e) => setFillValues((p) => ({ ...p, [fld.id]: e.target.value }))}
-                            className="w-full px-3 py-2 text-xs rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                            className="w-full px-3 py-2 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)] outline-none"
                           />
                         ) : fld.type === 'select' ? (
                           <select
                             value={String(val ?? '')}
                             onChange={(e) => setFillValues((p) => ({ ...p, [fld.id]: e.target.value }))}
-                            className="w-full px-3 py-2 text-xs rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                            className="w-full px-3 py-2 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)] outline-none"
                           >
                             <option value="">Select an option...</option>
                             {(fld.options || []).map((opt) => (
@@ -681,8 +681,10 @@ export function FormsView() {
                                     const next = checked ? arr.filter((x) => x !== opt) : [...arr, opt];
                                     setFillValues((p) => ({ ...p, [fld.id]: next }));
                                   }}
-                                  className={`px-3 py-1 rounded-lg border text-xs font-bold ${
-                                    checked ? 'bg-[#2446F5] text-white border-[#181615]' : 'bg-[#FAF5EA] dark:bg-[#141210] border-[#181615]/30'
+                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                                    checked
+                                      ? 'bg-[#2446F5] text-white shadow-xs'
+                                      : 'max-card-flat text-[var(--lifeos-ink)]'
                                   }`}
                                 >
                                   {opt}
@@ -691,7 +693,7 @@ export function FormsView() {
                             })}
                           </div>
                         ) : fld.type === 'checkbox' ? (
-                          <label className="inline-flex items-center gap-2 text-xs font-semibold">
+                          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--lifeos-ink)]">
                             <input
                               type="checkbox"
                               checked={Boolean(val)}
@@ -709,7 +711,7 @@ export function FormsView() {
                                 [fld.id]: file ? { name: file.name, size: file.size, type: file.type } : null,
                               }));
                             }}
-                            className="w-full text-xs"
+                            className="w-full text-xs text-[var(--lifeos-ink)]"
                           />
                         ) : (
                           <input
@@ -717,7 +719,7 @@ export function FormsView() {
                             value={String(val ?? '')}
                             onChange={(e) => setFillValues((p) => ({ ...p, [fld.id]: e.target.value }))}
                             placeholder={fld.placeholder || ''}
-                            className="w-full px-3 py-2 text-xs rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                            className="w-full px-3 py-2 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
                           />
                         )}
 
@@ -729,7 +731,7 @@ export function FormsView() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="max-btn inline-flex items-center gap-2 rounded-xl bg-[#2446F5] px-5 py-2.5 text-xs font-bold text-white"
+                    className="max-btn inline-flex items-center gap-2 rounded-xl bg-[#2446F5] px-5 py-2.5 text-xs font-bold text-white whitespace-nowrap shrink-0"
                   >
                     <Send className="w-3.5 h-3.5" />
                     {submitting ? 'Submitting...' : 'Submit Form'}
@@ -740,7 +742,7 @@ export function FormsView() {
               {tab === 'submissions' && (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)]">
                       Submission History ({activeSubmissions.length})
                     </span>
                     <div className="flex items-center gap-2">
@@ -754,7 +756,7 @@ export function FormsView() {
                             'text/csv;charset=utf-8'
                           )
                         }
-                        className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FAF5EA] dark:bg-[#141210] px-3 py-1.5 text-xs font-bold disabled:opacity-40"
+                        className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[var(--neu-surface)] px-3 py-1.5 text-xs font-bold text-[var(--lifeos-ink)] whitespace-nowrap shrink-0 disabled:opacity-40"
                       >
                         <Download className="w-3.5 h-3.5" /> Export CSV
                       </button>
@@ -768,7 +770,7 @@ export function FormsView() {
                             'application/json'
                           )
                         }
-                        className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FAF5EA] dark:bg-[#141210] px-3 py-1.5 text-xs font-bold disabled:opacity-40"
+                        className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[var(--neu-surface)] px-3 py-1.5 text-xs font-bold text-[var(--lifeos-ink)] whitespace-nowrap shrink-0 disabled:opacity-40"
                       >
                         <Download className="w-3.5 h-3.5" /> Export JSON
                       </button>
@@ -776,27 +778,27 @@ export function FormsView() {
                   </div>
 
                   {activeSubmissions.length === 0 ? (
-                    <p className="text-xs text-[#575049] dark:text-[#C5BEB2] py-8 text-center">
+                    <p className="text-xs text-[var(--lifeos-muted)] py-8 text-center">
                       No submissions recorded yet. Switch to &ldquo;Fill &amp; Preview&rdquo; to submit an entry.
                     </p>
                   ) : (
-                    <div className="overflow-x-auto rounded-xl border-2 border-[#181615] dark:border-[#49423A]">
+                    <div className="overflow-x-auto rounded-2xl max-card-flat">
                       <table className="w-full text-xs text-left">
-                        <thead className="bg-[#FAF5EA] dark:bg-[#141210] border-b-2 border-[#181615] dark:border-[#49423A]">
+                        <thead className="bg-[var(--neu-surface-alt)] border-b border-[var(--neu-hairline)] text-[var(--lifeos-ink)]">
                           <tr>
-                            <th className="px-3 py-2 font-bold">Submitted</th>
+                            <th className="px-3 py-2.5 font-bold">Submitted</th>
                             {fields.map((f) => (
-                              <th key={f.id} className="px-3 py-2 font-bold">
+                              <th key={f.id} className="px-3 py-2.5 font-bold">
                                 {f.label}
                               </th>
                             ))}
-                            <th className="px-3 py-2 font-bold text-right">Actions</th>
+                            <th className="px-3 py-2.5 font-bold text-right">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#181615]/10 dark:divide-[#49423A]">
+                        <tbody className="divide-y divide-[var(--neu-hairline)] text-[var(--lifeos-ink)]">
                           {activeSubmissions.map((sub) => (
-                            <tr key={sub.id}>
-                              <td className="px-3 py-2 font-mono text-[11px] whitespace-nowrap">
+                            <tr key={sub.id} className="hover:bg-[var(--neu-surface-alt)]/50">
+                              <td className="px-3 py-2 font-mono text-[11px] whitespace-nowrap tabular-nums text-[var(--lifeos-muted)]">
                                 {new Date(sub.submittedAtIso).toLocaleString()}
                               </td>
                               {fields.map((f) => {

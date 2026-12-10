@@ -100,15 +100,15 @@ export function FilterSortBar({
   };
 
   return (
-    <div className="px-4 py-2 border-b border-[#181615]/10 dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#191614] flex flex-wrap items-center justify-between gap-2 text-xs relative">
+    <div className="px-4 py-2.5 border-b border-[var(--neu-hairline)] bg-[var(--neu-surface)] flex flex-wrap items-center justify-between gap-2 text-xs relative">
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           onClick={() => setOpenPanel((p) => (p === 'filter' ? 'none' : 'filter'))}
-          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-bold ${
+          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-bold transition-all ${
             filters.length > 0 || openPanel === 'filter'
-              ? 'bg-[#EEF2FF] text-[#2446F5] border-[#2446F5] dark:bg-[#1E293B] dark:text-[#93C5FD]'
-              : 'border-[#181615]/25 dark:border-[#49423A] hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'
+              ? 'neu-inset text-[#2446F5] dark:text-[#8FA8FF]'
+              : 'max-card-flat hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-ink)]'
           }`}
         >
           <Filter className="w-3.5 h-3.5" />
@@ -118,10 +118,10 @@ export function FilterSortBar({
         <button
           type="button"
           onClick={() => setOpenPanel((p) => (p === 'sort' ? 'none' : 'sort'))}
-          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-bold ${
+          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-bold transition-all ${
             sorts.length > 0 || openPanel === 'sort'
-              ? 'bg-[#EEF2FF] text-[#2446F5] border-[#2446F5] dark:bg-[#1E293B] dark:text-[#93C5FD]'
-              : 'border-[#181615]/25 dark:border-[#49423A] hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'
+              ? 'neu-inset text-[#2446F5] dark:text-[#8FA8FF]'
+              : 'max-card-flat hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-ink)]'
           }`}
         >
           <ArrowDownUp className="w-3.5 h-3.5" />
@@ -129,7 +129,7 @@ export function FilterSortBar({
         </button>
 
         {/* Group By Selector */}
-        <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#181615]/20 dark:border-[#49423A] bg-[#FAF5EA]/70 dark:bg-[#141210]">
+        <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl neu-inset text-[var(--lifeos-ink)]">
           <Layers className="w-3.5 h-3.5 opacity-70" />
           <span className="font-semibold">Group:</span>
           <select
@@ -149,7 +149,7 @@ export function FilterSortBar({
 
         {/* Date Field Selector for Calendar & Timeline */}
         {(activeView.layout === 'calendar' || activeView.layout === 'timeline') && (
-          <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#181615]/20 dark:border-[#49423A] bg-[#FAF5EA]/70 dark:bg-[#141210]">
+          <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl neu-inset text-[var(--lifeos-ink)]">
             {activeView.layout === 'calendar' ? (
               <CalendarIcon className="w-3.5 h-3.5 opacity-70" />
             ) : (
@@ -178,10 +178,10 @@ export function FilterSortBar({
         <button
           type="button"
           onClick={() => setOpenPanel((p) => (p === 'templates' ? 'none' : 'templates'))}
-          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-bold ${
+          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-bold transition-all ${
             openPanel === 'templates'
-              ? 'bg-[#FFF4D6] border-[#181615] text-[#181615]'
-              : 'border-[#181615]/25 dark:border-[#49423A] hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'
+              ? 'neu-inset text-[#2446F5] dark:text-[#8FA8FF]'
+              : 'max-card-flat hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-ink)]'
           }`}
         >
           <FilePlus2 className="w-3.5 h-3.5" />
@@ -191,15 +191,15 @@ export function FilterSortBar({
 
       {/* Filter Panel */}
       {openPanel === 'filter' && (
-        <div className="w-full mt-2 p-3 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] space-y-2">
+        <div className="w-full mt-2 p-3.5 rounded-2xl neu-inset space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="font-bold uppercase tracking-wider text-[11px]">Filter Rules (All Must Match)</span>
+            <span className="font-bold uppercase tracking-wider text-[11px] text-[var(--lifeos-muted)]">Filter Rules (All Must Match)</span>
             <div className="flex items-center gap-2">
               {filters.length > 0 && (
                 <button
                   type="button"
                   onClick={() => onUpdateView({ filters: [] })}
-                  className="text-[11px] font-bold text-[#EA4C2B] hover:underline"
+                  className="text-[11px] font-bold text-[#E04628] hover:underline"
                 >
                   Clear All
                 </button>
@@ -208,7 +208,7 @@ export function FilterSortBar({
                 type="button"
                 onClick={() => setOpenPanel('none')}
                 aria-label="Close filter builder"
-                className="p-0.5 rounded hover:bg-black/10"
+                className="p-1 rounded-lg hover:bg-[var(--neu-surface)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -216,7 +216,7 @@ export function FilterSortBar({
           </div>
 
           {filters.length === 0 ? (
-            <p className="text-[11px] text-[#5E574E] dark:text-[#A9A094]">
+            <p className="text-[11px] text-[var(--lifeos-muted)]">
               No active filters. Add a rule to narrow down records in this view.
             </p>
           ) : (
@@ -229,7 +229,7 @@ export function FilterSortBar({
                       aria-label="Filter property"
                       value={rule.propertyId}
                       onChange={(e) => updateFilterRule(rule.id, { propertyId: e.target.value })}
-                      className="px-2 py-1 rounded-lg border border-[#181615]/25 bg-white dark:bg-[#1C1917] font-semibold"
+                      className="px-2.5 py-1 rounded-xl max-card-flat font-semibold text-[var(--lifeos-ink)]"
                     >
                       {properties.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -243,7 +243,7 @@ export function FilterSortBar({
                       onChange={(e) =>
                         updateFilterRule(rule.id, { operator: e.target.value as FilterOperator })
                       }
-                      className="px-2 py-1 rounded-lg border border-[#181615]/25 bg-white dark:bg-[#1C1917]"
+                      className="px-2.5 py-1 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                     >
                       {FILTER_OPERATORS.map((op) => (
                         <option key={op.op} value={op.op}>
@@ -258,14 +258,14 @@ export function FilterSortBar({
                         value={rule.value || ''}
                         onChange={(e) => updateFilterRule(rule.id, { value: e.target.value })}
                         placeholder="Value..."
-                        className="flex-1 min-w-[120px] px-2.5 py-1 rounded-lg border border-[#181615]/25 bg-white dark:bg-[#1C1917]"
+                        className="flex-1 min-w-[120px] px-2.5 py-1 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                       />
                     )}
                     <button
                       type="button"
                       onClick={() => removeFilterRule(rule.id)}
                       aria-label="Remove filter rule"
-                      className="p-1 text-[#EA4C2B] hover:bg-[#FFEBE5] rounded"
+                      className="p-1.5 text-[#E04628] hover:bg-[#F4E6E6] dark:hover:bg-[#312326] rounded-lg"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -278,7 +278,7 @@ export function FilterSortBar({
           <button
             type="button"
             onClick={addFilterRule}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2446F5] text-white font-bold text-[11px]"
+            className="max-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#2446F5] text-white font-bold text-[11px]"
           >
             <Plus className="w-3 h-3" /> Add Filter Rule
           </button>
@@ -287,15 +287,15 @@ export function FilterSortBar({
 
       {/* Multi-Rule Sort Panel */}
       {openPanel === 'sort' && (
-        <div className="w-full mt-2 p-3 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] space-y-2">
+        <div className="w-full mt-2 p-3.5 rounded-2xl neu-inset space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="font-bold uppercase tracking-wider text-[11px]">Multi-Rule Sort Order</span>
+            <span className="font-bold uppercase tracking-wider text-[11px] text-[var(--lifeos-muted)]">Multi-Rule Sort Order</span>
             <div className="flex items-center gap-2">
               {sorts.length > 0 && (
                 <button
                   type="button"
                   onClick={() => onUpdateView({ sorts: [] })}
-                  className="text-[11px] font-bold text-[#EA4C2B] hover:underline"
+                  className="text-[11px] font-bold text-[#E04628] hover:underline"
                 >
                   Clear All
                 </button>
@@ -304,7 +304,7 @@ export function FilterSortBar({
                 type="button"
                 onClick={() => setOpenPanel('none')}
                 aria-label="Close sort builder"
-                className="p-0.5 rounded hover:bg-black/10"
+                className="p-1 rounded-lg hover:bg-[var(--neu-surface)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -312,19 +312,19 @@ export function FilterSortBar({
           </div>
 
           {sorts.length === 0 ? (
-            <p className="text-[11px] text-[#5E574E] dark:text-[#A9A094]">
+            <p className="text-[11px] text-[var(--lifeos-muted)]">
               No active sort rules. Records appear in manual order.
             </p>
           ) : (
             <div className="space-y-1.5">
               {sorts.map((rule, idx) => (
                 <div key={`${rule.propertyId}_${idx}`} className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] font-mono opacity-60 w-5">#{idx + 1}</span>
+                  <span className="text-[10px] font-mono tabular-nums opacity-60 w-5">#{idx + 1}</span>
                   <select
                     aria-label="Sort property"
                     value={rule.propertyId}
                     onChange={(e) => updateSortRule(idx, { propertyId: e.target.value })}
-                    className="px-2 py-1 rounded-lg border border-[#181615]/25 bg-white dark:bg-[#1C1917] font-semibold"
+                    className="px-2.5 py-1 rounded-xl max-card-flat font-semibold text-[var(--lifeos-ink)]"
                   >
                     {properties.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -338,7 +338,7 @@ export function FilterSortBar({
                     onChange={(e) =>
                       updateSortRule(idx, { direction: e.target.value as 'asc' | 'desc' })
                     }
-                    className="px-2 py-1 rounded-lg border border-[#181615]/25 bg-white dark:bg-[#1C1917]"
+                    className="px-2.5 py-1 rounded-xl max-card-flat text-[var(--lifeos-ink)]"
                   >
                     <option value="asc">Ascending (A→Z / 0→9)</option>
                     <option value="desc">Descending (Z→A / 9→0)</option>
@@ -347,7 +347,7 @@ export function FilterSortBar({
                     type="button"
                     onClick={() => removeSortRule(idx)}
                     aria-label="Remove sort rule"
-                    className="p-1 text-[#EA4C2B] hover:bg-[#FFEBE5] rounded"
+                    className="p-1.5 text-[#E04628] hover:bg-[#F4E6E6] dark:hover:bg-[#312326] rounded-lg"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -359,7 +359,7 @@ export function FilterSortBar({
           <button
             type="button"
             onClick={addSortRule}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2446F5] text-white font-bold text-[11px]"
+            className="max-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#2446F5] text-white font-bold text-[11px]"
           >
             <Plus className="w-3 h-3" /> Add Sort Rule
           </button>
@@ -368,22 +368,22 @@ export function FilterSortBar({
 
       {/* Record Templates Panel */}
       {openPanel === 'templates' && (
-        <div className="w-full mt-2 p-3 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] space-y-2">
+        <div className="w-full mt-2 p-3.5 rounded-2xl neu-inset space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="font-bold uppercase tracking-wider text-[11px] flex items-center gap-1">
+            <span className="font-bold uppercase tracking-wider text-[11px] text-[var(--lifeos-muted)] flex items-center gap-1">
               <LayoutGrid className="w-3.5 h-3.5" /> Record Templates
             </span>
             <button
               type="button"
               onClick={() => setOpenPanel('none')}
               aria-label="Close templates panel"
-              className="p-0.5 rounded hover:bg-black/10"
+              className="p-1 rounded-lg hover:bg-[var(--neu-surface)]"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
           {templates.length === 0 ? (
-            <p className="text-[11px] text-[#5E574E] dark:text-[#A9A094]">
+            <p className="text-[11px] text-[var(--lifeos-muted)]">
               No record templates saved yet. Open any record and click <strong>Save as Template</strong> to reuse its defaults and notes.
             </p>
           ) : (
@@ -391,7 +391,7 @@ export function FilterSortBar({
               {templates.map((tpl) => (
                 <div
                   key={tpl.id}
-                  className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-[#1C1917] border border-[#181615]/25 dark:border-[#49423A]"
+                  className="flex items-center justify-between gap-2 p-2.5 rounded-xl max-card-flat"
                 >
                   <button
                     type="button"
@@ -399,7 +399,7 @@ export function FilterSortBar({
                       await onCreateRecordFromTemplate(tpl);
                       setOpenPanel('none');
                     }}
-                    className="flex-1 text-left font-bold truncate hover:text-[#2446F5]"
+                    className="flex-1 text-left font-bold truncate hover:text-[#2446F5] dark:hover:text-[#8FA8FF]"
                   >
                     + {tpl.name}
                   </button>
@@ -407,7 +407,7 @@ export function FilterSortBar({
                     type="button"
                     onClick={() => onDeleteTemplate(tpl.id)}
                     aria-label={`Delete template ${tpl.name}`}
-                    className="p-1 text-[#EA4C2B] hover:bg-[#FFEBE5] rounded"
+                    className="p-1 text-[#E04628] hover:bg-[#F4E6E6] dark:hover:bg-[#312326] rounded-lg"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

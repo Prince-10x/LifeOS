@@ -154,10 +154,10 @@ export function GoalsView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181615] dark:text-[#F7F2E8]">Goals</h1>
-          <p className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--lifeos-ink)]">Goals</h1>
+          <p className="text-xs font-medium text-[var(--lifeos-muted)] mt-0.5">
             Track short, medium, and long-term outcomes with milestones, linked habits, and tasks.
           </p>
         </div>
@@ -165,14 +165,14 @@ export function GoalsView() {
           <button
             type="button"
             onClick={() => setActiveModule('discover-goals')}
-            className="px-4 py-2 text-xs font-bold bg-[#FFFDF8] dark:bg-[#1C1917] text-[#181615] dark:text-[#F7F2E8] max-btn rounded-xl"
+            className="px-4 py-2 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
           >
             Discover Goals (65)
           </button>
           <button
             type="button"
             onClick={() => openForm()}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#7C2AE8] hover:bg-[#661DC7] max-btn rounded-xl"
+            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#7C2AE8] hover:bg-[#661DC7] max-btn rounded-xl whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             New Goal
@@ -182,16 +182,16 @@ export function GoalsView() {
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] p-1 rounded-xl">
+        <div className="flex flex-wrap items-center gap-1.5 neu-inset p-1 rounded-2xl">
           {(['active', 'paused', 'completed', 'archived'] as const).map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 text-xs font-bold capitalize rounded-lg ${
+              className={`px-3 py-1.5 text-xs font-bold capitalize rounded-xl transition-all whitespace-nowrap shrink-0 ${
                 statusFilter === st
-                  ? 'bg-[#F4A900] text-[#181615] border-2 border-[#181615] shadow-[2px_2px_0px_#181615]'
-                  : 'text-[#575049] dark:text-[#B8AFA3]'
+                  ? 'bg-[#7C2AE8] text-white shadow-xs'
+                  : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
               }`}
             >
               {st} ({goals.filter((g) => g.status === st).length})
@@ -199,16 +199,16 @@ export function GoalsView() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] p-1 rounded-xl">
+        <div className="flex flex-wrap items-center gap-1.5 neu-inset p-1 rounded-2xl">
           {(['all', 'short', 'medium', 'long'] as const).map((tf) => (
             <button
               key={tf}
               type="button"
               onClick={() => setTimeframeFilter(tf)}
-              className={`px-2.5 py-1.5 text-xs font-bold capitalize rounded-lg ${
+              className={`px-2.5 py-1.5 text-xs font-bold capitalize rounded-xl transition-all whitespace-nowrap shrink-0 ${
                 timeframeFilter === tf
-                  ? 'bg-[#2446F5] text-white border-2 border-[#181615]'
-                  : 'text-[#575049] dark:text-[#B8AFA3]'
+                  ? 'bg-[#2446F5] text-white shadow-xs'
+                  : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
               }`}
             >
               {tf === 'all' ? 'All Horizons' : `${tf}-term`}
@@ -218,20 +218,20 @@ export function GoalsView() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className={`${cardSurface} rounded-2xl p-10 text-center space-y-3`}>
-          <p className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">No {statusFilter} goals found.</p>
+        <div className={`${cardSurface} rounded-3xl p-10 text-center space-y-3`}>
+          <p className="font-display text-base font-bold text-[var(--lifeos-ink)]">No {statusFilter} goals found.</p>
           <div className="flex justify-center gap-3">
             <button
               type="button"
               onClick={() => setActiveModule('discover-goals')}
-              className="px-4 py-2 text-xs font-bold text-white bg-[#7C2AE8] hover:bg-[#661DC7] max-btn rounded-xl"
+              className="px-4 py-2 text-xs font-bold text-white bg-[#7C2AE8] hover:bg-[#661DC7] max-btn rounded-xl whitespace-nowrap shrink-0"
             >
               Explore Goal Library
             </button>
             <button
               type="button"
               onClick={() => openForm()}
-              className="px-4 py-2 text-xs font-bold bg-[#FFFDF8] dark:bg-[#1C1917] text-[#181615] dark:text-[#F7F2E8] max-btn rounded-xl"
+              className="px-4 py-2 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
             >
               Create Custom Goal
             </button>
@@ -250,48 +250,48 @@ export function GoalsView() {
             return (
               <article
                 key={g.id}
-                className={`${cardSurface} rounded-2xl p-5 space-y-4`}
+                className={`${cardSurface} rounded-3xl p-5 space-y-4`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#7C2AE8] dark:text-[#C59BFF]">
                       {g.category} · {g.timeframe}-term {g.targetDate ? `· Due ${g.targetDate}` : ''}
                     </p>
-                    <h2 className="font-display font-bold text-lg text-[#181615] dark:text-[#F7F2E8] mt-0.5">
+                    <h2 className="font-display font-bold text-lg text-[var(--lifeos-ink)] mt-0.5">
                       {g.title}
                     </h2>
                     {g.measurableOutcome && (
-                      <p className="text-xs text-[#575049] dark:text-[#B8AFA3] mt-1">
+                      <p className="text-xs text-[var(--lifeos-muted)] mt-1">
                         Outcome: {g.measurableOutcome}
                       </p>
                     )}
                   </div>
-                  <span className="font-mono tabular-nums text-sm font-extrabold px-2.5 py-1 rounded-lg bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A]">
+                  <span className="font-mono tabular-nums text-sm font-extrabold px-2.5 py-1 rounded-xl neu-inset text-[var(--lifeos-ink)]">
                     {progress}%
                   </span>
                 </div>
 
-                <div className="h-3 bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-full overflow-hidden">
+                <div className="h-3 neu-inset rounded-full overflow-hidden p-0.5">
                   <div
-                    className="h-full transition-all"
+                    className="h-full rounded-full transition-all"
                     style={{ width: `${progress}%`, backgroundColor: barColor }}
                   />
                 </div>
 
                 {(g.milestones || []).length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-xs font-bold text-[#181615] dark:text-[#F7F2E8]">Milestones</p>
+                    <p className="text-xs font-bold text-[var(--lifeos-ink)]">Milestones</p>
                     <ul className="space-y-1.5">
                       {(g.milestones || []).map((m) => (
                         <li key={m.id}>
                           <button
                             type="button"
                             onClick={() => toggleMilestone(g, m.id)}
-                            className="flex items-center gap-2 text-xs text-left hover:text-[#2446F5] dark:hover:text-[#93A8FF]"
+                            className="flex items-center gap-2 text-xs text-left text-[var(--lifeos-ink)] hover:text-[#2446F5] dark:hover:text-[#93A8FF]"
                           >
                             <CheckCircle2
                               className={`w-4 h-4 shrink-0 ${
-                                m.completed ? 'text-[#0E8A5E]' : 'text-[#575049] dark:text-[#B8AFA3]'
+                                m.completed ? 'text-[#0E8A5E]' : 'text-[var(--lifeos-muted)]'
                               }`}
                             />
                             <span className={m.completed ? 'line-through opacity-60' : 'font-medium'}>{m.title}</span>
@@ -303,16 +303,16 @@ export function GoalsView() {
                 )}
 
                 {(linkedHabits.length > 0 || linkedTasks.length > 0) && (
-                  <p className="text-[11px] font-bold text-[#575049] dark:text-[#B8AFA3] border-t-2 border-[#181615]/10 dark:border-[#49423A]/60 pt-2">
+                  <p className="text-[11px] font-bold text-[var(--lifeos-muted)] border-t border-[var(--neu-hairline)] pt-2">
                     Linked: {linkedHabits.length} habit{linkedHabits.length !== 1 ? 's' : ''} · {linkedTasks.length} task{linkedTasks.length !== 1 ? 's' : ''}
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t-2 border-[#181615]/10 dark:border-[#49423A]/60">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--neu-hairline)]">
                   <button
                     type="button"
                     onClick={() => openForm(g)}
-                    className="px-3 py-1.5 text-xs font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615]/30 dark:border-[#49423A] rounded-xl"
+                    className="px-3 py-1.5 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
                   >
                     Edit
                   </button>
@@ -326,7 +326,7 @@ export function GoalsView() {
                         })
                       }
                       aria-label={g.status === 'active' ? `Pause ${g.title}` : `Resume ${g.title}`}
-                      className="p-1.5 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8]"
+                      className="p-1.5 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)] rounded-lg"
                     >
                       {g.status === 'active' ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                     </button>
@@ -340,7 +340,7 @@ export function GoalsView() {
                       })
                     }
                     aria-label={`Archive ${g.title}`}
-                    className="p-1.5 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8]"
+                    className="p-1.5 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)] rounded-lg"
                   >
                     <Archive className="w-3.5 h-3.5" />
                   </button>
@@ -348,7 +348,7 @@ export function GoalsView() {
                     type="button"
                     onClick={() => user && deleteRecord(user.uid, 'goals', g.id)}
                     aria-label={`Delete ${g.title}`}
-                    className="p-1.5 text-[#575049] hover:text-[#EA4C2B]"
+                    className="p-1.5 text-[var(--lifeos-muted)] hover:text-[#EA4C2B] rounded-lg"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -361,41 +361,41 @@ export function GoalsView() {
 
       {/* Goal Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 bg-[#181615]/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
           <div
             role="dialog"
             aria-label={editing ? 'Edit Goal' : 'Create Goal'}
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-2xl"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[var(--neu-surface)] max-card rounded-3xl"
           >
-            <div className="flex items-center justify-between px-6 py-4 bg-[#F3EBFF] dark:bg-[#211730] border-b-2 border-[#181615] dark:border-[#49423A]">
-              <h2 className="font-display text-lg font-bold text-[#181615] dark:text-[#F7F2E8]">{editing ? 'Edit Goal' : 'Create Goal'}</h2>
+            <div className="flex items-center justify-between px-6 py-4 bg-[#F3EBFF] dark:bg-[#211730] border-b border-[var(--neu-hairline)]">
+              <h2 className="font-display text-lg font-bold text-[var(--lifeos-ink)]">{editing ? 'Edit Goal' : 'Create Goal'}</h2>
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
                 aria-label="Close goal modal"
-                className="p-1.5 rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A]"
+                className="p-1.5 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSaveGoal} className="p-6 space-y-3.5">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Goal Title</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Goal Title</label>
                 <input
                   type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Category</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Category</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-2 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     {GOAL_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -405,11 +405,11 @@ export function GoalsView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Horizon</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Horizon</label>
                   <select
                     value={timeframe}
                     onChange={(e) => setTimeframe(e.target.value as 'short' | 'medium' | 'long')}
-                    className="w-full px-2 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     <option value="short">Short</option>
                     <option value="medium">Medium</option>
@@ -417,53 +417,53 @@ export function GoalsView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Target Date</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Target Date</label>
                   <input
                     type="date"
                     value={targetDate}
                     onChange={(e) => setTargetDate(e.target.value)}
-                    className="w-full px-2 py-2 text-xs font-mono font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-mono tabular-nums font-bold neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Measurable Outcome</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Measurable Outcome</label>
                 <input
                   type="text"
                   value={outcome}
                   onChange={(e) => setOutcome(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Milestones (one per line)</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Milestones (one per line)</label>
                 <textarea
                   rows={3}
                   value={milestonesText}
                   onChange={(e) => setMilestonesText(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Goal Notes</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Goal Notes</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="px-4 py-2 text-xs font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="px-4 py-2 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#7C2AE8] hover:bg-[#661DC7] max-btn rounded-xl"
+                  className="px-5 py-2 text-xs font-bold text-white bg-[#7C2AE8] hover:bg-[#661DC7] max-btn rounded-xl whitespace-nowrap shrink-0"
                 >
                   Save Goal
                 </button>

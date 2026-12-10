@@ -162,11 +162,11 @@ export function FinanceView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181615] dark:text-[#F7F2E8]">Personal Finance (INR ₹)</h1>
-          <p className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5">
-            Private expense & income ledger, monthly category budgets, and real-time savings analytics.
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--lifeos-ink)]">Personal Finance (INR ₹)</h1>
+          <p className="text-xs font-medium text-[var(--lifeos-muted)] mt-0.5">
+            Private expense &amp; income ledger, monthly category budgets, and real-time savings analytics.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -174,18 +174,18 @@ export function FinanceView() {
             type="month"
             value={monthKey}
             onChange={(e) => setMonthKey(e.target.value)}
-            className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#1C1917] px-3 py-2 text-xs font-mono font-bold tabular-nums"
+            className="rounded-xl neu-inset px-3 py-2 text-xs font-mono font-bold text-[var(--lifeos-ink)] tabular-nums outline-none"
           />
           <button
             onClick={() => setBudgetModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF8] dark:bg-[#1C1917] px-3.5 py-2 text-xs font-bold text-[#181615] dark:text-[#F7F2E8] max-btn"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--neu-surface)] px-3.5 py-2 text-xs font-bold text-[var(--lifeos-ink)] max-btn whitespace-nowrap shrink-0"
           >
             <Wallet className="h-3.5 w-3.5" />
             Set Budget
           </button>
           <button
             onClick={openCreateTx}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-4 py-2 text-xs font-bold text-white max-btn"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-4 py-2 text-xs font-bold text-white max-btn whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Entry
@@ -195,23 +195,23 @@ export function FinanceView() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className={`rounded-2xl p-4 border-2 border-[#181615] dark:border-[#49423A] shadow-[3px_3px_0px_#181615] dark:shadow-[3px_3px_0px_#000000] ${MAX_JEWEL_WASHES[2]}`}>
+        <div className={`rounded-3xl p-4 max-card-flat ${MAX_JEWEL_WASHES[2]}`}>
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#0E8A5E] dark:text-[#5CD6A9]">Income ({monthKey})</div>
           <div className="font-display text-2xl font-extrabold text-[#0E8A5E] dark:text-[#5CD6A9] mt-1 tabular-nums">
             {formatINR(summary.totalIncome)}
           </div>
         </div>
-        <div className={`rounded-2xl p-4 border-2 border-[#181615] dark:border-[#49423A] shadow-[3px_3px_0px_#181615] dark:shadow-[3px_3px_0px_#000000] ${MAX_JEWEL_WASHES[3]}`}>
+        <div className={`rounded-3xl p-4 max-card-flat ${MAX_JEWEL_WASHES[3]}`}>
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#EA4C2B] dark:text-[#FF957E]">Expenses ({monthKey})</div>
           <div className="font-display text-2xl font-extrabold text-[#EA4C2B] dark:text-[#FF957E] mt-1 tabular-nums">
             {formatINR(summary.totalExpenses)}
           </div>
         </div>
-        <div className={`rounded-2xl p-4 border-2 border-[#181615] dark:border-[#49423A] shadow-[3px_3px_0px_#181615] dark:shadow-[3px_3px_0px_#000000] ${MAX_JEWEL_WASHES[0]}`}>
+        <div className={`rounded-3xl p-4 max-card-flat ${MAX_JEWEL_WASHES[0]}`}>
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#2446F5] dark:text-[#93A8FF]">Net Savings</div>
           <div
             className={`font-display text-2xl font-extrabold mt-1 tabular-nums ${
-              summary.netSavings >= 0 ? 'text-[#181615] dark:text-[#F7F2E8]' : 'text-[#EA4C2B]'
+              summary.netSavings >= 0 ? 'text-[var(--lifeos-ink)]' : 'text-[#EA4C2B]'
             }`}
           >
             {formatINR(summary.netSavings)}
@@ -221,15 +221,15 @@ export function FinanceView() {
 
       {/* Budgets & Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className={`${cardSurface} rounded-2xl p-5 space-y-4`}>
-          <div className="flex items-center justify-between pb-3 border-b-2 border-[#181615]/10 dark:border-[#49423A]/60">
-            <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">Category Budgets ({monthKey})</h2>
-            <button onClick={() => setBudgetModalOpen(true)} className="text-xs font-bold text-[#2446F5] dark:text-[#93A8FF] hover:underline">
+        <div className={`${cardSurface} rounded-3xl p-5 space-y-4`}>
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--neu-hairline)]">
+            <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)]">Category Budgets ({monthKey})</h2>
+            <button onClick={() => setBudgetModalOpen(true)} className="text-xs font-bold text-[#2446F5] dark:text-[#93A8FF] hover:underline whitespace-nowrap shrink-0">
               + Add / Update
             </button>
           </div>
           {summary.budgetStatuses.length === 0 ? (
-            <p className="text-sm text-[#575049] dark:text-[#B8AFA3] py-6 text-center">
+            <p className="text-sm text-[var(--lifeos-muted)] py-6 text-center">
               No monthly budgets set for {monthKey}. Click &ldquo;Set Budget&rdquo; to track category limits.
             </p>
           ) : (
@@ -237,7 +237,7 @@ export function FinanceView() {
               {summary.budgetStatuses.map((bs) => (
                 <div key={bs.budget.id} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#181615] dark:text-[#F7F2E8] flex items-center gap-1.5">
+                    <span className="font-bold text-[var(--lifeos-ink)] flex items-center gap-1.5">
                       {bs.alertState !== 'normal' && (
                         <AlertTriangle
                           className={`h-3.5 w-3.5 ${bs.alertState === 'exceeded' ? 'text-[#EA4C2B]' : 'text-[#F4A900]'}`}
@@ -245,13 +245,13 @@ export function FinanceView() {
                       )}
                       {bs.budget.category}
                     </span>
-                    <span className="font-mono font-bold text-[#575049] dark:text-[#B8AFA3] tabular-nums">
+                    <span className="font-mono font-bold text-[var(--lifeos-muted)] tabular-nums">
                       {formatINR(bs.spent)} / {formatINR(bs.budget.monthlyLimit)} ({bs.percentUsed}%)
                     </span>
                   </div>
-                  <div className="h-3 w-full rounded-full bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] overflow-hidden">
+                  <div className="h-3 w-full rounded-full neu-inset overflow-hidden p-0.5">
                     <div
-                      className={`h-full ${
+                      className={`h-full rounded-full ${
                         bs.alertState === 'exceeded'
                           ? 'bg-[#EA4C2B]'
                           : bs.alertState === 'warning'
@@ -267,8 +267,8 @@ export function FinanceView() {
           )}
         </div>
 
-        <div className={`${cardSurface} rounded-2xl p-5`}>
-          <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8] mb-3">
+        <div className={`${cardSurface} rounded-3xl p-5`}>
+          <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)] mb-3">
             {categoryChartData.length > 0 ? 'Expense Breakdown by Category' : 'Monthly Cash Flow'}
           </h2>
           <div className="h-56 w-full">
@@ -307,18 +307,18 @@ export function FinanceView() {
       </div>
 
       {/* Ledger */}
-      <div className={`${cardSurface} rounded-2xl p-5`}>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-[#181615]/10 dark:border-[#49423A]/60">
-          <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">Transactions ({monthKey})</h2>
-          <div className="flex items-center gap-1 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-1">
+      <div className={`${cardSurface} rounded-3xl p-5`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[var(--neu-hairline)]">
+          <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)]">Transactions ({monthKey})</h2>
+          <div className="flex items-center gap-1 rounded-2xl neu-inset p-1">
             {(['all', 'expense', 'income'] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setFilterType(t)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold capitalize ${
+                className={`rounded-xl px-2.5 py-1 text-xs font-bold capitalize transition-all whitespace-nowrap shrink-0 ${
                   filterType === t
-                    ? 'bg-[#F4A900] text-[#181615] border-2 border-[#181615] shadow-[2px_2px_0px_#181615]'
-                    : 'text-[#575049] dark:text-[#B8AFA3]'
+                    ? 'bg-[#2446F5] text-white shadow-xs'
+                    : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
                 }`}
               >
                 {t}
@@ -328,16 +328,16 @@ export function FinanceView() {
         </div>
 
         {monthTransactions.length === 0 ? (
-          <div className="py-10 text-center text-sm text-[#575049] dark:text-[#B8AFA3]">
+          <div className="py-10 text-center text-sm text-[var(--lifeos-muted)]">
             No transactions recorded for {monthKey}. Click &ldquo;Add Entry&rdquo; to log income or expenses.
           </div>
         ) : (
-          <div className="divide-y-2 divide-[#181615]/10 dark:divide-[#49423A]/60">
+          <div className="divide-y divide-[var(--neu-hairline)]">
             {monthTransactions.map((tx) => (
               <div key={tx.id} className="py-3 flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#181615] dark:text-[#F7F2E8] truncate">{tx.description}</div>
-                  <div className="text-xs font-mono font-medium text-[#575049] dark:text-[#B8AFA3] tabular-nums">
+                  <div className="text-sm font-bold text-[var(--lifeos-ink)] truncate">{tx.description}</div>
+                  <div className="text-xs font-mono font-medium text-[var(--lifeos-muted)] tabular-nums">
                     {tx.date} · {tx.category}
                     {tx.recurring ? ` · Recurring (${tx.recurrenceInterval || 'monthly'})` : ''}
                   </div>
@@ -351,12 +351,12 @@ export function FinanceView() {
                     {tx.type === 'income' ? '+' : '-'}
                     {formatINR(tx.amount)}
                   </span>
-                  <button onClick={() => openEditTx(tx)} className="p-1 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8]">
+                  <button onClick={() => openEditTx(tx)} className="p-1 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)] rounded-lg">
                     <Edit3 className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => user && deleteRecord(user.uid, 'transactions', tx.id).then(() => notify('Transaction deleted.'))}
-                    className="p-1 text-[#575049] hover:text-[#EA4C2B]"
+                    className="p-1 text-[var(--lifeos-muted)] hover:text-[#EA4C2B] rounded-lg"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -369,15 +369,15 @@ export function FinanceView() {
 
       {/* Transaction Modal */}
       {txModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#181615]/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#FFFDF8] dark:bg-[#1C1917] max-card overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 bg-[#E7F8F0] dark:bg-[#12261D] border-b-2 border-[#181615] dark:border-[#49423A]">
-              <h2 className="font-display text-lg font-bold text-[#181615] dark:text-[#F7F2E8]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-3xl bg-[var(--neu-surface)] max-card overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#E7F8F0] dark:bg-[#12261D] border-b border-[var(--neu-hairline)]">
+              <h2 className="font-display text-lg font-bold text-[var(--lifeos-ink)]">
                 {editingTx ? 'Edit Transaction' : 'Record Transaction'}
               </h2>
               <button
                 onClick={() => setTxModalOpen(false)}
-                className="p-1.5 rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A]"
+                className="p-1.5 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -389,10 +389,10 @@ export function FinanceView() {
                     key={t}
                     type="button"
                     onClick={() => setTxType(t)}
-                    className={`rounded-xl py-2 text-xs font-bold capitalize border-2 ${
+                    className={`rounded-xl py-2 text-xs font-bold capitalize transition-all ${
                       txType === t
-                        ? 'border-[#181615] bg-[#F4A900] text-[#181615] shadow-[2px_2px_0px_#181615]'
-                        : 'border-[#181615]/30 dark:border-[#49423A] text-[#575049] dark:text-[#B8AFA3]'
+                        ? 'bg-[#2446F5] text-white max-btn'
+                        : 'neu-inset text-[var(--lifeos-muted)]'
                     }`}
                   >
                     {t}
@@ -401,7 +401,7 @@ export function FinanceView() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Amount (₹ INR)</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Amount (₹ INR)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -410,26 +410,26 @@ export function FinanceView() {
                     value={txAmount}
                     onChange={(e) => setTxAmount(e.target.value)}
                     placeholder="500"
-                    className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-mono font-bold tabular-nums"
+                    className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-mono font-bold text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] tabular-nums outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Date</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Date</label>
                   <input
                     type="date"
                     required
                     value={txDate}
                     onChange={(e) => setTxDate(e.target.value)}
-                    className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-mono font-bold"
+                    className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-mono tabular-nums font-bold text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Category</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Category</label>
                 <select
                   value={txCategory}
                   onChange={(e) => setTxCategory(e.target.value)}
-                  className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-medium"
+                  className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-medium text-[var(--lifeos-ink)] outline-none"
                 >
                   {FINANCE_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -439,17 +439,17 @@ export function FinanceView() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Description</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Description</label>
                 <input
                   required
                   value={txDesc}
                   onChange={(e) => setTxDesc(e.target.value)}
                   placeholder="Groceries / Monthly Salary"
-                  className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-medium"
+                  className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-medium text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
                 />
               </div>
               <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 text-xs font-bold text-[#181615] dark:text-[#F7F2E8]">
+                <label className="flex items-center gap-2 text-xs font-bold text-[var(--lifeos-ink)]">
                   <input
                     type="checkbox"
                     checked={txRecurring}
@@ -462,7 +462,7 @@ export function FinanceView() {
                   <select
                     value={txInterval}
                     onChange={(e) => setTxInterval(e.target.value as Transaction['recurrenceInterval'])}
-                    className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-2.5 py-1 text-xs font-bold capitalize"
+                    className="rounded-xl neu-inset px-2.5 py-1 text-xs font-bold text-[var(--lifeos-ink)] capitalize outline-none"
                   >
                     <option value="weekly">Weekly</option>
                     <option value="monthly">Monthly</option>
@@ -474,13 +474,13 @@ export function FinanceView() {
                 <button
                   type="button"
                   onClick={() => setTxModalOpen(false)}
-                  className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-4 py-2 text-xs font-bold"
+                  className="rounded-xl bg-[var(--neu-surface)] max-btn px-4 py-2 text-xs font-bold text-[var(--lifeos-ink)] whitespace-nowrap shrink-0"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-5 py-2 text-xs font-bold text-white max-btn"
+                  className="rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-5 py-2 text-xs font-bold text-white max-btn whitespace-nowrap shrink-0"
                 >
                   Save Entry
                 </button>
@@ -492,24 +492,24 @@ export function FinanceView() {
 
       {/* Budget Modal */}
       {budgetModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#181615]/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-[#FFFDF8] dark:bg-[#1C1917] max-card overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 bg-[#FFF4D6] dark:bg-[#272011] border-b-2 border-[#181615] dark:border-[#49423A]">
-              <h2 className="font-display text-lg font-bold text-[#181615] dark:text-[#F7F2E8]">Monthly Category Budget</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4">
+          <div className="w-full max-w-sm rounded-3xl bg-[var(--neu-surface)] max-card overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#FFF4D6] dark:bg-[#272011] border-b border-[var(--neu-hairline)]">
+              <h2 className="font-display text-lg font-bold text-[var(--lifeos-ink)]">Monthly Category Budget</h2>
               <button
                 onClick={() => setBudgetModalOpen(false)}
-                className="p-1.5 rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A]"
+                className="p-1.5 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleSaveBudget} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Category</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Category</label>
                 <select
                   value={budCategory}
                   onChange={(e) => setBudCategory(e.target.value)}
-                  className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-medium"
+                  className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-medium text-[var(--lifeos-ink)] outline-none"
                 >
                   {FINANCE_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -519,18 +519,18 @@ export function FinanceView() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Monthly Limit (₹)</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Monthly Limit (₹)</label>
                 <input
                   type="number"
                   min={1}
                   required
                   value={budLimit}
                   onChange={(e) => setBudLimit(e.target.value)}
-                  className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-mono font-bold tabular-nums"
+                  className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-mono font-bold text-[var(--lifeos-ink)] tabular-nums outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Alert Threshold (%)</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Alert Threshold (%)</label>
                 <input
                   type="number"
                   min={10}
@@ -538,20 +538,20 @@ export function FinanceView() {
                   required
                   value={budThreshold}
                   onChange={(e) => setBudThreshold(e.target.value)}
-                  className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-mono font-bold tabular-nums"
+                  className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-mono font-bold text-[var(--lifeos-ink)] tabular-nums outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setBudgetModalOpen(false)}
-                  className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-4 py-2 text-xs font-bold"
+                  className="rounded-xl bg-[var(--neu-surface)] max-btn px-4 py-2 text-xs font-bold text-[var(--lifeos-ink)] whitespace-nowrap shrink-0"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#2446F5] hover:bg-[#1B36C7] px-5 py-2 text-xs font-bold text-white max-btn"
+                  className="rounded-xl bg-[#2446F5] hover:bg-[#1B36C7] px-5 py-2 text-xs font-bold text-white max-btn whitespace-nowrap shrink-0"
                 >
                   Save Budget
                 </button>

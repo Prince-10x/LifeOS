@@ -103,51 +103,51 @@ export function FocusView() {
 
   return (
     <div className="space-y-6">
-      <div className="pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181615] dark:text-[#F7F2E8]">Focus & Time Tracking</h1>
-        <p className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5">
+      <div className="pb-4 border-b border-[var(--neu-hairline)]">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--lifeos-ink)]">Focus &amp; Time Tracking</h1>
+        <p className="text-xs font-medium text-[var(--lifeos-muted)] mt-0.5">
           Persistent Pomodoro and custom deep-work timer linked to your tasks, goals, projects, and study subjects.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Timer Card */}
-        <div className={`${cardSurface} rounded-2xl p-6 lg:col-span-2 flex flex-col justify-between gap-6`}>
+        <div className={`${cardSurface} rounded-3xl p-6 lg:col-span-2 flex flex-col justify-between gap-6`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] p-1 rounded-xl">
+            <div className="flex items-center gap-1.5 neu-inset p-1 rounded-2xl">
               <button
                 onClick={() => {
                   setCustomFocusMin(25);
                   setCustomBreakMin(5);
                   resetTimer(25, 5, 'pomodoro');
                 }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
                   timer.mode === 'pomodoro'
-                    ? 'bg-[#F4A900] text-[#181615] border-2 border-[#181615] shadow-[2px_2px_0px_#181615]'
-                    : 'text-[#575049] dark:text-[#B8AFA3]'
+                    ? 'bg-[#2446F5] text-white shadow-xs'
+                    : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
                 }`}
               >
                 Pomodoro (25 / 5)
               </button>
               <button
                 onClick={() => resetTimer(customFocusMin, customBreakMin, 'custom')}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
                   timer.mode === 'custom'
-                    ? 'bg-[#F4A900] text-[#181615] border-2 border-[#181615] shadow-[2px_2px_0px_#181615]'
-                    : 'text-[#575049] dark:text-[#B8AFA3]'
+                    ? 'bg-[#2446F5] text-white shadow-xs'
+                    : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
                 }`}
               >
                 Custom Timer
               </button>
             </div>
-            <span className="text-xs font-mono font-bold text-[#2446F5] dark:text-[#93A8FF]">
+            <span className="text-xs font-mono tabular-nums font-bold text-[#2446F5] dark:text-[#93A8FF]">
               {timer.isBreak ? 'Break Interval' : 'Focus Interval'} · Distractions: {timer.distractions}
             </span>
           </div>
 
           {/* Clock */}
-          <div className="text-center py-5 px-4 rounded-2xl bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A]">
-            <div className="font-mono text-6xl sm:text-7xl font-extrabold tracking-tight text-[#181615] dark:text-[#F7F2E8] tabular-nums">
+          <div className="text-center py-6 px-4 rounded-3xl neu-inset">
+            <div className="font-mono text-6xl sm:text-7xl font-extrabold tracking-tight text-[var(--lifeos-ink)] tabular-nums">
               {formattedClock}
             </div>
             {timer.linkedTitle && (
@@ -155,9 +155,9 @@ export function FocusView() {
                 Linked {timer.linkedType}: {timer.linkedTitle}
               </p>
             )}
-            <div className="mx-auto mt-5 h-3 w-full max-w-md rounded-full bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] overflow-hidden">
+            <div className="mx-auto mt-5 h-3 w-full max-w-md rounded-full bg-[var(--neu-surface)] shadow-inner overflow-hidden p-0.5">
               <div
-                className="h-full transition-all duration-500"
+                className="h-full rounded-full transition-all duration-500"
                 style={{
                   width: `${Math.min(100, Math.max(0, progressPct))}%`,
                   backgroundColor: timer.isBreak ? '#0E8A5E' : '#2446F5',
@@ -171,7 +171,7 @@ export function FocusView() {
             {!timer.running ? (
               <button
                 onClick={startTimer}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#2446F5] hover:bg-[#1B36C7] px-6 py-2.5 text-sm font-bold text-white max-btn"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#2446F5] hover:bg-[#1B36C7] px-6 py-2.5 text-sm font-bold text-white max-btn whitespace-nowrap shrink-0"
               >
                 <Play className="h-4 w-4" />
                 Start Focus
@@ -179,7 +179,7 @@ export function FocusView() {
             ) : (
               <button
                 onClick={pauseTimer}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#F4A900] hover:bg-[#D99500] px-6 py-2.5 text-sm font-bold text-[#181615] max-btn"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#F4A900] hover:bg-[#D99500] px-6 py-2.5 text-sm font-bold text-[#111827] max-btn whitespace-nowrap shrink-0"
               >
                 <Pause className="h-4 w-4" />
                 Pause
@@ -187,14 +187,14 @@ export function FocusView() {
             )}
             <button
               onClick={() => resetTimer()}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#FFFDF8] dark:bg-[#1C1917] px-4 py-2.5 text-sm font-bold text-[#181615] dark:text-[#F7F2E8] max-btn"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--neu-surface)] px-4 py-2.5 text-sm font-bold text-[var(--lifeos-ink)] max-btn whitespace-nowrap shrink-0"
             >
               <RotateCcw className="h-4 w-4" />
               Reset
             </button>
             <button
               onClick={logDistraction}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#FFEBE5] dark:bg-[#2B1713] px-4 py-2.5 text-sm font-bold text-[#EA4C2B] dark:text-[#FF957E] max-btn"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#FFEBE5] dark:bg-[#2B1713] px-4 py-2.5 text-sm font-bold text-[#EA4C2B] dark:text-[#FF957E] max-btn whitespace-nowrap shrink-0"
             >
               <AlertCircle className="h-4 w-4" />
               Log Distraction
@@ -202,18 +202,18 @@ export function FocusView() {
             {!timer.isBreak && timer.remainingSeconds < timer.focusMinutes * 60 && (
               <button
                 onClick={completeFocusEarly}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-4 py-2.5 text-sm font-bold text-white max-btn"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-4 py-2.5 text-sm font-bold text-white max-btn whitespace-nowrap shrink-0"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                Finish & Save
+                Finish &amp; Save
               </button>
             )}
           </div>
 
           {/* Custom Config & Linking */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t-2 border-[#181615]/10 dark:border-[#49423A]/60 pt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-[var(--neu-hairline)] pt-4">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#575049] dark:text-[#B8AFA3] mb-1">Focus / Break (min)</label>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Focus / Break (min)</label>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -221,7 +221,7 @@ export function FocusView() {
                   max={180}
                   value={customFocusMin}
                   onChange={(e) => setCustomFocusMin(Math.max(1, Number(e.target.value)))}
-                  className="w-20 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-2.5 py-1.5 text-sm font-mono font-bold tabular-nums"
+                  className="w-20 rounded-xl neu-inset px-2.5 py-1.5 text-sm font-mono font-bold text-[var(--lifeos-ink)] tabular-nums outline-none"
                 />
                 <input
                   type="number"
@@ -229,12 +229,12 @@ export function FocusView() {
                   max={60}
                   value={customBreakMin}
                   onChange={(e) => setCustomBreakMin(Math.max(1, Number(e.target.value)))}
-                  className="w-20 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-2.5 py-1.5 text-sm font-mono font-bold tabular-nums"
+                  className="w-20 rounded-xl neu-inset px-2.5 py-1.5 text-sm font-mono font-bold text-[var(--lifeos-ink)] tabular-nums outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => resetTimer(customFocusMin, customBreakMin, 'custom')}
-                  className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FFF4D6] dark:bg-[#272011] px-2.5 py-1.5 text-xs font-bold"
+                  className="rounded-xl bg-[#FFF4D6] dark:bg-[#272011] text-[var(--lifeos-ink)] max-btn px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0"
                 >
                   Apply
                 </button>
@@ -242,13 +242,13 @@ export function FocusView() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#575049] dark:text-[#B8AFA3] mb-1">Link To</label>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Link To</label>
               <select
                 value={timer.linkedType}
                 onChange={(e) =>
                   setTimerLink(e.target.value as typeof timer.linkedType, undefined, undefined)
                 }
-                className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-1.5 text-sm font-medium capitalize"
+                className="w-full rounded-xl neu-inset px-3 py-1.5 text-sm font-medium text-[var(--lifeos-ink)] capitalize outline-none"
               >
                 <option value="general">General Focus</option>
                 <option value="task">Task</option>
@@ -259,7 +259,7 @@ export function FocusView() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#575049] dark:text-[#B8AFA3] mb-1">Linked Item</label>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Linked Item</label>
               <select
                 disabled={timer.linkedType === 'general'}
                 value={timer.linkedId || ''}
@@ -267,7 +267,7 @@ export function FocusView() {
                   const found = linkOptions.find((o) => o.id === e.target.value);
                   setTimerLink(timer.linkedType, found?.id, found?.label);
                 }}
-                className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-1.5 text-sm font-medium disabled:opacity-50"
+                className="w-full rounded-xl neu-inset px-3 py-1.5 text-sm font-medium text-[var(--lifeos-ink)] disabled:opacity-50 outline-none"
               >
                 <option value="">{timer.linkedType === 'general' ? 'None' : 'Select item...'}</option>
                 {linkOptions.map((o) => (
@@ -282,27 +282,27 @@ export function FocusView() {
 
         {/* Summary & Weekly Chart */}
         <div className="space-y-4">
-          <div className={`${cardSurface} rounded-2xl p-5 space-y-3`}>
-            <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">Focus Totals</h2>
+          <div className={`${cardSurface} rounded-3xl p-5 space-y-3`}>
+            <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)]">Focus Totals</h2>
             <div className="grid grid-cols-2 gap-3">
-              <div className={`p-3 rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[0]}`}>
+              <div className={`p-3.5 rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[0]}`}>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[#2446F5] dark:text-[#93A8FF]">Today</div>
-                <div className="font-display text-2xl font-extrabold text-[#181615] dark:text-[#F7F2E8] tabular-nums mt-0.5">{todayFocusMinutes}m</div>
+                <div className="font-display text-2xl font-extrabold text-[var(--lifeos-ink)] tabular-nums mt-0.5">{todayFocusMinutes}m</div>
               </div>
-              <div className={`p-3 rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[2]}`}>
+              <div className={`p-3.5 rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[2]}`}>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[#0E8A5E] dark:text-[#5CD6A9]">All-Time</div>
-                <div className="font-display text-2xl font-extrabold text-[#181615] dark:text-[#F7F2E8] tabular-nums mt-0.5">
+                <div className="font-display text-2xl font-extrabold text-[var(--lifeos-ink)] tabular-nums mt-0.5">
                   {Math.round((totalFocusMinutes / 60) * 10) / 10}h
                 </div>
               </div>
             </div>
-            <div className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] tabular-nums">
+            <div className="text-xs font-medium text-[var(--lifeos-muted)] tabular-nums">
               {focusSessions.length} completed sessions recorded
             </div>
           </div>
 
-          <div className={`${cardSurface} rounded-2xl p-5`}>
-            <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8] mb-3">Last 7 Days (minutes)</h2>
+          <div className={`${cardSurface} rounded-3xl p-5`}>
+            <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)] mb-3">Last 7 Days (minutes)</h2>
             <div className="h-44 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={weeklyChartData}>
@@ -318,27 +318,27 @@ export function FocusView() {
       </div>
 
       {/* Session History */}
-      <div className={`${cardSurface} rounded-2xl p-5`}>
-        <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8] mb-3">Session History</h2>
+      <div className={`${cardSurface} rounded-3xl p-5`}>
+        <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)] mb-3">Session History</h2>
         {sortedSessions.length === 0 ? (
-          <p className="text-sm text-[#575049] dark:text-[#B8AFA3] py-6 text-center">
+          <p className="text-sm text-[var(--lifeos-muted)] py-6 text-center">
             No focus sessions logged yet. Start a session above to track your deep work.
           </p>
         ) : (
-          <div className="divide-y-2 divide-[#181615]/10 dark:divide-[#49423A]/60">
+          <div className="divide-y divide-[var(--neu-hairline)]">
             {sortedSessions.map((s) => (
               <div key={s.id} className="py-2.5 flex items-center justify-between gap-3 text-sm">
                 <div>
-                  <div className="font-bold text-[#181615] dark:text-[#F7F2E8]">
+                  <div className="font-bold text-[var(--lifeos-ink)]">
                     {s.linkedTitle ? `${s.linkedType}: ${s.linkedTitle}` : `${s.mode} Focus Session`}
                   </div>
-                  <div className="text-xs font-mono font-medium text-[#575049] dark:text-[#B8AFA3] tabular-nums">
+                  <div className="text-xs font-mono font-medium text-[var(--lifeos-muted)] tabular-nums">
                     {s.dateKey} · {s.actualMinutes} / {s.plannedMinutes} min · {s.distractions} distractions
                   </div>
                 </div>
                 <button
                   onClick={() => handleDeleteSession(s.id)}
-                  className="p-1.5 text-[#575049] hover:text-[#EA4C2B]"
+                  className="p-1.5 text-[var(--lifeos-muted)] hover:text-[#EA4C2B] rounded-lg"
                   aria-label="Delete session"
                 >
                   <Trash2 className="h-4 w-4" />

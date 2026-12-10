@@ -179,16 +179,16 @@ export function RoutinesView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181615] dark:text-[#F7F2E8]">Routines</h1>
-          <p className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--lifeos-ink)]">Routines</h1>
+          <p className="text-xs font-medium text-[var(--lifeos-muted)] mt-0.5">
             Structured multi-step sequences with durations, weekday schedules, and guided execution.
           </p>
         </div>
         <button
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-4 py-2 text-xs font-bold text-white max-btn"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-4 py-2 text-xs font-bold text-white max-btn whitespace-nowrap shrink-0"
         >
           <Plus className="h-3.5 w-3.5" />
           New Routine
@@ -197,17 +197,17 @@ export function RoutinesView() {
 
       {/* Active Runner */}
       {runningRoutine && (
-        <div className={`${cardSurface} rounded-2xl overflow-hidden`}>
-          <div className="flex items-center justify-between px-5 py-4 bg-[#EEF2FF] dark:bg-[#1A2038] border-b-2 border-[#181615] dark:border-[#49423A]">
+        <div className={`${cardSurface} rounded-3xl overflow-hidden`}>
+          <div className="flex items-center justify-between px-5 py-4 bg-[#EEF2FF] dark:bg-[#1A2038] border-b border-[var(--neu-hairline)]">
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#2446F5] dark:text-[#93A8FF]">
                 Guided Routine Runner
               </div>
-              <h2 className="font-display text-lg font-extrabold text-[#181615] dark:text-[#F7F2E8]">{runningRoutine.name}</h2>
+              <h2 className="font-display text-lg font-extrabold text-[var(--lifeos-ink)]">{runningRoutine.name}</h2>
             </div>
             <button
               onClick={() => setRunningRoutine(null)}
-              className="px-3 py-1.5 text-xs font-bold bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+              className="px-3 py-1.5 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
             >
               Cancel
             </button>
@@ -219,10 +219,10 @@ export function RoutinesView() {
                 return (
                   <label
                     key={step.id}
-                    className={`flex items-center justify-between rounded-xl border-2 p-3 cursor-pointer transition-colors ${
+                    className={`flex items-center justify-between rounded-2xl p-3 cursor-pointer transition-all ${
                       checked
-                        ? 'border-[#0E8A5E] bg-[#E7F8F0] dark:bg-[#12261D]'
-                        : 'border-[#181615]/25 dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]'
+                        ? 'max-card-flat bg-[#E7F8F0] dark:bg-[#12261D]'
+                        : 'neu-inset'
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -239,25 +239,25 @@ export function RoutinesView() {
                         }}
                         className="h-4 w-4 accent-[#0E8A5E]"
                       />
-                      <span className={`text-sm font-bold ${checked ? 'line-through opacity-60' : 'text-[#181615] dark:text-[#F7F2E8]'}`}>
+                      <span className={`text-sm font-bold ${checked ? 'line-through opacity-60 text-[var(--lifeos-muted)]' : 'text-[var(--lifeos-ink)]'}`}>
                         {i + 1}. {step.title}
                       </span>
                     </div>
-                    <span className="text-xs font-mono font-bold text-[#575049] dark:text-[#B8AFA3] tabular-nums">{step.durationMinutes} min</span>
+                    <span className="text-xs font-mono font-bold text-[var(--lifeos-muted)] tabular-nums">{step.durationMinutes} min</span>
                   </label>
                 );
               })}
             </div>
             <div className="flex items-center justify-between pt-2">
-              <span className="text-xs font-mono font-bold text-[#575049] dark:text-[#B8AFA3] tabular-nums">
+              <span className="text-xs font-mono font-bold text-[var(--lifeos-muted)] tabular-nums">
                 {completedStepIds.size} of {runningRoutine.steps.length} steps checked
               </span>
               <button
                 onClick={finishRunner}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-4 py-2 text-xs font-bold text-white max-btn"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-4 py-2 text-xs font-bold text-white max-btn whitespace-nowrap shrink-0"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                Complete & Log Routine
+                Complete &amp; Log Routine
               </button>
             </div>
           </div>
@@ -266,13 +266,13 @@ export function RoutinesView() {
 
       {/* Routines Grid */}
       {routines.length === 0 ? (
-        <div className={`${cardSurface} rounded-2xl p-10 text-center space-y-3`}>
-          <p className="text-sm font-medium text-[#575049] dark:text-[#B8AFA3]">
+        <div className={`${cardSurface} rounded-3xl p-10 text-center space-y-3`}>
+          <p className="text-sm font-medium text-[var(--lifeos-muted)]">
             No routines created yet. Build a morning, study, workout, or evening wind-down sequence.
           </p>
           <button
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-4 py-2 text-xs font-bold text-white max-btn"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-4 py-2 text-xs font-bold text-white max-btn whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             Create Your First Routine
@@ -287,27 +287,27 @@ export function RoutinesView() {
                 ? r.scheduleDays.map((d) => WEEKDAY_LABELS[d]).join(', ')
                 : 'Flexible';
             return (
-              <div key={r.id} className={`${cardSurface} rounded-2xl p-5 flex flex-col justify-between gap-4`}>
+              <div key={r.id} className={`${cardSurface} rounded-3xl p-5 flex flex-col justify-between gap-4`}>
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-[#0E8A5E] dark:text-[#5CD6A9] capitalize tabular-nums">
                         {r.routineType} · {r.steps.length} steps · {totalMin} min
                       </p>
-                      <h3 className="font-display text-lg font-bold text-[#181615] dark:text-[#F7F2E8] mt-0.5">{r.name}</h3>
-                      <p className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5">{daysText}</p>
+                      <h3 className="font-display text-lg font-bold text-[var(--lifeos-ink)] mt-0.5">{r.name}</h3>
+                      <p className="text-xs font-medium text-[var(--lifeos-muted)] mt-0.5">{daysText}</p>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => openEdit(r)}
-                        className="rounded-lg p-1.5 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8]"
+                        className="rounded-lg p-1.5 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]"
                         aria-label="Edit routine"
                       >
                         <Edit3 className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(r)}
-                        className="rounded-lg p-1.5 text-[#575049] hover:text-[#EA4C2B]"
+                        className="rounded-lg p-1.5 text-[var(--lifeos-muted)] hover:text-[#EA4C2B]"
                         aria-label="Delete routine"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -315,25 +315,25 @@ export function RoutinesView() {
                     </div>
                   </div>
 
-                  <ol className="mt-3 space-y-1.5 border-t-2 border-[#181615]/10 dark:border-[#49423A]/60 pt-3">
+                  <ol className="mt-3 space-y-1.5 border-t border-[var(--neu-hairline)] pt-3">
                     {r.steps.map((st, idx) => (
-                      <li key={st.id} className="flex items-center justify-between text-xs text-[#181615] dark:text-[#F7F2E8]">
+                      <li key={st.id} className="flex items-center justify-between text-xs text-[var(--lifeos-ink)]">
                         <span className="truncate font-medium">
                           {idx + 1}. {st.title}
                         </span>
-                        <span className="text-[#575049] dark:text-[#B8AFA3] font-mono font-bold tabular-nums shrink-0 ml-2">{st.durationMinutes}m</span>
+                        <span className="text-[var(--lifeos-muted)] font-mono font-bold tabular-nums shrink-0 ml-2">{st.durationMinutes}m</span>
                       </li>
                     ))}
                   </ol>
                 </div>
 
-                <div className="flex items-center justify-between border-t-2 border-[#181615]/10 dark:border-[#49423A]/60 pt-3">
-                  <span className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] tabular-nums">
+                <div className="flex items-center justify-between border-t border-[var(--neu-hairline)] pt-3">
+                  <span className="text-xs font-medium text-[var(--lifeos-muted)] tabular-nums">
                     Completed {r.totalCompletions || 0}×{r.lastCompletedDate ? ` · Last: ${r.lastCompletedDate}` : ''}
                   </span>
                   <button
                     onClick={() => startRunner(r)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2446F5] hover:bg-[#1B36C7] px-3.5 py-1.5 text-xs font-bold text-white max-btn"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2446F5] hover:bg-[#1B36C7] px-3.5 py-1.5 text-xs font-bold text-white max-btn whitespace-nowrap shrink-0"
                   >
                     <Play className="h-3.5 w-3.5" />
                     Start Routine
@@ -347,15 +347,15 @@ export function RoutinesView() {
 
       {/* Recent Routine Logs */}
       {sortedLogs.length > 0 && (
-        <div className={`${cardSurface} rounded-2xl p-5`}>
-          <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8] mb-3">Recent Routine Completions</h2>
-          <div className="divide-y-2 divide-[#181615]/10 dark:divide-[#49423A]/60">
+        <div className={`${cardSurface} rounded-3xl p-5`}>
+          <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)] mb-3">Recent Routine Completions</h2>
+          <div className="divide-y divide-[var(--neu-hairline)]">
             {sortedLogs.map((log) => (
               <div key={log.id} className="py-2.5 flex items-center justify-between text-xs">
-                <span className="font-bold text-[#181615] dark:text-[#F7F2E8]">
+                <span className="font-bold text-[var(--lifeos-ink)]">
                   {log.routineName || 'Routine'}
                 </span>
-                <span className="font-mono font-medium text-[#575049] dark:text-[#B8AFA3] tabular-nums">
+                <span className="font-mono font-medium text-[var(--lifeos-muted)] tabular-nums">
                   {log.dateKey} · {log.completedSteps} steps · {log.durationMinutes} min
                 </span>
               </div>
@@ -366,38 +366,38 @@ export function RoutinesView() {
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#181615]/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="w-full max-w-lg rounded-2xl bg-[#FFFDF8] dark:bg-[#1C1917] max-card overflow-hidden my-8">
-            <div className="flex items-center justify-between px-6 py-4 bg-[#E7F8F0] dark:bg-[#12261D] border-b-2 border-[#181615] dark:border-[#49423A]">
-              <h2 className="font-display text-lg font-bold text-[#181615] dark:text-[#F7F2E8]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[var(--neu-surface)] max-card overflow-hidden my-8">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#E7F8F0] dark:bg-[#12261D] border-b border-[var(--neu-hairline)]">
+              <h2 className="font-display text-lg font-bold text-[var(--lifeos-ink)]">
                 {editing ? 'Edit Routine' : 'Create Routine'}
               </h2>
               <button
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A]"
+                className="p-1.5 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleSave} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Routine Name</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Routine Name</label>
                 <input
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Morning Clarity Routine"
-                  className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-medium text-[#181615] dark:text-[#F7F2E8]"
+                  className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-medium text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Type</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Type</label>
                   <select
                     value={routineType}
                     onChange={(e) => setRoutineType(e.target.value as Routine['routineType'])}
-                    className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-medium text-[#181615] dark:text-[#F7F2E8] capitalize"
+                    className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-medium text-[var(--lifeos-ink)] capitalize outline-none"
                   >
                     {ROUTINE_TYPES.map((t) => (
                       <option key={t} value={t}>
@@ -407,21 +407,21 @@ export function RoutinesView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Reminder Time</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Reminder Time</label>
                   <div className="relative">
-                    <Clock className="h-3.5 w-3.5 text-[#575049] absolute left-3 top-2.5" />
+                    <Clock className="h-3.5 w-3.5 text-[var(--lifeos-muted)] absolute left-3 top-2.5" />
                     <input
                       type="time"
                       value={reminderTime}
                       onChange={(e) => setReminderTime(e.target.value)}
-                      className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] pl-8 pr-3 py-2 text-sm font-mono font-bold text-[#181615] dark:text-[#F7F2E8]"
+                      className="w-full rounded-xl neu-inset pl-8 pr-3 py-2 text-sm font-mono tabular-nums font-bold text-[var(--lifeos-ink)] outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1.5">Scheduled Days</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1.5">Scheduled Days</label>
                 <div className="flex flex-wrap gap-1.5">
                   {WEEKDAY_LABELS.map((lbl, idx) => {
                     const active = scheduleDays.includes(idx);
@@ -434,10 +434,10 @@ export function RoutinesView() {
                             prev.includes(idx) ? prev.filter((d) => d !== idx) : [...prev, idx].sort()
                           )
                         }
-                        className={`rounded-lg px-2.5 py-1 text-xs font-bold border-2 ${
+                        className={`rounded-xl px-2.5 py-1 text-xs font-bold transition-all ${
                           active
-                            ? 'border-[#181615] bg-[#F4A900] text-[#181615] shadow-[2px_2px_0px_#181615]'
-                            : 'border-[#181615]/30 dark:border-[#49423A] text-[#575049] dark:text-[#B8AFA3]'
+                            ? 'bg-[#2446F5] text-white shadow-xs'
+                            : 'neu-inset text-[var(--lifeos-muted)]'
                         }`}
                       >
                         {lbl}
@@ -449,11 +449,11 @@ export function RoutinesView() {
 
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-bold uppercase tracking-wider">Ordered Steps</label>
+                  <label className="text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)]">Ordered Steps</label>
                   <button
                     type="button"
                     onClick={addStepField}
-                    className="text-xs font-bold text-[#0E8A5E] dark:text-[#5CD6A9] hover:underline"
+                    className="text-xs font-bold text-[#0E8A5E] dark:text-[#5CD6A9] hover:underline whitespace-nowrap shrink-0"
                   >
                     + Add Step
                   </button>
@@ -461,12 +461,12 @@ export function RoutinesView() {
                 <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                   {steps.map((st, idx) => (
                     <div key={st.id} className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-[#575049] w-4 tabular-nums">{idx + 1}.</span>
+                      <span className="text-xs font-mono font-bold text-[var(--lifeos-muted)] w-4 tabular-nums">{idx + 1}.</span>
                       <input
                         value={st.title}
                         onChange={(e) => updateStepField(idx, { title: e.target.value })}
                         placeholder="Step description"
-                        className="flex-1 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-2.5 py-1.5 text-xs font-medium text-[#181615] dark:text-[#F7F2E8]"
+                        className="flex-1 rounded-xl neu-inset px-2.5 py-1.5 text-xs font-medium text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
                       />
                       <input
                         type="number"
@@ -474,14 +474,14 @@ export function RoutinesView() {
                         max={240}
                         value={st.durationMinutes}
                         onChange={(e) => updateStepField(idx, { durationMinutes: Number(e.target.value) })}
-                        className="w-16 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-2 py-1.5 text-xs font-mono font-bold text-[#181615] dark:text-[#F7F2E8] tabular-nums"
+                        className="w-16 rounded-xl neu-inset px-2 py-1.5 text-xs font-mono font-bold text-[var(--lifeos-ink)] tabular-nums outline-none"
                         title="Duration in minutes"
                       />
                       {habits.length > 0 && (
                         <select
                           value={st.linkedHabitId || ''}
                           onChange={(e) => updateStepField(idx, { linkedHabitId: e.target.value || undefined })}
-                          className="w-28 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-2 py-1.5 text-xs font-medium text-[#181615] dark:text-[#F7F2E8]"
+                          className="w-28 rounded-xl neu-inset px-2 py-1.5 text-xs font-medium text-[var(--lifeos-ink)] outline-none"
                         >
                           <option value="">No habit link</option>
                           {habits.map((h) => (
@@ -494,7 +494,7 @@ export function RoutinesView() {
                       <button
                         type="button"
                         onClick={() => moveStepField(idx, -1)}
-                        className="p-1 text-[#575049] hover:text-[#181615]"
+                        className="p-1 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]"
                         aria-label="Move up"
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
@@ -502,7 +502,7 @@ export function RoutinesView() {
                       <button
                         type="button"
                         onClick={() => moveStepField(idx, 1)}
-                        className="p-1 text-[#575049] hover:text-[#181615]"
+                        className="p-1 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]"
                         aria-label="Move down"
                       >
                         <ArrowDown className="h-3.5 w-3.5" />
@@ -510,7 +510,7 @@ export function RoutinesView() {
                       <button
                         type="button"
                         onClick={() => removeStepField(idx)}
-                        className="p-1 text-[#575049] hover:text-[#EA4C2B]"
+                        className="p-1 text-[var(--lifeos-muted)] hover:text-[#EA4C2B]"
                         aria-label="Remove step"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -524,14 +524,14 @@ export function RoutinesView() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-4 py-2 text-xs font-bold"
+                  className="rounded-xl bg-[var(--neu-surface)] max-btn px-4 py-2 text-xs font-bold text-[var(--lifeos-ink)] whitespace-nowrap shrink-0"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-5 py-2 text-xs font-bold text-white max-btn disabled:opacity-50"
+                  className="rounded-xl bg-[#0E8A5E] hover:bg-[#0A6E4A] px-5 py-2 text-xs font-bold text-white max-btn disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   {saving ? 'Saving...' : editing ? 'Save Routine' : 'Create Routine'}
                 </button>

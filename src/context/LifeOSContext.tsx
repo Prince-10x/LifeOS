@@ -468,6 +468,16 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const applyTheme = () => {
+      if (!user || !user.emailVerified) {
+        let gateTheme: string | null = null;
+        try {
+          gateTheme = localStorage.getItem('lifeos_gate_theme');
+        } catch {
+          gateTheme = null;
+        }
+        root.classList.toggle('dark', gateTheme === 'dark');
+        return;
+      }
       const useDark =
         preferences.theme === 'dark' || (preferences.theme === 'system' && media.matches);
       root.classList.toggle('dark', useDark);
@@ -481,7 +491,7 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty('--lifeos-font-scale', scale);
 
     return () => media.removeEventListener('change', applyTheme);
-  }, [preferences.theme, preferences.accentColor, preferences.fontSize]);
+  }, [user, preferences.theme, preferences.accentColor, preferences.fontSize]);
 
   const activeLayout = useMemo<DashboardLayout>(() => {
     const uid = user?.uid || '';

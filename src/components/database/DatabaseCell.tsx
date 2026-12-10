@@ -25,13 +25,13 @@ import {
 } from '../../utils/workspaceLogic';
 
 const OPTION_COLOR_CLASSES: Record<SelectOption['color'], string> = {
-  slate: 'bg-[#FAF5EA] text-[#181615] border-[#181615]/30 dark:bg-[#26221E] dark:text-[#F7F2E8] dark:border-[#49423A]',
-  blue: 'bg-[#EEF2FF] text-[#1D4ED8] border-[#2446F5]/40 dark:bg-[#1E293B] dark:text-[#93C5FD] dark:border-[#3B82F6]/40',
-  emerald: 'bg-[#E7F8F0] text-[#047857] border-[#0E8A5E]/40 dark:bg-[#12261D] dark:text-[#6EE7B7] dark:border-[#10B981]/40',
-  amber: 'bg-[#FFF4D6] text-[#B45309] border-[#F4A900]/60 dark:bg-[#272011] dark:text-[#FCD34D] dark:border-[#F59E0B]/50',
-  coral: 'bg-[#FFEBE5] text-[#B91C1C] border-[#EA4C2B]/40 dark:bg-[#2B1713] dark:text-[#FCA5A5] dark:border-[#EF4444]/40',
-  plum: 'bg-[#F5EEFF] text-[#6D28D9] border-[#7C2AE8]/40 dark:bg-[#24153B] dark:text-[#DDD6FE] dark:border-[#8B5CF6]/40',
-  teal: 'bg-[#E6FFFA] text-[#0F766E] border-[#0D9488]/40 dark:bg-[#102A27] dark:text-[#5EEAD4] dark:border-[#14B8A6]/40',
+  slate: 'bg-[var(--neu-surface-alt)] text-[var(--lifeos-ink)] border-[var(--neu-hairline)]',
+  blue: 'bg-[#E4EAF8] text-[#1D4ED8] border-[#2446F5]/30 dark:bg-[#242B3D] dark:text-[#93C5FD] dark:border-[#3B82F6]/30',
+  emerald: 'bg-[#E0F0EC] text-[#047857] border-[#0E8A5E]/30 dark:bg-[#1E2E2B] dark:text-[#6EE7B7] dark:border-[#10B981]/30',
+  amber: 'bg-[#F3EDE0] text-[#9A6500] border-[#D99300]/40 dark:bg-[#2C2822] dark:text-[#FCD34D] dark:border-[#F59E0B]/35',
+  coral: 'bg-[#F4E6E6] text-[#B91C1C] border-[#E04628]/30 dark:bg-[#312326] dark:text-[#FCA5A5] dark:border-[#EF4444]/30',
+  plum: 'bg-[#EBE5F6] text-[#6D28D9] border-[#7C2AE8]/30 dark:bg-[#292338] dark:text-[#DDD6FE] dark:border-[#8B5CF6]/30',
+  teal: 'bg-[#E0F2F1] text-[#0F766E] border-[#0D9488]/30 dark:bg-[#1B2D2B] dark:text-[#5EEAD4] dark:border-[#14B8A6]/30',
 };
 
 export interface LinkedDbCacheEntry {
@@ -95,7 +95,7 @@ export function DatabaseCell({
         : record.updatedAtIso || '';
     const formatted = iso ? new Date(iso).toLocaleDateString() : '—';
     return (
-      <span className="text-[11px] font-mono tabular-nums text-[#5E574E] dark:text-[#A9A094]">
+      <span className="text-[11px] font-mono tabular-nums text-[var(--lifeos-muted)]">
         {formatted}
       </span>
     );
@@ -200,14 +200,14 @@ export function DatabaseCell({
     const activeOpt = options.find((o) => o.label === currentStr);
     const pillClass = activeOpt
       ? OPTION_COLOR_CLASSES[activeOpt.color]
-      : 'bg-transparent text-[#5E574E] dark:text-[#A9A094] border-dashed border-[#181615]/25 dark:border-[#49423A]';
+      : 'bg-[var(--neu-surface-alt)] text-[var(--lifeos-muted)] border-[var(--neu-hairline)]';
 
     return (
       <select
         aria-label={property.name}
         value={currentStr}
         onChange={(e) => onUpdateCell(e.target.value || null)}
-        className={`w-full max-w-full rounded-lg border px-2 py-1 text-xs font-semibold cursor-pointer ${pillClass}`}
+        className={`w-full max-w-full rounded-xl border px-2.5 py-1 text-xs font-semibold cursor-pointer ${pillClass}`}
       >
         <option value="">Select...</option>
         {options.map((opt) => (
@@ -230,7 +230,7 @@ export function DatabaseCell({
           className="w-full flex flex-wrap gap-1 text-left min-h-[26px] items-center"
         >
           {selected.length === 0 ? (
-            <span className="text-xs text-[#5E574E]/70 dark:text-[#A9A094]/70">+ Tags</span>
+            <span className="text-xs text-[var(--lifeos-muted)]/75">+ Tags</span>
           ) : (
             selected.map((label) => {
               const opt = options.find((o) => o.label === label);
@@ -245,9 +245,9 @@ export function DatabaseCell({
         </button>
 
         {pickerOpen && (
-          <div className="absolute left-0 top-full mt-1 z-40 w-48 bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-xl p-2 space-y-1">
+          <div className="absolute left-0 top-full mt-1 z-40 w-48 max-card rounded-2xl p-2 space-y-1">
             {options.length === 0 ? (
-              <p className="text-[11px] text-[#5E574E] p-1">Add options in Property settings.</p>
+              <p className="text-[11px] text-[var(--lifeos-muted)] p-1">Add options in Property settings.</p>
             ) : (
               options.map((opt) => {
                 const isSelected = selected.includes(opt.label);
@@ -261,9 +261,9 @@ export function DatabaseCell({
                         : [...selected, opt.label];
                       onUpdateCell(next);
                     }}
-                    className="w-full flex items-center justify-between px-2 py-1 rounded-lg text-xs hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+                    className="w-full flex items-center justify-between px-2 py-1 rounded-xl text-xs hover:bg-[var(--neu-surface-alt)]"
                   >
-                    <span className={`px-1.5 py-0.5 rounded border text-[11px] font-semibold ${OPTION_COLOR_CLASSES[opt.color]}`}>
+                    <span className={`px-1.5 py-0.5 rounded-lg border text-[11px] font-semibold ${OPTION_COLOR_CLASSES[opt.color]}`}>
                       {opt.label}
                     </span>
                     {isSelected && <Check className="w-3.5 h-3.5 text-[#0E8A5E]" />}
@@ -274,7 +274,7 @@ export function DatabaseCell({
             <button
               type="button"
               onClick={() => setPickerOpen(false)}
-              className="w-full text-center text-[11px] font-bold pt-1 text-[#2446F5]"
+              className="w-full text-center text-[11px] font-bold pt-1 text-[#2446F5] dark:text-[#8FA8FF]"
             >
               Done
             </button>
@@ -298,9 +298,9 @@ export function DatabaseCell({
           className="w-full flex flex-wrap gap-1 items-center text-left min-h-[26px]"
         >
           {!targetDbId ? (
-            <span className="text-[11px] text-[#5E574E]">Link DB in settings</span>
+            <span className="text-[11px] text-[var(--lifeos-muted)]">Link DB in settings</span>
           ) : selectedIds.length === 0 ? (
-            <span className="inline-flex items-center gap-1 text-xs text-[#5E574E]">
+            <span className="inline-flex items-center gap-1 text-xs text-[var(--lifeos-muted)]">
               <Link2 className="w-3 h-3" /> Link record
             </span>
           ) : (
@@ -312,7 +312,7 @@ export function DatabaseCell({
               return (
                 <span
                   key={rid}
-                  className="px-1.5 py-0.5 rounded bg-[#FAF5EA] dark:bg-[#26221E] border border-[#181615]/30 text-[11px] font-semibold truncate max-w-[130px]"
+                  className="px-2 py-0.5 rounded-lg neu-inset text-[11px] font-semibold truncate max-w-[130px] text-[var(--lifeos-ink)]"
                 >
                   {label}
                 </span>
@@ -322,9 +322,9 @@ export function DatabaseCell({
         </button>
 
         {pickerOpen && targetDbId && (
-          <div className="absolute left-0 top-full mt-1 z-40 w-56 max-h-56 overflow-y-auto bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-xl p-2 space-y-1">
+          <div className="absolute left-0 top-full mt-1 z-40 w-56 max-h-56 overflow-y-auto max-card rounded-2xl p-2 space-y-1">
             {(cache?.records ?? []).filter((r) => !r.isArchived).length === 0 ? (
-              <p className="text-[11px] text-[#5E574E] p-1">No records in linked database.</p>
+              <p className="text-[11px] text-[var(--lifeos-muted)] p-1">No records in linked database.</p>
             ) : (
               (cache?.records ?? [])
                 .filter((r) => !r.isArchived)
@@ -342,7 +342,7 @@ export function DatabaseCell({
                           : [...selectedIds, r.id];
                         onUpdateCell(next);
                       }}
-                      className="w-full flex items-center justify-between px-2 py-1 rounded-lg text-xs hover:bg-[#FAF5EA] dark:hover:bg-[#26221E] text-left"
+                      className="w-full flex items-center justify-between px-2 py-1 rounded-xl text-xs hover:bg-[var(--neu-surface-alt)] text-left"
                     >
                       <span className="truncate">{title}</span>
                       {isLinked && <Check className="w-3.5 h-3.5 text-[#0E8A5E] shrink-0" />}
@@ -353,7 +353,7 @@ export function DatabaseCell({
             <button
               type="button"
               onClick={() => setPickerOpen(false)}
-              className="w-full text-center text-[11px] font-bold pt-1 text-[#2446F5]"
+              className="w-full text-center text-[11px] font-bold pt-1 text-[#2446F5] dark:text-[#8FA8FF]"
             >
               Done
             </button>
@@ -373,7 +373,7 @@ export function DatabaseCell({
           className="w-full flex flex-wrap gap-1 items-center text-left min-h-[26px]"
         >
           {items.length === 0 ? (
-            <span className="inline-flex items-center gap-1 text-xs text-[#5E574E]">
+            <span className="inline-flex items-center gap-1 text-xs text-[var(--lifeos-muted)]">
               <Paperclip className="w-3 h-3" /> Add file
             </span>
           ) : (
@@ -382,7 +382,7 @@ export function DatabaseCell({
               return (
                 <span
                   key={`${entry}_${idx}`}
-                  className="px-1.5 py-0.5 rounded bg-[#EEF2FF] dark:bg-[#1E293B] text-[11px] font-semibold truncate max-w-[120px]"
+                  className="px-2 py-0.5 rounded-lg bg-[#E4EAF8] dark:bg-[#242B3D] text-[11px] font-semibold truncate max-w-[120px] text-[var(--lifeos-ink)]"
                 >
                   {label}
                 </span>
@@ -391,7 +391,7 @@ export function DatabaseCell({
           )}
         </button>
         {pickerOpen && (
-          <div className="absolute left-0 top-full mt-1 z-40 w-64 bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-xl p-2.5 space-y-2">
+          <div className="absolute left-0 top-full mt-1 z-40 w-64 max-card rounded-2xl p-2.5 space-y-2">
             {items.map((entry, idx) => {
               const [label, url] = entry.split('|');
               return (
@@ -401,7 +401,7 @@ export function DatabaseCell({
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="truncate text-[#2446F5] underline flex-1"
+                      className="truncate text-[#2446F5] dark:text-[#8FA8FF] underline flex-1"
                     >
                       {label}
                     </a>
@@ -412,7 +412,7 @@ export function DatabaseCell({
                     type="button"
                     onClick={() => onUpdateCell(items.filter((_, i) => i !== idx))}
                     aria-label="Remove attachment"
-                    className="text-[#EA4C2B] p-0.5"
+                    className="text-[#E04628] p-0.5"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -424,14 +424,14 @@ export function DatabaseCell({
               value={newFileLabel}
               onChange={(e) => setNewFileLabel(e.target.value)}
               placeholder="File label..."
-              className="w-full px-2 py-1 text-xs rounded border border-[#181615]/30 bg-[#FAF5EA] dark:bg-[#141210]"
+              className="w-full px-2.5 py-1 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)]"
             />
             <input
               type="url"
               value={newFileUrl}
               onChange={(e) => setNewFileUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full px-2 py-1 text-xs rounded border border-[#181615]/30 bg-[#FAF5EA] dark:bg-[#141210]"
+              className="w-full px-2.5 py-1 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)]"
             />
             <div className="flex justify-between">
               <button
@@ -445,7 +445,7 @@ export function DatabaseCell({
                   setNewFileLabel('');
                   setNewFileUrl('');
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#2446F5] text-white text-[11px] font-bold"
+                className="max-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#2446F5] text-white text-[11px] font-bold"
               >
                 <Plus className="w-3 h-3" /> Add
               </button>
@@ -470,7 +470,7 @@ export function DatabaseCell({
         aria-label={property.name}
         value={typeof val === 'string' ? val : ''}
         onChange={(e) => onUpdateCell(e.target.value || null)}
-        className="w-full bg-transparent text-xs font-mono tabular-nums text-[#181615] dark:text-[#F7F2E8] focus:outline-none"
+        className="w-full bg-transparent text-xs font-mono tabular-nums text-[var(--lifeos-ink)] focus:outline-none"
       />
     );
   }
@@ -514,7 +514,7 @@ export function DatabaseCell({
           if (e.key === 'Enter') commitTextLike();
           if (e.key === 'Escape') setEditing(false);
         }}
-        className="w-full px-2 py-1 text-xs rounded bg-white dark:bg-[#141210] border-2 border-[#2446F5] focus:outline-none"
+        className="w-full px-2.5 py-1 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)] focus:outline-none"
       />
     );
   }
@@ -532,20 +532,20 @@ export function DatabaseCell({
         }}
         className={`flex-1 min-w-0 text-left truncate text-xs py-0.5 ${
           property.type === 'title'
-            ? 'font-bold text-[#181615] dark:text-white'
+            ? 'font-bold text-[var(--lifeos-ink)]'
             : property.type === 'number'
-              ? 'font-mono tabular-nums'
-              : 'text-[#181615] dark:text-[#F7F2E8]'
+              ? 'font-mono tabular-nums text-[var(--lifeos-ink)]'
+              : 'text-[var(--lifeos-ink)]'
         }`}
       >
-        {display || <span className="text-[#5E574E]/50 dark:text-[#A9A094]/50">—</span>}
+        {display || <span className="opacity-45">—</span>}
       </button>
 
       {property.type === 'title' && onOpenPeek && (
         <button
           type="button"
           onClick={onOpenPeek}
-          className="opacity-0 group-hover/cell:opacity-100 focus:opacity-100 px-1.5 py-0.5 rounded bg-[#FAF5EA] dark:bg-[#26221E] border border-[#181615]/30 text-[10px] font-bold shrink-0"
+          className="opacity-0 group-hover/cell:opacity-100 focus:opacity-100 px-2 py-0.5 rounded-lg max-card-flat text-[10px] font-bold shrink-0 text-[var(--lifeos-ink)]"
         >
           Open
         </button>

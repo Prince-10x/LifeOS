@@ -411,33 +411,33 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
       : [];
 
   return (
-    <div className={`${cardSurface} rounded-2xl overflow-hidden flex flex-col`}>
+    <div className={`${cardSurface} rounded-3xl overflow-hidden flex flex-col`}>
       {/* Header */}
-      <div className={`px-4 ${compact ? 'py-2.5' : 'py-3.5'} border-b-2 border-[#181615] dark:border-[#49423A] bg-[#FFF4D6] dark:bg-[#221D15] flex flex-wrap items-center justify-between gap-3`}>
+      <div className={`px-4 ${compact ? 'py-3' : 'py-3.5'} border-b border-[var(--neu-hairline)] bg-[var(--neu-surface-alt)] flex flex-wrap items-center justify-between gap-3`}>
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-white dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl neu-inset flex items-center justify-center shrink-0">
             <WorkspaceIcon name={database.icon} className="w-4 h-4 text-[#2446F5]" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-display font-extrabold text-sm sm:text-base text-[#181615] dark:text-white truncate">
+            <h3 className="font-display font-extrabold text-sm sm:text-base text-[var(--lifeos-ink)] truncate">
               {database.name}
             </h3>
             {!compact && database.description && (
-              <p className="text-xs text-[#5E574E] dark:text-[#A9A094] truncate">{database.description}</p>
+              <p className="text-xs text-[var(--lifeos-muted)] truncate">{database.description}</p>
             )}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#5E574E] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[var(--lifeos-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search records..."
               aria-label="Search database records"
-              className="pl-8 pr-3 py-1.5 w-40 sm:w-48 text-xs rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#141210]"
+              className="pl-8 pr-3 py-1.5 w-40 sm:w-48 text-xs rounded-xl neu-inset text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)]"
             />
           </div>
 
@@ -447,7 +447,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
               setEditingProperty(null);
               setPropertyModalOpen(true);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#141210] text-xs font-bold hover:bg-[#FAF5EA]"
+            className="max-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] text-xs font-bold whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             Property
@@ -456,7 +456,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
           <button
             type="button"
             onClick={() => handleAddRecord()}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#2446F5] text-white text-xs font-bold max-btn"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#2446F5] text-white text-xs font-bold max-btn whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             New Record
@@ -465,7 +465,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
       </div>
 
       {/* View Bar & Controls */}
-      <div className="px-4 py-2 border-b border-[#181615]/15 dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] flex flex-wrap items-center justify-between gap-2 relative">
+      <div className="px-4 py-2 border-b border-[var(--neu-hairline)] bg-[var(--neu-surface)] flex flex-wrap items-center justify-between gap-2 relative">
         <div className="flex flex-wrap items-center gap-1.5 relative">
           {sortedViews.map((v) => {
             const active = activeView?.id === v.id;
@@ -488,7 +488,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                     onChange={(e) => setRenameViewText(e.target.value)}
                     onBlur={() => handleSaveRenameView(v.id)}
                     aria-label="Rename view"
-                    className="px-2 py-0.5 w-32 rounded-lg text-xs font-bold border-2 border-[#2446F5] bg-white dark:bg-[#1C1917]"
+                    className="px-2 py-0.5 w-32 rounded-lg text-xs font-bold neu-inset text-[var(--lifeos-ink)]"
                   />
                 </form>
               );
@@ -497,16 +497,16 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
             return (
               <div
                 key={v.id}
-                className={`inline-flex items-center rounded-lg border ${
+                className={`inline-flex items-center rounded-xl transition-all ${
                   active
-                    ? 'bg-[#F4A900] text-[#181615] border-[#181615]'
-                    : 'bg-white dark:bg-[#1C1917] text-[#3D3934] dark:text-[#D7CFC3] border-[#181615]/20 dark:border-[#49423A]'
+                    ? 'neu-inset text-[#2446F5] dark:text-[#93B4FF]'
+                    : 'max-card-flat text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setActiveViewId(v.id)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold whitespace-nowrap"
                 >
                   <LayoutIcon className="w-3.5 h-3.5" />
                   <span>{v.name}</span>
@@ -520,7 +520,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                     }}
                     title="Rename view"
                     aria-label={`Rename ${v.name}`}
-                    className="p-1 opacity-70 hover:opacity-100"
+                    className="p-1 opacity-75 hover:opacity-100"
                   >
                     <Pencil className="w-3 h-3" />
                   </button>
@@ -531,7 +531,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                     onClick={() => handleDeleteView(v.id)}
                     title="Delete view"
                     aria-label={`Delete ${v.name}`}
-                    className="pr-1.5 pl-0.5 py-1 opacity-60 hover:opacity-100 hover:text-[#B91C1C]"
+                    className="pr-1.5 pl-0.5 py-1 opacity-60 hover:opacity-100 hover:text-[#E04628]"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -544,7 +544,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
             <button
               type="button"
               onClick={() => setAddViewMenuOpen((o) => !o)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-dashed border-[#181615]/35 dark:border-[#49423A] hover:bg-white dark:hover:bg-[#1C1917]"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border border-dashed border-[var(--neu-hairline)] text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)] hover:bg-[var(--neu-surface-alt)] whitespace-nowrap"
             >
               <Plus className="w-3 h-3" />
               Add View
@@ -552,7 +552,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
             </button>
 
             {addViewMenuOpen && (
-              <div className="absolute left-0 top-full mt-1 z-40 w-44 bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-xl p-1.5 space-y-0.5">
+              <div className="absolute left-0 top-full mt-1.5 z-40 w-44 bg-[var(--neu-surface)] max-card rounded-2xl p-1.5 space-y-0.5">
                 {VIEW_LAYOUTS.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -560,7 +560,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                       key={item.layout}
                       type="button"
                       onClick={() => handleAddView(item.layout)}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-bold text-left hover:bg-[#FFF4D6] dark:hover:bg-[#26221E]"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-bold text-left text-[var(--lifeos-ink)] hover:bg-[var(--neu-surface-alt)]"
                     >
                       <Icon className="w-3.5 h-3.5 text-[#2446F5]" />
                       {item.label}
@@ -582,7 +582,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                   rowHeight: e.target.value as DatabaseView['rowHeight'],
                 })
               }
-              className="px-2 py-1 rounded-lg border border-[#181615]/30 dark:border-[#49423A] bg-white dark:bg-[#1C1917] text-xs font-semibold"
+              className="px-2.5 py-1 rounded-xl neu-inset text-[var(--lifeos-ink)] text-xs font-semibold"
             >
               <option value="compact">Compact Rows</option>
               <option value="normal">Normal Rows</option>
@@ -593,10 +593,10 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
-            className={`px-2.5 py-1 rounded-lg border text-xs font-semibold ${
+            className={`px-2.5 py-1 rounded-xl text-xs font-semibold whitespace-nowrap ${
               showArchived
-                ? 'bg-[#2446F5] text-white border-[#181615]'
-                : 'bg-white dark:bg-[#1C1917] border-[#181615]/30 dark:border-[#49423A]'
+                ? 'bg-[#2446F5] text-white max-btn'
+                : 'max-card-flat text-[var(--lifeos-ink)]'
             }`}
           >
             {showArchived ? 'Viewing Archived' : 'Active Only'}
@@ -605,16 +605,16 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
           <button
             type="button"
             onClick={() => setColumnsMenuOpen((o) => !o)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#181615]/30 dark:border-[#49423A] bg-white dark:bg-[#1C1917] font-semibold"
+            className="max-card-flat inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-semibold text-[var(--lifeos-ink)] whitespace-nowrap"
           >
             <Columns className="w-3.5 h-3.5" />
             Columns
           </button>
 
           {columnsMenuOpen && (
-            <div className="absolute right-0 top-full mt-1 z-40 w-72 bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-xl p-3 space-y-2">
+            <div className="absolute right-0 top-full mt-1.5 z-40 w-72 bg-[var(--neu-surface)] max-card rounded-2xl p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-xs uppercase tracking-wider">Manage Columns</span>
+                <span className="font-bold text-xs uppercase tracking-wider text-[var(--lifeos-ink)]">Manage Columns</span>
                 <button
                   type="button"
                   onClick={() => setColumnsMenuOpen(false)}
@@ -627,7 +627,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                 {sortedProperties.map((prop, idx) => (
                   <div
                     key={prop.id}
-                    className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-[#FAF5EA] dark:bg-[#141210]"
+                    className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl neu-inset"
                   >
                     <button
                       type="button"
@@ -636,9 +636,9 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                         setPropertyModalOpen(true);
                         setColumnsMenuOpen(false);
                       }}
-                      className="flex-1 text-left text-xs font-semibold truncate hover:underline"
+                      className="flex-1 text-left text-xs font-semibold truncate hover:underline text-[var(--lifeos-ink)]"
                     >
-                      {prop.name} <span className="opacity-60">({prop.type})</span>
+                      {prop.name} <span className="text-[var(--lifeos-muted)]">({prop.type})</span>
                     </button>
                     <button
                       type="button"
@@ -690,34 +690,34 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
 
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
-        <div className="px-4 py-2 bg-[#EEF2FF] dark:bg-[#1E293B] border-b-2 border-[#181615]/20 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-bold">{selectedIds.size} selected</span>
+        <div className="px-4 py-2 bg-[#E4EAF8] dark:bg-[#242B3D] border-b border-[var(--neu-hairline)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-bold tabular-nums text-[var(--lifeos-ink)]">{selectedIds.size} selected</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => handleBulkAction('duplicate')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#141210] border border-[#181615]/30 font-bold"
+              className="max-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] font-bold"
             >
               <Copy className="w-3 h-3" /> Duplicate
             </button>
             <button
               type="button"
               onClick={() => handleBulkAction('archive')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#141210] border border-[#181615]/30 font-bold"
+              className="max-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] font-bold"
             >
               <Archive className="w-3 h-3" /> {showArchived ? 'Unarchive' : 'Archive'}
             </button>
             <button
               type="button"
               onClick={() => handleBulkAction('delete')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFEBE5] text-[#B91C1C] border border-[#EA4C2B]/40 font-bold"
+              className="max-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#F4E6E6] dark:bg-[#312326] text-[#B91C1C] dark:text-[#FCA5A5] font-bold"
             >
               <Trash2 className="w-3 h-3" /> Delete
             </button>
             <button
               type="button"
               onClick={() => setSelectedIds(new Set())}
-              className="px-2 py-1 font-semibold underline"
+              className="px-2 py-1 font-semibold underline text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]"
             >
               Clear
             </button>
@@ -728,7 +728,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
       {/* Main View Body */}
       {activeLayout === 'board' ? (
         !groupProperty ? (
-          <div className="p-8 text-center text-xs text-[#5E574E] dark:text-[#A9A094]">
+          <div className="p-8 text-center text-xs text-[var(--lifeos-muted)]">
             Add a <strong>Status</strong>, <strong>Select</strong>, or <strong>Checkbox</strong> property (or select one in <strong>Group</strong> above) to render Kanban columns.
           </div>
         ) : (
@@ -736,31 +736,31 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
             {boardBuckets.map((bucket) => (
               <div
                 key={bucket.key}
-                className="w-68 shrink-0 rounded-xl border-2 border-[#181615]/20 dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-2.5 space-y-2"
+                className="w-68 shrink-0 rounded-2xl neu-inset p-3 space-y-2.5"
               >
                 <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-extrabold truncate">{bucket.label}</span>
-                  <span className="text-[11px] font-mono tabular-nums opacity-70">
+                  <span className="text-xs font-extrabold truncate text-[var(--lifeos-ink)]">{bucket.label}</span>
+                  <span className="text-[11px] font-mono tabular-nums text-[var(--lifeos-muted)]">
                     {bucket.records.length}
                   </span>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {bucket.records.map((rec) => {
                     const title =
                       (titleProperty && String(rec.values[titleProperty.id] || '')) || 'Untitled';
                     return (
                       <div
                         key={rec.id}
-                        className="p-2.5 rounded-xl bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] space-y-1.5"
+                        className="p-3 rounded-2xl max-card-flat space-y-1.5"
                       >
                         <button
                           type="button"
                           onClick={() => setPeekRecordId(rec.id)}
-                          className="w-full text-left text-xs font-bold truncate hover:text-[#2446F5]"
+                          className="w-full text-left text-xs font-bold truncate text-[var(--lifeos-ink)] hover:text-[#2446F5]"
                         >
                           {title}
                         </button>
-                        <div className="flex flex-wrap gap-1">
+                        <div className="flex flex-wrap gap-1.5 text-[11px] text-[var(--lifeos-muted)]">
                           {visibleProperties
                             .filter((p) => p.id !== titleProperty?.id && p.id !== groupProperty.id)
                             .slice(0, 3)
@@ -768,11 +768,8 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                               const txt = formatCellDisplay(p, rec.values[p.id] ?? null);
                               if (!txt) return null;
                               return (
-                                <span
-                                  key={p.id}
-                                  className="text-[10px] px-1.5 py-0.5 rounded bg-[#FAF5EA] dark:bg-[#26221E] border border-[#181615]/15"
-                                >
-                                  {p.name}: {txt}
+                                <span key={p.id} className="truncate max-w-full">
+                                  <strong className="font-semibold text-[var(--lifeos-ink)]">{p.name}:</strong> {txt}
                                 </span>
                               );
                             })}
@@ -790,7 +787,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                                   e.target.value || null
                                 )
                               }
-                              className="w-full text-[11px] font-semibold px-1.5 py-1 rounded-lg border border-[#181615]/20 dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                              className="w-full text-[11px] font-semibold px-2 py-1 rounded-xl neu-inset text-[var(--lifeos-ink)]"
                             >
                               <option value="">Uncategorized</option>
                               {groupProperty.config.options.map((opt) => (
@@ -819,7 +816,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                     }
                     handleAddRecord(preset);
                   }}
-                  className="w-full py-1.5 rounded-lg border border-dashed border-[#181615]/25 dark:border-[#49423A] text-[11px] font-bold text-[#5E574E] dark:text-[#A9A094] hover:bg-white dark:hover:bg-[#1C1917] flex items-center justify-center gap-1"
+                  className="w-full py-1.5 rounded-xl border border-dashed border-[var(--neu-hairline)] text-[11px] font-bold text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)] hover:bg-[var(--neu-surface)] flex items-center justify-center gap-1"
                 >
                   <Plus className="w-3 h-3" /> Add Item
                 </button>
@@ -862,16 +859,16 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
           groupByPropertyId={activeView?.groupByPropertyId}
         />
       ) : activeLayout === 'list' ? (
-        <div className="divide-y divide-[#181615]/15 dark:divide-[#49423A]">
+        <div className="divide-y divide-[var(--neu-hairline)]">
           {filteredRecords.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#5E574E] dark:text-[#A9A094]">
+            <div className="p-8 text-center text-xs text-[var(--lifeos-muted)]">
               No records match your view. Click New Record to add one.
             </div>
           ) : (
             listGroupedBuckets.map((bucket) => (
               <div key={bucket.key}>
                 {activeView?.groupByPropertyId && (
-                  <div className="px-4 py-1.5 bg-[#FAF5EA] dark:bg-[#141210] text-[11px] font-extrabold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094] flex items-center justify-between">
+                  <div className="px-4 py-1.5 bg-[var(--neu-surface-alt)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--lifeos-muted)] flex items-center justify-between">
                     <span>{bucket.label}</span>
                     <span className="font-mono tabular-nums">{bucket.records.length}</span>
                   </div>
@@ -882,12 +879,12 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                   return (
                     <div
                       key={rec.id}
-                      className="px-4 py-2.5 flex items-center justify-between gap-4 hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+                      className="px-4 py-2.5 flex items-center justify-between gap-4 hover:bg-[var(--neu-surface-alt)]/60"
                     >
                       <button
                         type="button"
                         onClick={() => setPeekRecordId(rec.id)}
-                        className="font-bold text-xs sm:text-sm text-left truncate flex-1"
+                        className="font-bold text-xs sm:text-sm text-left truncate flex-1 text-[var(--lifeos-ink)]"
                       >
                         {title}
                       </button>
@@ -923,7 +920,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b-2 border-[#181615]/20 dark:border-[#49423A] bg-[#FAF5EA]/70 dark:bg-[#141210]/70">
+              <tr className="border-b border-[var(--neu-hairline)] bg-[var(--neu-surface-alt)]/80">
                 <th className="w-9 px-2.5 py-2 text-center">
                   <input
                     type="checkbox"
@@ -946,7 +943,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                   <th
                     key={prop.id}
                     style={{ minWidth: `${prop.width}px` }}
-                    className="px-3 py-2 border-l border-[#181615]/10 dark:border-[#49423A] text-[11px] font-extrabold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094]"
+                    className="px-3 py-2 border-l border-[var(--neu-hairline)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--lifeos-muted)]"
                   >
                     <button
                       type="button"
@@ -954,7 +951,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                         setEditingProperty(prop);
                         setPropertyModalOpen(true);
                       }}
-                      className="flex items-center justify-between gap-1 w-full text-left hover:text-[#181615] dark:hover:text-white"
+                      className="flex items-center justify-between gap-1 w-full text-left hover:text-[var(--lifeos-ink)]"
                       title={`Edit ${prop.name} (${prop.type})`}
                     >
                       <span className="truncate">{prop.name}</span>
@@ -962,7 +959,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                     </button>
                   </th>
                 ))}
-                <th className="w-10 px-2 py-2 border-l border-[#181615]/10 dark:border-[#49423A] text-center">
+                <th className="w-10 px-2 py-2 border-l border-[var(--neu-hairline)] text-center">
                   <button
                     type="button"
                     onClick={() => {
@@ -970,19 +967,19 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                       setPropertyModalOpen(true);
                     }}
                     aria-label="Add property column"
-                    className="p-1 rounded hover:bg-black/10"
+                    className="p-1 rounded-lg hover:bg-[var(--neu-surface)] text-[var(--lifeos-muted)]"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#181615]/10 dark:divide-[#49423A]">
+            <tbody className="divide-y divide-[var(--neu-hairline)]">
               {filteredRecords.length === 0 ? (
                 <tr>
                   <td
                     colSpan={visibleProperties.length + 2}
-                    className="px-4 py-8 text-center text-xs text-[#5E574E] dark:text-[#A9A094]"
+                    className="px-4 py-8 text-center text-xs text-[var(--lifeos-muted)]"
                   >
                     No records match your view. Click <strong>New Record</strong> to add an item.
                   </td>
@@ -991,10 +988,10 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                 tableGroupedBuckets.map((bucket) => (
                   <React.Fragment key={bucket.key}>
                     {activeView?.groupByPropertyId && bucket.records.length > 0 && (
-                      <tr className="bg-[#FAF5EA] dark:bg-[#141210]">
+                      <tr className="bg-[var(--neu-surface-alt)]">
                         <td
                           colSpan={visibleProperties.length + 2}
-                          className="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094]"
+                          className="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--lifeos-muted)] tabular-nums"
                         >
                           {bucket.label} ({bucket.records.length})
                         </td>
@@ -1003,7 +1000,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                     {bucket.records.map((rec) => (
                       <tr
                         key={rec.id}
-                        className="hover:bg-[#FFF4D6]/30 dark:hover:bg-[#26221E]/60 transition-colors"
+                        className="hover:bg-[var(--neu-surface-alt)]/50 transition-colors"
                       >
                         <td className={`px-2.5 ${rowPadding} text-center`}>
                           <input
@@ -1025,7 +1022,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                           <td
                             key={prop.id}
                             style={{ maxWidth: `${Math.max(prop.width, 120)}px` }}
-                            className={`px-3 ${rowPadding} border-l border-[#181615]/10 dark:border-[#49423A] align-middle`}
+                            className={`px-3 ${rowPadding} border-l border-[var(--neu-hairline)] align-middle`}
                           >
                             <DatabaseCell
                               property={prop}
@@ -1041,7 +1038,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                             />
                           </td>
                         ))}
-                        <td className={`px-2 ${rowPadding} border-l border-[#181615]/10 dark:border-[#49423A] text-center`}>
+                        <td className={`px-2 ${rowPadding} border-l border-[var(--neu-hairline)] text-center`}>
                           <button
                             type="button"
                             onClick={() =>
@@ -1049,7 +1046,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                             }
                             title="Duplicate record"
                             aria-label="Duplicate record"
-                            className="p-1 rounded hover:bg-black/10 text-[#5E574E]"
+                            className="p-1 rounded-lg hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-muted)]"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
@@ -1090,14 +1087,14 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
 
       {/* Record Side-Peek Drawer */}
       {peekRecord && (
-        <div className="fixed inset-0 z-50 bg-[#181615]/50 flex justify-end">
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex justify-end">
           <div
             role="dialog"
             aria-label="Record Details"
-            className="w-full max-w-xl bg-[#FFFDF8] dark:bg-[#1C1917] border-l-2 border-[#181615] dark:border-[#49423A] h-full flex flex-col overflow-hidden"
+            className="w-full max-w-xl bg-[var(--neu-surface)] border-l border-[var(--neu-hairline)] shadow-[-12px_0_32px_var(--neu-shadow-dark)] h-full flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-3.5 border-b-2 border-[#181615] dark:border-[#49423A] bg-[#FFF4D6] dark:bg-[#221D15] flex items-center justify-between gap-2">
-              <h4 className="font-display font-bold text-base truncate">
+            <div className="px-5 py-3.5 border-b border-[var(--neu-hairline)] bg-[var(--neu-surface-alt)] flex items-center justify-between gap-2">
+              <h4 className="font-display font-bold text-base truncate text-[var(--lifeos-ink)]">
                 {(titleProperty && String(peekRecord.values[titleProperty.id] || '')) ||
                   'Record Details'}
               </h4>
@@ -1112,7 +1109,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                     setSavingTemplateOpen((v) => !v);
                   }}
                   title="Save record as template"
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#181615]/30 bg-white dark:bg-[#141210] text-[11px] font-bold"
+                  className="max-card-flat inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold text-[var(--lifeos-ink)]"
                 >
                   <BookmarkPlus className="w-3.5 h-3.5" />
                   Template
@@ -1129,7 +1126,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                     notify('Record duplicated.');
                   }}
                   title="Duplicate record"
-                  className="p-1.5 rounded-lg border border-[#181615]/30 bg-white dark:bg-[#141210]"
+                  className="max-card-flat p-1.5 rounded-xl text-[var(--lifeos-ink)]"
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
@@ -1142,7 +1139,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                     setPeekRecordId(null);
                   }}
                   title="Archive record"
-                  className="p-1.5 rounded-lg border border-[#181615]/30 bg-white dark:bg-[#141210]"
+                  className="max-card-flat p-1.5 rounded-xl text-[var(--lifeos-ink)]"
                 >
                   <Archive className="w-3.5 h-3.5" />
                 </button>
@@ -1153,7 +1150,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                     setPeekRecordId(null);
                   }}
                   title="Delete record"
-                  className="p-1.5 rounded-lg border border-[#EA4C2B]/40 bg-[#FFEBE5] text-[#B91C1C]"
+                  className="p-1.5 rounded-xl bg-[#F4E6E6] dark:bg-[#312326] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#E04628]/30"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -1161,7 +1158,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                   type="button"
                   onClick={() => setPeekRecordId(null)}
                   aria-label="Close record drawer"
-                  className="p-1.5 rounded-lg"
+                  className="max-card-flat p-1.5 rounded-xl text-[var(--lifeos-ink)]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1169,26 +1166,26 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
             </div>
 
             {savingTemplateOpen && (
-              <div className="px-5 py-2.5 bg-[#EEF2FF] dark:bg-[#1E293B] border-b border-[#181615]/20 flex flex-wrap items-center gap-2 text-xs">
+              <div className="px-5 py-2.5 bg-[#E4EAF8] dark:bg-[#242B3D] border-b border-[var(--neu-hairline)] flex flex-wrap items-center gap-2 text-xs">
                 <input
                   type="text"
                   value={templateNameInput}
                   onChange={(e) => setTemplateNameInput(e.target.value)}
                   placeholder="Template name..."
                   aria-label="Template name"
-                  className="flex-1 min-w-[160px] px-2.5 py-1 rounded-lg border border-[#181615]/30 bg-white dark:bg-[#141210]"
+                  className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-xl neu-inset text-[var(--lifeos-ink)]"
                 />
                 <button
                   type="button"
                   onClick={handleSaveRecordAsTemplate}
-                  className="px-3 py-1 rounded-lg bg-[#2446F5] text-white font-bold"
+                  className="px-3 py-1.5 rounded-xl bg-[#2446F5] text-white font-bold max-btn"
                 >
                   Save Template
                 </button>
                 <button
                   type="button"
                   onClick={() => setSavingTemplateOpen(false)}
-                  className="px-2 py-1 font-semibold"
+                  className="px-2 py-1 font-semibold text-[var(--lifeos-muted)]"
                 >
                   Cancel
                 </button>
@@ -1200,9 +1197,9 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                 {sortedProperties.map((prop) => (
                   <div
                     key={prop.id}
-                    className="grid grid-cols-3 gap-3 items-center py-1.5 border-b border-[#181615]/10 dark:border-[#49423A]"
+                    className="grid grid-cols-3 gap-3 items-center py-1.5 border-b border-[var(--neu-hairline)]"
                   >
-                    <span className="text-xs font-bold text-[#5E574E] dark:text-[#A9A094] truncate">
+                    <span className="text-xs font-bold text-[var(--lifeos-muted)] truncate">
                       {prop.name}
                     </span>
                     <div className="col-span-2">
@@ -1225,7 +1222,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
               </div>
 
               <div className="space-y-1.5 pt-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094]">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)]">
                   Record Notes
                 </label>
                 <textarea
@@ -1259,7 +1256,7 @@ export function DatabaseCanvas({ database, allDatabases, compact = false }: Data
                     });
                   }}
                   placeholder="Write detailed notes for this record..."
-                  className="w-full p-3 rounded-xl border-2 border-[#181615]/25 dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] text-xs leading-relaxed"
+                  className="w-full p-3 rounded-2xl neu-inset text-xs leading-relaxed text-[var(--lifeos-ink)]"
                 />
               </div>
             </div>

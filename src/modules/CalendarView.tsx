@@ -227,16 +227,16 @@ export function CalendarView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181615] dark:text-[#F7F2E8]">Calendar & Schedule</h1>
-          <p className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--lifeos-ink)]">Calendar &amp; Schedule</h1>
+          <p className="text-xs font-medium text-[var(--lifeos-muted)] mt-0.5">
             Unified view of scheduled events, time blocks, and task due dates.
           </p>
         </div>
         <button
           onClick={() => openCreateModal()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#2446F5] hover:bg-[#1B36C7] px-4 py-2 text-xs font-bold text-white max-btn"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#2446F5] hover:bg-[#1B36C7] px-4 py-2 text-xs font-bold text-white max-btn whitespace-nowrap shrink-0"
         >
           <Plus className="h-3.5 w-3.5" />
           New Event
@@ -244,40 +244,40 @@ export function CalendarView() {
       </div>
 
       {/* Toolbar */}
-      <div className={`${cardSurface} rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3`}>
+      <div className={`${cardSurface} rounded-3xl p-3 flex flex-wrap items-center justify-between gap-3`}>
         <div className="flex items-center gap-2">
           <button
             onClick={() => stepPeriod(-1)}
-            className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-1.5 text-[#181615] dark:text-[#F7F2E8]"
+            className="rounded-xl bg-[var(--neu-surface)] max-btn p-1.5 text-[var(--lifeos-ink)]"
             aria-label="Previous period"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
           <button
             onClick={() => setFocusDateKey(todayKey)}
-            className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-1.5 text-xs font-bold text-[#181615] dark:text-[#F7F2E8]"
+            className="rounded-xl bg-[var(--neu-surface)] max-btn px-3 py-1.5 text-xs font-bold text-[var(--lifeos-ink)] whitespace-nowrap shrink-0"
           >
             Today
           </button>
           <button
             onClick={() => stepPeriod(1)}
-            className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-1.5 text-[#181615] dark:text-[#F7F2E8]"
+            className="rounded-xl bg-[var(--neu-surface)] max-btn p-1.5 text-[var(--lifeos-ink)]"
             aria-label="Next period"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
-          <span className="ml-2 font-display text-sm sm:text-base font-bold text-[#181615] dark:text-[#F7F2E8]">{periodLabel}</span>
+          <span className="ml-2 font-display text-sm sm:text-base font-bold text-[var(--lifeos-ink)]">{periodLabel}</span>
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-1">
+        <div className="flex items-center gap-1 rounded-2xl neu-inset p-1">
           {(['month', 'week', 'day', 'agenda'] as CalViewMode[]).map((m) => (
             <button
               key={m}
               onClick={() => setViewMode(m)}
-              className={`rounded-lg px-3 py-1 text-xs font-bold capitalize transition-colors ${
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold capitalize transition-all whitespace-nowrap shrink-0 ${
                 viewMode === m
-                  ? 'bg-[#F4A900] text-[#181615] border-2 border-[#181615] shadow-[2px_2px_0px_#181615]'
-                  : 'text-[#575049] dark:text-[#B8AFA3] hover:text-[#181615] dark:hover:text-[#F7F2E8]'
+                  ? 'bg-[#2446F5] text-white shadow-xs'
+                  : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
               }`}
             >
               {m}
@@ -288,10 +288,10 @@ export function CalendarView() {
 
       {/* Month View */}
       {viewMode === 'month' && (
-        <div className={`${cardSurface} rounded-2xl overflow-hidden`}>
-          <div className="grid grid-cols-7 border-b-2 border-[#181615] dark:border-[#49423A] bg-[#FFF4D6] dark:bg-[#272011]">
+        <div className={`${cardSurface} rounded-3xl overflow-hidden`}>
+          <div className="grid grid-cols-7 border-b border-[var(--neu-hairline)] bg-[#FFF4D6] dark:bg-[#272011]">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-              <div key={d} className="px-2 py-2 text-center text-xs font-bold uppercase tracking-wider text-[#181615] dark:text-[#F7F2E8]">
+              <div key={d} className="px-2 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-[var(--lifeos-ink)]">
                 {d}
               </div>
             ))}
@@ -308,14 +308,14 @@ export function CalendarView() {
                   key={cell.dateKey}
                   onClick={() => setFocusDateKey(cell.dateKey)}
                   onDoubleClick={() => openCreateModal(cell.dateKey)}
-                  className={`min-h-[96px] border-b border-r border-[#181615]/15 dark:border-[#49423A]/60 p-1.5 cursor-pointer transition-colors ${
-                    !cell.inMonth ? 'bg-[#FAF5EA]/60 dark:bg-[#141210]/60 opacity-60' : ''
-                  } ${isSelected ? 'bg-[#FFF4D6] dark:bg-[#272011]' : ''}`}
+                  className={`min-h-[96px] border-b border-r border-[var(--neu-hairline)] p-1.5 cursor-pointer transition-colors ${
+                    !cell.inMonth ? 'bg-[var(--neu-surface-alt)] opacity-55' : ''
+                  } ${isSelected ? 'bg-[#EEF2FF]/70 dark:bg-[#1A2038]/80' : ''}`}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span
                       className={`inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-mono font-bold tabular-nums ${
-                        isToday ? 'bg-[#2446F5] text-white border-2 border-[#181615]' : 'text-[#181615] dark:text-[#F7F2E8]'
+                        isToday ? 'bg-[#2446F5] text-white shadow-xs' : 'text-[var(--lifeos-ink)]'
                       }`}
                     >
                       {Number(cell.dateKey.slice(8))}
@@ -325,7 +325,7 @@ export function CalendarView() {
                         e.stopPropagation();
                         openCreateModal(cell.dateKey);
                       }}
-                      className="opacity-0 hover:opacity-100 focus:opacity-100 text-[#575049] hover:text-[#2446F5] p-0.5"
+                      className="opacity-0 hover:opacity-100 focus:opacity-100 text-[var(--lifeos-muted)] hover:text-[#2446F5] p-0.5"
                       title="Add event on this day"
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -339,7 +339,7 @@ export function CalendarView() {
                           e.stopPropagation();
                           openEditModal(ev);
                         }}
-                        className="block w-full truncate rounded-md border border-[#181615] px-1.5 py-0.5 text-left text-[11px] font-bold text-white"
+                        className="block w-full truncate rounded-lg px-1.5 py-0.5 text-left text-[11px] font-bold text-white shadow-xs"
                         style={{ backgroundColor: ev.color || EVENT_TYPE_COLORS[ev.eventType] || '#2446F5' }}
                       >
                         {ev.allDay ? '' : `${ev.startTime || ''} `}
@@ -349,17 +349,17 @@ export function CalendarView() {
                     {dayTasks.slice(0, 2).map((t) => (
                       <div
                         key={t.id}
-                        className={`truncate rounded-md border border-[#181615]/40 dark:border-[#49423A] px-1.5 py-0.5 text-[11px] font-medium ${
+                        className={`truncate rounded-lg neu-inset px-1.5 py-0.5 text-[11px] font-medium ${
                           t.status === 'Completed'
-                            ? 'line-through opacity-55'
-                            : 'text-[#181615] dark:text-[#F7F2E8] bg-[#FAF5EA] dark:bg-[#141210]'
+                            ? 'line-through opacity-55 text-[var(--lifeos-muted)]'
+                            : 'text-[var(--lifeos-ink)]'
                         }`}
                       >
                         Task: {t.title}
                       </div>
                     ))}
                     {dayEvents.length + dayTasks.length > 4 && (
-                      <div className="text-[10px] font-bold text-[#575049] dark:text-[#B8AFA3] pl-1">
+                      <div className="text-[10px] font-bold text-[var(--lifeos-muted)] pl-1">
                         +{dayEvents.length + dayTasks.length - 4} more
                       </div>
                     )}
@@ -383,15 +383,15 @@ export function CalendarView() {
             const isToday = dk === todayKey;
 
             return (
-              <div key={dk} className={`${cardSurface} rounded-2xl p-3 flex flex-col min-h-[260px]`}>
-                <div className="flex items-center justify-between border-b-2 border-[#181615]/15 dark:border-[#49423A] pb-2 mb-2">
+              <div key={dk} className={`${cardSurface} rounded-3xl p-3.5 flex flex-col min-h-[260px]`}>
+                <div className="flex items-center justify-between border-b border-[var(--neu-hairline)] pb-2 mb-2.5">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#575049] dark:text-[#B8AFA3]">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)]">
                       {dt.toLocaleDateString('en-US', { weekday: 'short' })}
                     </div>
                     <div
                       className={`text-sm font-display font-bold tabular-nums ${
-                        isToday ? 'text-[#2446F5] dark:text-[#93A8FF]' : 'text-[#181615] dark:text-[#F7F2E8]'
+                        isToday ? 'text-[#2446F5] dark:text-[#93A8FF]' : 'text-[var(--lifeos-ink)]'
                       }`}
                     >
                       {dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
@@ -399,7 +399,7 @@ export function CalendarView() {
                   </div>
                   <button
                     onClick={() => openCreateModal(dk)}
-                    className="rounded-lg p-1 text-[#575049] hover:bg-[#FAF5EA] dark:hover:bg-[#141210] hover:text-[#2446F5]"
+                    className="rounded-xl p-1 text-[var(--lifeos-muted)] hover:bg-[var(--neu-surface-alt)] hover:text-[#2446F5]"
                     aria-label={`Add event on ${dk}`}
                   >
                     <Plus className="h-4 w-4" />
@@ -408,16 +408,16 @@ export function CalendarView() {
 
                 <div className="space-y-2 flex-1">
                   {dayEvents.length === 0 && dayTasks.length === 0 && (
-                    <p className="text-xs text-[#575049] dark:text-[#B8AFA3] py-4 text-center">No items</p>
+                    <p className="text-xs text-[var(--lifeos-muted)] py-4 text-center">No items</p>
                   )}
                   {dayEvents.map((ev) => (
                     <div
                       key={ev.id}
                       onClick={() => openEditModal(ev)}
-                      className="cursor-pointer rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-2 hover:bg-[#FFF4D6] dark:hover:bg-[#272011]"
+                      className="cursor-pointer rounded-2xl max-card-flat p-2.5 transition-all"
                     >
-                      <div className="text-xs font-bold text-[#181615] dark:text-[#F7F2E8] truncate">{ev.title}</div>
-                      <div className="text-[11px] font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5 tabular-nums">
+                      <div className="text-xs font-bold text-[var(--lifeos-ink)] truncate">{ev.title}</div>
+                      <div className="text-[11px] font-medium text-[var(--lifeos-muted)] mt-0.5 tabular-nums">
                         {ev.allDay ? 'All day' : `${ev.startTime || ''}${ev.endTime ? ` – ${ev.endTime}` : ''}`} · {ev.eventType}
                       </div>
                     </div>
@@ -426,12 +426,12 @@ export function CalendarView() {
                     <div
                       key={t.id}
                       onClick={() => toggleTaskStatus(t)}
-                      className="cursor-pointer rounded-xl border-2 border-dashed border-[#181615]/30 dark:border-[#49423A] p-2 text-xs hover:bg-[#FAF5EA] dark:hover:bg-[#141210]"
+                      className="cursor-pointer rounded-2xl neu-inset p-2.5 text-xs transition-all"
                     >
-                      <div className={t.status === 'Completed' ? 'line-through opacity-55' : 'font-semibold text-[#181615] dark:text-[#F7F2E8]'}>
+                      <div className={t.status === 'Completed' ? 'line-through opacity-55 text-[var(--lifeos-muted)]' : 'font-semibold text-[var(--lifeos-ink)]'}>
                         {t.title}
                       </div>
-                      <div className="text-[11px] text-[#575049] dark:text-[#B8AFA3] mt-0.5">Task · {t.priority}</div>
+                      <div className="text-[11px] text-[var(--lifeos-muted)] mt-0.5">Task · {t.priority}</div>
                     </div>
                   ))}
                 </div>
@@ -443,33 +443,33 @@ export function CalendarView() {
 
       {/* Day View */}
       {viewMode === 'day' && (
-        <div className={`${cardSurface} rounded-2xl p-5 space-y-4`}>
-          <div className="flex items-center justify-between pb-3 border-b-2 border-[#181615]/10 dark:border-[#49423A]/60">
-            <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">
+        <div className={`${cardSurface} rounded-3xl p-5 space-y-4`}>
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--neu-hairline)]">
+            <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)]">
               Schedule for {focusDateKey}
             </h2>
             <button
               onClick={() => openCreateModal(focusDateKey)}
-              className="text-xs font-bold text-[#2446F5] dark:text-[#93A8FF] hover:underline"
+              className="text-xs font-bold text-[#2446F5] dark:text-[#93A8FF] hover:underline whitespace-nowrap shrink-0"
             >
               + Add event on {focusDateKey}
             </button>
           </div>
           {calendarEvents.filter((e) => e.date === focusDateKey).length === 0 &&
           datedTasks.filter((t) => t.dueDate === focusDateKey).length === 0 ? (
-            <div className="py-10 text-center text-sm text-[#575049] dark:text-[#B8AFA3]">
+            <div className="py-10 text-center text-sm text-[var(--lifeos-muted)]">
               No scheduled events or due tasks on {focusDateKey}.
             </div>
           ) : (
-            <div className="divide-y-2 divide-[#181615]/10 dark:divide-[#49423A]/60">
+            <div className="divide-y divide-[var(--neu-hairline)]">
               {calendarEvents
                 .filter((e) => e.date === focusDateKey)
                 .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''))
                 .map((ev) => (
                   <div key={ev.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <div className="text-sm font-bold text-[#181615] dark:text-[#F7F2E8]">{ev.title}</div>
-                      <div className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5 tabular-nums">
+                      <div className="text-sm font-bold text-[var(--lifeos-ink)]">{ev.title}</div>
+                      <div className="text-xs font-medium text-[var(--lifeos-muted)] mt-0.5 tabular-nums">
                         {ev.allDay ? 'All day' : `${ev.startTime || '--:--'} – ${ev.endTime || '--:--'}`} · {ev.eventType}
                         {ev.description ? ` · ${ev.description}` : ''}
                       </div>
@@ -477,21 +477,21 @@ export function CalendarView() {
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => moveEventDate(ev, 1)}
-                        className="rounded-lg border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-2.5 py-1 text-xs font-bold text-[#181615] dark:text-[#F7F2E8]"
+                        className="rounded-xl bg-[var(--neu-surface)] max-btn px-2.5 py-1 text-xs font-bold text-[var(--lifeos-ink)] whitespace-nowrap shrink-0"
                         title="Move to next day"
                       >
                         +1 Day
                       </button>
                       <button
                         onClick={() => openEditModal(ev)}
-                        className="rounded-lg p-1.5 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8]"
+                        className="rounded-lg p-1.5 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]"
                         aria-label="Edit event"
                       >
                         <Edit3 className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(ev)}
-                        className="rounded-lg p-1.5 text-[#575049] hover:text-[#EA4C2B]"
+                        className="rounded-lg p-1.5 text-[var(--lifeos-muted)] hover:text-[#EA4C2B]"
                         aria-label="Delete event"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -512,10 +512,10 @@ export function CalendarView() {
                         className="h-4 w-4 accent-[#0E8A5E]"
                       />
                       <div>
-                        <div className={`text-sm font-bold ${t.status === 'Completed' ? 'line-through opacity-55' : 'text-[#181615] dark:text-[#F7F2E8]'}`}>
+                        <div className={`text-sm font-bold ${t.status === 'Completed' ? 'line-through opacity-55 text-[var(--lifeos-muted)]' : 'text-[var(--lifeos-ink)]'}`}>
                           {t.title}
                         </div>
-                        <div className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3]">Task due · {t.priority}</div>
+                        <div className="text-xs font-medium text-[var(--lifeos-muted)]">Task due · {t.priority}</div>
                       </div>
                     </div>
                   </div>
@@ -527,22 +527,22 @@ export function CalendarView() {
 
       {/* Agenda View */}
       {viewMode === 'agenda' && (
-        <div className={`${cardSurface} rounded-2xl p-5`}>
+        <div className={`${cardSurface} rounded-3xl p-5`}>
           {agendaItems.length === 0 ? (
-            <div className="py-10 text-center text-sm text-[#575049] dark:text-[#B8AFA3]">
+            <div className="py-10 text-center text-sm text-[var(--lifeos-muted)]">
               No upcoming events or task deadlines in the next 30 days.
             </div>
           ) : (
-            <div className="divide-y-2 divide-[#181615]/10 dark:divide-[#49423A]/60">
+            <div className="divide-y divide-[var(--neu-hairline)]">
               {agendaItems.map((item) => (
                 <div key={`${item.kind}_${item.id}`} className="py-3 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
                     <CalendarIcon className="h-4 w-4 shrink-0" style={{ color: item.color }} />
                     <div className="min-w-0">
-                      <div className={`text-sm font-bold truncate ${item.completed ? 'line-through opacity-55' : 'text-[#181615] dark:text-[#F7F2E8]'}`}>
+                      <div className={`text-sm font-bold truncate ${item.completed ? 'line-through opacity-55 text-[var(--lifeos-muted)]' : 'text-[var(--lifeos-ink)]'}`}>
                         {item.title}
                       </div>
-                      <div className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] tabular-nums">
+                      <div className="text-xs font-medium text-[var(--lifeos-muted)] tabular-nums">
                         {item.date} · {item.time} · {item.subtitle}
                       </div>
                     </div>
@@ -551,13 +551,13 @@ export function CalendarView() {
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={() => openEditModal(item.rawEvent!)}
-                        className="rounded-lg p-1.5 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8]"
+                        className="rounded-lg p-1.5 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]"
                       >
                         <Edit3 className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(item.rawEvent!)}
-                        className="rounded-lg p-1.5 text-[#575049] hover:text-[#EA4C2B]"
+                        className="rounded-lg p-1.5 text-[var(--lifeos-muted)] hover:text-[#EA4C2B]"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -572,37 +572,37 @@ export function CalendarView() {
 
       {/* Event Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#181615]/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#FFFDF8] dark:bg-[#1C1917] max-card overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 bg-[#EEF2FF] dark:bg-[#1A2038] border-b-2 border-[#181615] dark:border-[#49423A]">
-              <h2 className="font-display text-lg font-bold text-[#181615] dark:text-[#F7F2E8]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-3xl bg-[var(--neu-surface)] max-card overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#EEF2FF] dark:bg-[#1A2038] border-b border-[var(--neu-hairline)]">
+              <h2 className="font-display text-lg font-bold text-[var(--lifeos-ink)]">
                 {editing ? 'Edit Calendar Event' : 'Schedule Event'}
               </h2>
               <button
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A]"
+                className="p-1.5 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleSave} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Title</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Title</label>
                 <input
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Deep Work Block / Study Session / Appointment"
-                  className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-medium text-[#181615] dark:text-[#F7F2E8]"
+                  className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-medium text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Type</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Type</label>
                   <select
                     value={eventType}
                     onChange={(e) => setEventType(e.target.value as CalendarEvent['eventType'])}
-                    className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-medium text-[#181615] dark:text-[#F7F2E8] capitalize"
+                    className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-medium text-[var(--lifeos-ink)] capitalize outline-none"
                   >
                     {EVENT_TYPES.map((t) => (
                       <option key={t} value={t}>
@@ -612,17 +612,17 @@ export function CalendarView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Date</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Date</label>
                   <input
                     type="date"
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-mono font-bold text-[#181615] dark:text-[#F7F2E8]"
+                    className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-mono tabular-nums font-bold text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-xs font-bold text-[#181615] dark:text-[#F7F2E8]">
+              <label className="flex items-center gap-2 text-xs font-bold text-[var(--lifeos-ink)]">
                 <input
                   type="checkbox"
                   checked={allDay}
@@ -634,34 +634,34 @@ export function CalendarView() {
               {!allDay && (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider mb-1">Start Time</label>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Start Time</label>
                     <div className="relative">
-                      <Clock className="h-3.5 w-3.5 text-[#575049] absolute left-3 top-2.5" />
+                      <Clock className="h-3.5 w-3.5 text-[var(--lifeos-muted)] absolute left-3 top-2.5" />
                       <input
                         type="time"
                         value={startTime}
                         onChange={(e) => setStartTime(e.target.value)}
-                        className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] pl-8 pr-3 py-2 text-sm font-mono font-bold text-[#181615] dark:text-[#F7F2E8]"
+                        className="w-full rounded-xl neu-inset pl-8 pr-3 py-2 text-sm font-mono tabular-nums font-bold text-[var(--lifeos-ink)] outline-none"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider mb-1">End Time</label>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">End Time</label>
                     <input
                       type="time"
                       value={endTime}
                       onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-mono font-bold text-[#181615] dark:text-[#F7F2E8]"
+                      className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-mono tabular-nums font-bold text-[var(--lifeos-ink)] outline-none"
                     />
                   </div>
                 </div>
               )}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Recurrence</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Recurrence</label>
                 <select
                   value={recurrence}
                   onChange={(e) => setRecurrence(e.target.value as CalendarEvent['recurrence'])}
-                  className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-medium text-[#181615] dark:text-[#F7F2E8] capitalize"
+                  className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-medium text-[var(--lifeos-ink)] capitalize outline-none"
                 >
                   <option value="none">None</option>
                   <option value="daily">Daily</option>
@@ -670,26 +670,26 @@ export function CalendarView() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Description</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Description</label>
                 <textarea
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-3 py-2 text-sm font-medium text-[#181615] dark:text-[#F7F2E8]"
+                  className="w-full rounded-xl neu-inset px-3 py-2 text-sm font-medium text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-4 py-2 text-xs font-bold"
+                  className="rounded-xl bg-[var(--neu-surface)] max-btn px-4 py-2 text-xs font-bold text-[var(--lifeos-ink)] whitespace-nowrap shrink-0"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-[#2446F5] hover:bg-[#1B36C7] px-5 py-2 text-xs font-bold text-white max-btn disabled:opacity-50"
+                  className="rounded-xl bg-[#2446F5] hover:bg-[#1B36C7] px-5 py-2 text-xs font-bold text-white max-btn disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   {saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Event'}
                 </button>

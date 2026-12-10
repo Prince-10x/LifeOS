@@ -1532,5 +1532,79 @@ export function mergeTipTapDocContent(
   return JSON.stringify({ type: 'doc', content: merged });
 }
 
+// ============================================================
+// PHASE 12: NOTES PROMOTION & JOURNAL SYNTHESIS HELPERS
+// ============================================================
 
+import type { JournalEntry } from '../types/lifeos';
 
+export function buildNoteMarkdownForWorkspace(note: {
+  title: string;
+  folder?: string;
+  tags?: string[];
+  content: string;
+}): string {
+  const parts: string[] = [];
+  const metaParts: string[] = [];
+  if (note.folder?.trim()) metaParts.push(`Folder: ${note.folder.trim()}`);
+  if (note.tags && note.tags.length > 0) {
+    metaParts.push(`Tags: ${note.tags.map((t) => `#${t.trim()}`).filter((t) => t.length > 1).join(' ')}`);
+  }
+  if (metaParts.length > 0) {
+    parts.push(`> ${metaParts.join(' · ')}`);
+  }
+  const body = (note.content || '').trim();
+  if (body) {
+    parts.push(body);
+  }
+  return parts.join('\n\n') || note.title.trim() || 'Untitled Page';
+}
+
+export function buildJournalSynthesisInput(
+  entries: JournalEntry[],
+  maxEntries = 10
+): {
+  pageTitle: string;
+  pageContent: string;
+  entryCount: number;
+  moodCounts: Record<JournalEntry['mood'], number>;
+} {
+  const moodCounts: Record<JournalEntry['mood'], number> = {
+    great: 0,
+    good: 0,
+    neutral: 0,
+    low: 0,
+    stressed: 0,
+  };
+
+  const recent = [...entries]
+    .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
+    .slice(0, Math.max(1, maxEntries));
+
+  for (const e of recent) {
+    if (e.mood in moodCounts) {
+      moodCounts[e.mood] += 1;
+    }
+  }
+
+  const lines = recent.map((e) => {
+    const header = `## ${e.dateKey} (${e.mood})${e.title ? ` — ${e.title}` : ''}`;
+    const chunks = [header, `- Highlight: ${e.highlight}`];
+    if (e.challenge) chunks.push(`- Challenge: ${e.challenge}`);
+    if (e.lesson) chunks.push(`- Lesson: ${e.lesson}`);
+    if (e.freeform) chunks.push(`- Notes: ${e.freeform.slice(0, 400)}`);
+    return chunks.join('\n');
+  });
+
+  const dateSpan =
+    recent.length > 1
+      ? `${recent[recent.length - 1].dateKey} to ${recent[0].dateKey}`
+      : recent[0]?.dateKey || 'Recent';
+
+  return {
+    pageTitle: `Journal Reflection Synthesis (${dateSpan})`,
+    pageContent: lines.join('\n\n'),
+    entryCount: recent.length,
+    moodCounts,
+  };
+}

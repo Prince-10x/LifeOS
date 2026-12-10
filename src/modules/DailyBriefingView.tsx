@@ -185,12 +185,12 @@ export function DailyBriefingView() {
           )}
 
           {!latestBriefing ? (
-            <p className="text-sm text-[#575049] dark:text-[#C5BEB2]">
+            <p className="text-sm text-[var(--lifeos-muted)]">
               Click &ldquo;Generate Today’s Briefing&rdquo; to analyze your real tasks, schedule, habits, goals, and finances.
             </p>
           ) : (
             <div className="space-y-5">
-              <p className="text-sm leading-relaxed text-[#181615] dark:text-[#FBF8F1] font-medium">
+              <p className="text-sm leading-relaxed text-[var(--lifeos-ink)] font-medium">
                 {latestBriefing.summary}
               </p>
 
@@ -343,7 +343,7 @@ export function DailyBriefingView() {
               )}
             </div>
           ) : (
-            <p className="text-xs text-[#575049] dark:text-[#C5BEB2]">
+            <p className="text-xs text-[var(--lifeos-muted)]">
               Select topics above and click &ldquo;Refresh Topic Feed&rdquo; to load real web-grounded headlines with citations.
             </p>
           )}

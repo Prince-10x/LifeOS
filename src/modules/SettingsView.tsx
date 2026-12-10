@@ -202,9 +202,9 @@ export function SettingsView() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t-2 border-[#181615]/15 dark:border-[#49423A]">
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[var(--neu-hairline)]">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#575049] dark:text-[#C5BEB2] mb-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-2">
                 Accent Color
               </div>
               <div className="flex items-center gap-2.5">
@@ -212,8 +212,10 @@ export function SettingsView() {
                   <button
                     key={hex}
                     onClick={() => updatePrefs({ accentColor: hex })}
-                    className={`h-8 w-8 rounded-full border-2 border-[#181615] dark:border-[#FBF8F1] transition-transform ${
-                      preferences.accentColor === hex ? 'scale-110 shadow-[2px_2px_0px_#181615]' : 'opacity-80 hover:opacity-100'
+                    className={`h-8 w-8 rounded-full transition-transform ${
+                      preferences.accentColor === hex
+                        ? 'scale-110 ring-2 ring-[var(--lifeos-ink)] ring-offset-2 ring-offset-[var(--neu-surface)]'
+                        : 'opacity-80 hover:opacity-100'
                     }`}
                     style={{ backgroundColor: hex }}
                     aria-label={`Select accent color ${hex}`}
@@ -223,7 +225,7 @@ export function SettingsView() {
                   type="color"
                   value={preferences.accentColor || '#2446F5'}
                   onChange={(e) => updatePrefs({ accentColor: e.target.value })}
-                  className="h-8 w-10 rounded-lg border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] cursor-pointer"
+                  className="h-8 w-10 rounded-xl neu-inset p-0.5 cursor-pointer"
                   title="Custom accent color"
                 />
               </div>

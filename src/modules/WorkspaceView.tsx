@@ -58,7 +58,10 @@ import {
 } from '../utils/workspaceLogic';
 import { BlockDocumentEditor } from '../components/editor/BlockDocumentEditor';
 import { PageTreeSidebar } from '../components/workspace/PageTreeSidebar';
-import { WorkspaceCopilotDrawer } from '../components/workspace/WorkspaceCopilotDrawer';
+import {
+  WorkspaceCopilotDrawer,
+  type CopilotLaunchRequest,
+} from '../components/workspace/WorkspaceCopilotDrawer';
 import { UnifiedTemplateGalleryModal } from '../components/workspace/UnifiedTemplateGalleryModal';
 import {
   COVER_PRESETS,
@@ -95,6 +98,7 @@ export function WorkspaceView() {
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [customCoverInput, setCustomCoverInput] = useState('');
   const [drawerMode, setDrawerMode] = useState<'none' | 'history' | 'comments' | 'copilot'>('none');
+  const [copilotLaunchRequest, setCopilotLaunchRequest] = useState<CopilotLaunchRequest | null>(null);
   const [templateGalleryOpen, setTemplateGalleryOpen] = useState(false);
   const [editorSyncToken, setEditorSyncToken] = useState(0);
   const [newCommentText, setNewCommentText] = useState('');
@@ -233,6 +237,26 @@ export function WorkspaceView() {
     notify('Inline database created inside page.');
     return dbId;
   }, [user, activeWorkspaceId, activePage?.id, activePage?.title, notify]);
+
+  const handleOpenCopilotFromEditor = useCallback(
+    (
+      mode?: 'draft_article' | 'proofread' | 'summarize' | 'extract_tasks' | 'custom',
+      selectedText?: string
+    ) => {
+      const hasSelection = Boolean(selectedText && selectedText.trim());
+      const instruction = hasSelection
+        ? `Focus on this selected passage:\n"${selectedText!.trim().slice(0, 1200)}"\n\nImprove clarity, expand key points, or suggest edits.`
+        : undefined;
+      setCopilotLaunchRequest({
+        nonce: Date.now(),
+        mode: mode ?? 'custom',
+        instruction,
+        autoRun: !hasSelection && (mode === 'draft_article' || mode === 'proofread' || mode === 'extract_tasks' || mode === 'summarize'),
+      });
+      setDrawerMode('copilot');
+    },
+    []
+  );
 
   // Workspace keyboard shortcuts: Cmd/Ctrl + J (AI Copilot), Cmd/Ctrl + Shift + L (Template Gallery)
   useEffect(() => {
@@ -721,6 +745,7 @@ export function WorkspaceView() {
               onSelectPage={handleSelectPage}
               onCreateInlineDatabase={handleCreateInlineDatabase}
               onAutosave={handleAutosave}
+              onOpenCopilot={handleOpenCopilotFromEditor}
             />
 
             {/* Phase 7: Knowledge Tags, Linked Pages & Backlinks */}
@@ -1081,6 +1106,7 @@ export function WorkspaceView() {
           pagePlainText={activePage.plainText || jsonToPlainText(activePage.contentJson)}
           existingTags={activePage.tags ?? []}
           selectedModel={preferences.aiModel}
+          launchRequest={copilotLaunchRequest}
           onSwitchToFlashLite={() => updatePrefs({ aiModel: 'gemini-3.5-flash-lite' })}
           onInsertIntoPage={async (draftText, mode) => {
             const nextJson = mergeTipTapDocContent(activePage.contentJson, draftText, mode);

@@ -26,6 +26,10 @@ export interface EditorBridgeValue {
   databases: CustomDatabase[];
   onSelectPage?: (pageId: string) => void;
   onCreateInlineDatabase?: () => Promise<string | null>;
+  onOpenCopilot?: (
+    mode?: 'draft_article' | 'proofread' | 'summarize' | 'extract_tasks' | 'custom',
+    selectedText?: string
+  ) => void;
 }
 
 export const EditorBridgeContext = createContext<EditorBridgeValue>({
@@ -36,10 +40,10 @@ export const EditorBridgeContext = createContext<EditorBridgeValue>({
 
 // 1. CALLOUT BLOCK
 const CALLOUT_TONES: Record<string, string> = {
-  amber: 'bg-[#FFF4D6] border-[#F4A900] dark:bg-[#272011] dark:border-[#F59E0B]',
-  blue: 'bg-[#EEF2FF] border-[#2446F5] dark:bg-[#1A2038] dark:border-[#3B82F6]',
-  emerald: 'bg-[#E7F8F0] border-[#0E8A5E] dark:bg-[#12261D] dark:border-[#10B981]',
-  coral: 'bg-[#FFEBE5] border-[#EA4C2B] dark:bg-[#2B1713] dark:border-[#EF4444]',
+  amber: 'bg-[#F3EDE0] border-[#D99300]/50 dark:bg-[#2C2822] dark:border-[#F59E0B]/40',
+  blue: 'bg-[#E4EAF8] border-[#2446F5]/45 dark:bg-[#242B3D] dark:border-[#3B82F6]/40',
+  emerald: 'bg-[#E0F0EC] border-[#0E8A5E]/45 dark:bg-[#1E2E2B] dark:border-[#10B981]/40',
+  coral: 'bg-[#F4E6E6] border-[#E04628]/45 dark:bg-[#312326] dark:border-[#EF4444]/40',
 };
 
 function CalloutNodeView({ node, updateAttributes }: NodeViewProps) {
@@ -48,16 +52,16 @@ function CalloutNodeView({ node, updateAttributes }: NodeViewProps) {
 
   return (
     <NodeViewWrapper
-      className={`my-3 rounded-xl border-2 p-3.5 flex items-start gap-3 ${toneClass}`}
+      className={`my-3 rounded-2xl border p-3.5 flex items-start gap-3 max-card-flat ${toneClass}`}
       data-type="callout"
     >
       <div className="flex flex-col items-center gap-1 pt-0.5 select-none shrink-0" contentEditable={false}>
-        <Info className="w-4 h-4 text-[#181615] dark:text-[#F7F2E8]" />
+        <Info className="w-4 h-4 text-[var(--lifeos-ink)]" />
         <select
           aria-label="Callout tone"
           value={tone}
           onChange={(e) => updateAttributes({ tone: e.target.value })}
-          className="text-[10px] bg-transparent border border-black/20 dark:border-white/20 rounded px-1"
+          className="text-[10px] bg-transparent border border-[var(--neu-hairline)] rounded px-1 text-[var(--lifeos-ink)]"
         >
           <option value="amber">Amber</option>
           <option value="blue">Cobalt</option>
@@ -110,13 +114,13 @@ function ToggleBlockView({ node, updateAttributes }: NodeViewProps) {
           : 'text-sm font-semibold';
 
   return (
-    <NodeViewWrapper className="my-2 rounded-xl border border-[#181615]/15 dark:border-[#49423A] bg-[#FAF5EA]/50 dark:bg-[#141210]/50 p-2.5">
+    <NodeViewWrapper className="my-2 rounded-2xl neu-inset p-3">
       <div className="flex items-center gap-2" contentEditable={false}>
         <button
           type="button"
           onClick={() => updateAttributes({ open: !open })}
           aria-label={open ? 'Collapse toggle' : 'Expand toggle'}
-          className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 shrink-0"
+          className="p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 shrink-0"
         >
           {open ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
         </button>
@@ -125,11 +129,11 @@ function ToggleBlockView({ node, updateAttributes }: NodeViewProps) {
           value={summary}
           onChange={(e) => updateAttributes({ summary: e.target.value })}
           placeholder={level ? `Toggle Heading ${level}...` : 'Toggle list title...'}
-          className={`flex-1 bg-transparent focus:outline-none ${summaryClass}`}
+          className={`flex-1 bg-transparent text-[var(--lifeos-ink)] focus:outline-none ${summaryClass}`}
         />
       </div>
       {open && (
-        <div className="pl-7 pt-2 mt-1 border-t border-[#181615]/10 dark:border-[#49423A]">
+        <div className="pl-7 pt-2 mt-1 border-t border-[var(--neu-hairline)]">
           <NodeViewContent className="outline-none" />
         </div>
       )}
@@ -173,7 +177,7 @@ export const ColumnItemNode = Node.create({
       'div',
       mergeAttributes(HTMLAttributes, {
         'data-type': 'column-item',
-        class: 'p-3 rounded-xl border border-[#181615]/15 dark:border-[#49423A] bg-[#FAF5EA]/40 dark:bg-[#141210]/40 min-w-0',
+        class: 'p-3.5 rounded-2xl neu-inset min-w-0',
       }),
       0,
     ];
@@ -221,17 +225,17 @@ function MathBlockView({ node, updateAttributes }: NodeViewProps) {
 
   return (
     <NodeViewWrapper
-      className="my-3 rounded-xl border-2 border-[#181615]/20 dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-3"
+      className="my-3 rounded-2xl neu-inset p-3.5"
       contentEditable={false}
     >
       <div className="flex items-center justify-between mb-1">
-        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094]">
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)]">
           <Sigma className="w-3 h-3" /> Mathematical Block
         </span>
         <button
           type="button"
           onClick={() => setEditing((v) => !v)}
-          className="text-[11px] font-bold text-[#2446F5]"
+          className="text-[11px] font-bold text-[#2446F5] dark:text-[#8FA8FF]"
         >
           {editing ? 'Preview' : 'Edit LaTeX'}
         </button>
@@ -241,7 +245,7 @@ function MathBlockView({ node, updateAttributes }: NodeViewProps) {
           rows={2}
           value={latex}
           onChange={(e) => updateAttributes({ latex: e.target.value })}
-          className="w-full p-2 rounded-lg border border-[#181615]/30 bg-white dark:bg-[#1C1917] font-mono text-xs"
+          className="w-full p-2.5 rounded-xl max-card-flat text-[var(--lifeos-ink)] font-mono text-xs"
         />
       ) : (
         <div
@@ -299,13 +303,13 @@ function InlineMathView({ node, updateAttributes }: NodeViewProps) {
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === 'Escape') setEditing(false);
           }}
-          className="px-1.5 py-0.5 text-xs font-mono rounded border border-[#2446F5] bg-white dark:bg-[#141210] w-28"
+          className="px-1.5 py-0.5 text-xs font-mono rounded-lg neu-inset text-[var(--lifeos-ink)] w-28"
         />
       ) : (
         <span
           onClick={() => setEditing(true)}
           title="Click to edit inline equation"
-          className="px-1 py-0.5 rounded bg-[#EEF2FF] dark:bg-[#1E293B] cursor-pointer"
+          className="px-1.5 py-0.5 rounded-lg bg-[#E4EAF8] dark:bg-[#242B3D] cursor-pointer"
           dangerouslySetInnerHTML={{ __html: html }}
         />
       )}
@@ -364,18 +368,18 @@ function MediaBlockView({ node, updateAttributes }: NodeViewProps) {
 
   return (
     <NodeViewWrapper
-      className="my-3 rounded-xl border-2 border-[#181615]/20 dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-3 space-y-2"
+      className="my-3 rounded-2xl neu-inset p-3.5 space-y-2.5"
       contentEditable={false}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094]">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)]">
           <Icon className="w-3.5 h-3.5" />
           {kind}
         </span>
         <button
           type="button"
           onClick={() => setEditing((v) => !v)}
-          className="text-[11px] font-bold text-[#2446F5]"
+          className="text-[11px] font-bold text-[#2446F5] dark:text-[#8FA8FF]"
         >
           {editing ? 'Done' : 'Edit Source'}
         </button>
@@ -388,51 +392,51 @@ function MediaBlockView({ node, updateAttributes }: NodeViewProps) {
             value={url}
             onChange={(e) => updateAttributes({ url: e.target.value })}
             placeholder="https://..."
-            className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-[#181615]/30 bg-white dark:bg-[#1C1917] text-xs"
+            className="sm:col-span-2 px-3 py-1.5 rounded-xl max-card-flat text-[var(--lifeos-ink)] text-xs"
           />
           <input
             type="text"
             value={title}
             onChange={(e) => updateAttributes({ title: e.target.value })}
             placeholder="Label / title..."
-            className="px-2.5 py-1.5 rounded-lg border border-[#181615]/30 bg-white dark:bg-[#1C1917] text-xs"
+            className="px-3 py-1.5 rounded-xl max-card-flat text-[var(--lifeos-ink)] text-xs"
           />
           <input
             type="text"
             value={caption}
             onChange={(e) => updateAttributes({ caption: e.target.value })}
             placeholder="Optional caption or description..."
-            className="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-[#181615]/30 bg-white dark:bg-[#1C1917] text-xs"
+            className="sm:col-span-3 px-3 py-1.5 rounded-xl max-card-flat text-[var(--lifeos-ink)] text-xs"
           />
         </div>
       )}
 
       {!url ? (
-        <p className="text-xs text-[#5E574E] dark:text-[#A9A094]">Enter a valid https:// URL above.</p>
+        <p className="text-xs text-[var(--lifeos-muted)]">Enter a valid https:// URL above.</p>
       ) : !isSafeHttpUrl(url) ? (
-        <p className="text-xs text-[#EA4C2B]">Only http:// or https:// URLs are allowed.</p>
+        <p className="text-xs text-[#E04628]">Only http:// or https:// URLs are allowed.</p>
       ) : kind === 'image' ? (
         <figure className="space-y-1.5">
           <img
             src={url}
             alt={title || caption || 'Embedded media'}
-            className="max-h-96 rounded-lg border border-[#181615]/20 object-contain mx-auto"
+            className="max-h-96 rounded-xl border border-[var(--neu-hairline)] object-contain mx-auto"
           />
           {caption && (
-            <figcaption className="text-center text-xs text-[#5E574E] dark:text-[#A9A094]">
+            <figcaption className="text-center text-xs text-[var(--lifeos-muted)]">
               {caption}
             </figcaption>
           )}
         </figure>
       ) : kind === 'video' ? (
         <div className="space-y-1">
-          <video controls src={url} className="w-full max-h-80 rounded-lg bg-black" />
-          {caption && <p className="text-xs text-[#5E574E]">{caption}</p>}
+          <video controls src={url} className="w-full max-h-80 rounded-xl bg-black" />
+          {caption && <p className="text-xs text-[var(--lifeos-muted)]">{caption}</p>}
         </div>
       ) : kind === 'audio' ? (
         <div className="space-y-1">
           <audio controls src={url} className="w-full" />
-          {caption && <p className="text-xs text-[#5E574E]">{caption}</p>}
+          {caption && <p className="text-xs text-[var(--lifeos-muted)]">{caption}</p>}
         </div>
       ) : kind === 'embed' ? (
         <div className="space-y-1">
@@ -440,27 +444,27 @@ function MediaBlockView({ node, updateAttributes }: NodeViewProps) {
             src={url}
             title={title || 'External embed'}
             sandbox="allow-scripts allow-same-origin allow-popups"
-            className="w-full h-72 rounded-lg border border-[#181615]/20 bg-white"
+            className="w-full h-72 rounded-xl border border-[var(--neu-hairline)] bg-white"
           />
-          {caption && <p className="text-xs text-[#5E574E]">{caption}</p>}
+          {caption && <p className="text-xs text-[var(--lifeos-muted)]">{caption}</p>}
         </div>
       ) : (
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white dark:bg-[#1C1917] border border-[#181615]/20 hover:border-[#2446F5]"
+          className="flex items-center justify-between gap-3 p-3 rounded-xl max-card-flat hover:translate-y-[-1px] transition-transform"
         >
           <div className="min-w-0">
-            <p className="text-xs font-bold text-[#181615] dark:text-white truncate">
+            <p className="text-xs font-bold text-[var(--lifeos-ink)] truncate">
               {title || url}
             </p>
             {caption && (
-              <p className="text-[11px] text-[#5E574E] dark:text-[#A9A094] truncate">{caption}</p>
+              <p className="text-[11px] text-[var(--lifeos-muted)] truncate">{caption}</p>
             )}
-            <p className="text-[11px] text-[#2446F5] truncate">{url}</p>
+            <p className="text-[11px] text-[#2446F5] dark:text-[#8FA8FF] truncate">{url}</p>
           </div>
-          <ExternalLink className="w-4 h-4 text-[#2446F5] shrink-0" />
+          <ExternalLink className="w-4 h-4 text-[#2446F5] dark:text-[#8FA8FF] shrink-0" />
         </a>
       )}
     </NodeViewWrapper>
@@ -496,14 +500,14 @@ function TocBlockView() {
   const { headings } = useContext(EditorBridgeContext);
   return (
     <NodeViewWrapper
-      className="my-3 rounded-xl border-2 border-[#181615]/20 dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-3.5"
+      className="my-3 rounded-2xl neu-inset p-3.5"
       contentEditable={false}
     >
-      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094] mb-2">
+      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-2">
         <ListTree className="w-3.5 h-3.5" /> Table of Contents
       </div>
       {headings.length === 0 ? (
-        <p className="text-xs text-[#5E574E] dark:text-[#A9A094]">
+        <p className="text-xs text-[var(--lifeos-muted)]">
           Add H1, H2, or H3 headings to auto-populate the outline.
         </p>
       ) : (
@@ -512,7 +516,7 @@ function TocBlockView() {
             <li
               key={h.id}
               style={{ paddingLeft: `${(h.level - 1) * 14}px` }}
-              className="font-semibold text-[#2446F5] dark:text-[#93C5FD]"
+              className="font-semibold text-[#2446F5] dark:text-[#8FA8FF]"
             >
               {h.text}
             </li>
@@ -544,10 +548,10 @@ function BreadcrumbBlockView() {
   const { breadcrumbs, onSelectPage } = useContext(EditorBridgeContext);
   return (
     <NodeViewWrapper
-      className="my-2 px-3 py-2 rounded-xl border border-[#181615]/15 dark:border-[#49423A] bg-[#FAF5EA]/60 dark:bg-[#141210]/60 flex flex-wrap items-center gap-1.5 text-xs"
+      className="my-2 px-3 py-2 rounded-xl neu-inset flex flex-wrap items-center gap-1.5 text-xs"
       contentEditable={false}
     >
-      <Sparkles className="w-3.5 h-3.5 text-[#F4A900]" />
+      <Sparkles className="w-3.5 h-3.5 text-[#D99300]" />
       {breadcrumbs.map((p, idx) => (
         <React.Fragment key={p.id}>
           {idx > 0 && <span className="opacity-50">/</span>}
@@ -589,10 +593,10 @@ function InlineDatabaseView({ node, updateAttributes }: NodeViewProps) {
   if (!matched) {
     return (
       <NodeViewWrapper
-        className="my-3 rounded-xl border-2 border-dashed border-[#2446F5]/40 bg-[#EEF2FF]/60 dark:bg-[#1E293B]/60 p-4 space-y-2"
+        className="my-3 rounded-2xl neu-inset p-4 space-y-2.5"
         contentEditable={false}
       >
-        <div className="flex items-center gap-2 text-xs font-bold text-[#2446F5] dark:text-[#93C5FD]">
+        <div className="flex items-center gap-2 text-xs font-bold text-[#2446F5] dark:text-[#8FA8FF]">
           <Database className="w-4 h-4" />
           Embed or Create an Inline Database
         </div>
@@ -600,7 +604,7 @@ function InlineDatabaseView({ node, updateAttributes }: NodeViewProps) {
           <select
             value={databaseId}
             onChange={(e) => updateAttributes({ databaseId: e.target.value })}
-            className="px-3 py-1.5 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-white dark:bg-[#141210] text-xs"
+            className="px-3 py-1.5 rounded-xl max-card-flat text-[var(--lifeos-ink)] text-xs"
           >
             <option value="">Link existing database...</option>
             {databases
@@ -618,7 +622,7 @@ function InlineDatabaseView({ node, updateAttributes }: NodeViewProps) {
                 const id = await onCreateInlineDatabase();
                 if (id) updateAttributes({ databaseId: id });
               }}
-              className="px-3 py-1.5 rounded-xl bg-[#2446F5] text-white text-xs font-bold max-btn"
+              className="px-3.5 py-1.5 rounded-xl bg-[#2446F5] text-white text-xs font-bold max-btn"
             >
               + Create New Inline Database
             </button>

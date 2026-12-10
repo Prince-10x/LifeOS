@@ -91,7 +91,7 @@ export function CalendarDatabaseView({
 
   if (!effectiveDatePropId) {
     return (
-      <div className="p-8 text-center text-xs text-[#5E574E] dark:text-[#A9A094]">
+      <div className="p-8 text-center text-xs text-[var(--lifeos-muted)]">
         Add a <strong>Date</strong> or <strong>Date Range</strong> property to display records on a calendar.
       </div>
     );
@@ -100,20 +100,20 @@ export function CalendarDatabaseView({
   return (
     <div className="p-4 space-y-3">
       <div className="flex items-center justify-between">
-        <h4 className="font-display font-bold text-sm sm:text-base">{monthLabel}</h4>
+        <h4 className="font-display font-bold text-sm sm:text-base text-[var(--lifeos-ink)]">{monthLabel}</h4>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setCursorMonth(new Date(year, month - 1, 1))}
             aria-label="Previous month"
-            className="p-1.5 rounded-lg border border-[#181615]/25 dark:border-[#49423A] hover:bg-[#FAF5EA]"
+            className="max-card-flat p-1.5 rounded-xl text-[var(--lifeos-ink)]"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={() => setCursorMonth(new Date(today.getFullYear(), today.getMonth(), 1))}
-            className="px-2.5 py-1 rounded-lg border border-[#181615]/25 dark:border-[#49423A] text-xs font-bold hover:bg-[#FAF5EA]"
+            className="max-card-flat px-2.5 py-1 rounded-xl text-xs font-bold text-[var(--lifeos-ink)]"
           >
             Today
           </button>
@@ -121,14 +121,14 @@ export function CalendarDatabaseView({
             type="button"
             onClick={() => setCursorMonth(new Date(year, month + 1, 1))}
             aria-label="Next month"
-            className="p-1.5 rounded-lg border border-[#181615]/25 dark:border-[#49423A] hover:bg-[#FAF5EA]"
+            className="max-card-flat p-1.5 rounded-xl text-[var(--lifeos-ink)]"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094]">
+      <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)]">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
           <div key={d} className="py-1">
             {d}
@@ -142,7 +142,7 @@ export function CalendarDatabaseView({
             return (
               <div
                 key={`empty_${idx}`}
-                className="min-h-[88px] rounded-xl bg-[#FAF5EA]/40 dark:bg-[#141210]/40"
+                className="min-h-[88px] rounded-xl bg-[var(--neu-surface-alt)]/50"
               />
             );
           }
@@ -155,20 +155,20 @@ export function CalendarDatabaseView({
           return (
             <div
               key={dateIso}
-              className={`group min-h-[96px] rounded-xl border p-1.5 flex flex-col gap-1 ${
+              className={`group min-h-[96px] rounded-2xl p-1.5 flex flex-col gap-1 ${
                 isToday
-                  ? 'border-2 border-[#2446F5] bg-[#EEF2FF]/60 dark:bg-[#1E293B]/60'
-                  : 'border-[#181615]/15 dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#191614]'
+                  ? 'neu-inset ring-2 ring-[#2446F5] bg-[#E4EAF8]/60 dark:bg-[#242B3D]/60'
+                  : 'max-card-flat'
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold tabular-nums">{dayNum}</span>
+                <span className="text-[11px] font-mono font-bold tabular-nums text-[var(--lifeos-ink)]">{dayNum}</span>
                 <button
                   type="button"
                   onClick={() => onQuickCreateForDate(dateIso)}
                   title={`Add record for ${dateIso}`}
                   aria-label={`Add record on ${dateIso}`}
-                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-0.5 rounded hover:bg-[#F4A900]"
+                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-0.5 rounded-lg hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-ink)]"
                 >
                   <Plus className="w-3 h-3" />
                 </button>
@@ -183,7 +183,7 @@ export function CalendarDatabaseView({
                       key={rec.id}
                       type="button"
                       onClick={() => onOpenPeek(rec.id)}
-                      className="w-full text-left px-1.5 py-0.5 rounded bg-[#FFF4D6] dark:bg-[#272011] border border-[#181615]/30 text-[11px] font-semibold truncate hover:bg-[#F4A900] hover:text-[#181615]"
+                      className="w-full text-left px-1.5 py-0.5 rounded-lg bg-[#E4EAF8] dark:bg-[#242B3D] text-[var(--lifeos-ink)] text-[11px] font-semibold truncate hover:bg-[#2446F5] hover:text-white transition-colors"
                     >
                       {title}
                     </button>
@@ -251,7 +251,7 @@ export function TimelineDatabaseView({
 
   if (!effectiveDatePropId) {
     return (
-      <div className="p-8 text-center text-xs text-[#5E574E] dark:text-[#A9A094]">
+      <div className="p-8 text-center text-xs text-[var(--lifeos-muted)]">
         Add a <strong>Date</strong> or <strong>Date Range</strong> property to render the Timeline schedule.
       </div>
     );
@@ -260,13 +260,13 @@ export function TimelineDatabaseView({
   return (
     <div className="p-4 space-y-4">
       {scheduled.length === 0 ? (
-        <p className="text-xs text-[#5E574E] dark:text-[#A9A094] text-center py-6">
+        <p className="text-xs text-[var(--lifeos-muted)] text-center py-6">
           No records have dates assigned yet. Set dates in any record to plot its timeline bar.
         </p>
       ) : (
         <div className="overflow-x-auto space-y-2">
           <div className="min-w-[640px] space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#5E574E] dark:text-[#A9A094] px-2 pb-1 border-b border-[#181615]/15 dark:border-[#49423A]">
+            <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--lifeos-muted)] px-2 pb-1 border-b border-[var(--neu-hairline)]">
               <span>Start: {new Date(minMs).toISOString().slice(0, 10)}</span>
               <span>Span: {totalDays} days</span>
               <span>End: {new Date(minMs + (totalDays - 1) * 86400000).toISOString().slice(0, 10)}</span>
@@ -286,22 +286,22 @@ export function TimelineDatabaseView({
               return (
                 <div
                   key={item.record.id}
-                  className="grid grid-cols-12 items-center gap-3 py-1.5 border-b border-[#181615]/10 dark:border-[#49423A]"
+                  className="grid grid-cols-12 items-center gap-3 py-1.5 border-b border-[var(--neu-hairline)]"
                 >
                   <button
                     type="button"
                     onClick={() => onOpenPeek(item.record.id)}
-                    className="col-span-4 text-left text-xs font-bold truncate hover:underline"
+                    className="col-span-4 text-left text-xs font-bold truncate text-[var(--lifeos-ink)] hover:underline"
                   >
                     {title}
                   </button>
-                  <div className="col-span-8 relative h-7 rounded-lg bg-[#FAF5EA] dark:bg-[#141210] overflow-hidden">
+                  <div className="col-span-8 relative h-7 rounded-xl neu-inset overflow-hidden">
                     <button
                       type="button"
                       onClick={() => onOpenPeek(item.record.id)}
                       style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                       title={`${item.start} → ${item.end}`}
-                      className="absolute top-1 bottom-1 px-2 rounded-md bg-[#2446F5] text-white text-[11px] font-bold flex items-center justify-between gap-1 truncate shadow-xs hover:bg-[#1B36C7]"
+                      className="absolute top-1 bottom-1 px-2 rounded-lg bg-[#2446F5] text-white text-[11px] font-bold flex items-center justify-between gap-1 truncate shadow-xs hover:bg-[#1B36C7]"
                     >
                       <span className="truncate">{statusVal || `${durationDays}d`}</span>
                       <span className="text-[10px] opacity-80 font-mono shrink-0">
@@ -317,8 +317,8 @@ export function TimelineDatabaseView({
       )}
 
       {unscheduled.length > 0 && (
-        <div className="pt-2 border-t border-[#181615]/15 dark:border-[#49423A]">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094] mb-1.5">
+        <div className="pt-2 border-t border-[var(--neu-hairline)]">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1.5">
             Unscheduled ({unscheduled.length})
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -330,7 +330,7 @@ export function TimelineDatabaseView({
                   key={r.id}
                   type="button"
                   onClick={() => onOpenPeek(r.id)}
-                  className="px-2.5 py-1 rounded-lg border border-[#181615]/20 bg-[#FAF5EA] dark:bg-[#141210] text-xs font-semibold hover:bg-[#FFF4D6]"
+                  className="max-card-flat px-2.5 py-1 rounded-xl text-xs font-semibold text-[var(--lifeos-ink)]"
                 >
                   {title}
                 </button>
@@ -366,7 +366,7 @@ export function GalleryDatabaseView({
 }: GalleryDatabaseViewProps) {
   if (records.length === 0) {
     return (
-      <div className="p-8 text-center text-xs text-[#5E574E] dark:text-[#A9A094]">
+      <div className="p-8 text-center text-xs text-[var(--lifeos-muted)]">
         No records match the current filters.
       </div>
     );
@@ -384,10 +384,10 @@ export function GalleryDatabaseView({
         return (
           <div
             key={rec.id}
-            className="rounded-2xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#191614] overflow-hidden flex flex-col justify-between shadow-[3px_3px_0px_#181615] dark:shadow-[3px_3px_0px_#000]"
+            className="rounded-2xl max-card-flat overflow-hidden flex flex-col justify-between"
           >
             {isImageUrl && /^https?:\/\//i.test(linkUrl) && (
-              <div className="h-32 bg-[#FAF5EA] dark:bg-[#141210] border-b-2 border-[#181615]/20 overflow-hidden">
+              <div className="h-32 bg-[var(--neu-surface-alt)] border-b border-[var(--neu-hairline)] overflow-hidden">
                 <img src={linkUrl} alt={title} className="w-full h-full object-cover" />
               </div>
             )}
@@ -396,7 +396,7 @@ export function GalleryDatabaseView({
                 <button
                   type="button"
                   onClick={() => onOpenPeek(rec.id)}
-                  className="font-display font-bold text-sm sm:text-base text-left hover:text-[#2446F5] line-clamp-2"
+                  className="font-display font-bold text-sm sm:text-base text-left text-[var(--lifeos-ink)] hover:text-[#2446F5] line-clamp-2"
                 >
                   {title}
                 </button>
@@ -404,19 +404,19 @@ export function GalleryDatabaseView({
                   type="button"
                   onClick={() => onOpenPeek(rec.id)}
                   aria-label={`Open ${title}`}
-                  className="p-1 rounded-lg hover:bg-[#FAF5EA] shrink-0"
+                  className="p-1 rounded-lg hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-muted)] shrink-0"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="space-y-2 pt-1 border-t border-[#181615]/10 dark:border-[#49423A]">
+              <div className="space-y-2 pt-2 border-t border-[var(--neu-hairline)]">
                 {visibleProperties
                   .filter((p) => p.id !== titleProperty?.id)
                   .slice(0, 4)
                   .map((p) => (
                     <div key={p.id} className="flex items-center justify-between gap-2 text-xs">
-                      <span className="text-[11px] font-bold text-[#5E574E] dark:text-[#A9A094] shrink-0">
+                      <span className="text-[11px] font-bold text-[var(--lifeos-muted)] shrink-0">
                         {p.name}
                       </span>
                       <div className="min-w-0 flex-1 flex justify-end">
@@ -482,12 +482,12 @@ export function ChartDatabaseView({
     <div className="p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 font-semibold">
+          <label className="flex items-center gap-1.5 font-semibold text-[var(--lifeos-ink)]">
             Group:
             <select
               value={groupId}
               onChange={(e) => setGroupId(e.target.value)}
-              className="px-2 py-1 rounded-lg border border-[#181615]/25 bg-[#FAF5EA] dark:bg-[#141210]"
+              className="px-2.5 py-1 rounded-xl neu-inset text-[var(--lifeos-ink)]"
             >
               <option value="">All Records</option>
               {groupableProps.map((gp) => (
@@ -498,12 +498,12 @@ export function ChartDatabaseView({
             </select>
           </label>
 
-          <label className="flex items-center gap-1.5 font-semibold">
+          <label className="flex items-center gap-1.5 font-semibold text-[var(--lifeos-ink)]">
             Metric:
             <select
               value={metricAgg}
               onChange={(e) => setMetricAgg(e.target.value as 'count' | 'sum' | 'avg')}
-              className="px-2 py-1 rounded-lg border border-[#181615]/25 bg-[#FAF5EA] dark:bg-[#141210]"
+              className="px-2.5 py-1 rounded-xl neu-inset text-[var(--lifeos-ink)]"
             >
               <option value="count">Record Count</option>
               {numericProps.length > 0 && <option value="sum">Sum of Field</option>}
@@ -516,7 +516,7 @@ export function ChartDatabaseView({
               aria-label="Numeric metric property"
               value={metricPropId}
               onChange={(e) => setMetricPropId(e.target.value)}
-              className="px-2 py-1 rounded-lg border border-[#181615]/25 bg-[#FAF5EA] dark:bg-[#141210]"
+              className="px-2.5 py-1 rounded-xl neu-inset text-[var(--lifeos-ink)]"
             >
               {numericProps.map((np) => (
                 <option key={np.id} value={np.id}>
@@ -527,14 +527,14 @@ export function ChartDatabaseView({
           )}
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 p-1 rounded-xl neu-inset">
           <button
             type="button"
             onClick={() => setChartType('bar')}
-            className={`px-2.5 py-1 rounded-lg border font-bold ${
+            className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
               chartType === 'bar'
-                ? 'bg-[#F4A900] text-[#181615] border-[#181615]'
-                : 'border-[#181615]/20'
+                ? 'bg-[var(--neu-surface)] text-[#2446F5] dark:text-[#93B4FF] shadow-xs'
+                : 'text-[var(--lifeos-muted)]'
             }`}
           >
             Bar
@@ -542,10 +542,10 @@ export function ChartDatabaseView({
           <button
             type="button"
             onClick={() => setChartType('pie')}
-            className={`px-2.5 py-1 rounded-lg border font-bold ${
+            className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
               chartType === 'pie'
-                ? 'bg-[#F4A900] text-[#181615] border-[#181615]'
-                : 'border-[#181615]/20'
+                ? 'bg-[var(--neu-surface)] text-[#2446F5] dark:text-[#93B4FF] shadow-xs'
+                : 'text-[var(--lifeos-muted)]'
             }`}
           >
             Distribution
@@ -554,7 +554,7 @@ export function ChartDatabaseView({
       </div>
 
       {data.length === 0 ? (
-        <p className="text-xs text-[#5E574E] text-center py-8">No data available to chart.</p>
+        <p className="text-xs text-[var(--lifeos-muted)] text-center py-8">No data available to chart.</p>
       ) : (
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">

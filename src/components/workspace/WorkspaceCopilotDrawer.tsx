@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -25,6 +25,13 @@ import {
 } from '../../services/aiService';
 import { MAX_JEWEL_WASHES } from '../../utils/themeStyles';
 
+export interface CopilotLaunchRequest {
+  nonce: number;
+  mode?: WorkspaceCopilotMode;
+  instruction?: string;
+  autoRun?: boolean;
+}
+
 interface WorkspaceCopilotDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -32,6 +39,7 @@ interface WorkspaceCopilotDrawerProps {
   pagePlainText: string;
   existingTags: string[];
   selectedModel: string;
+  launchRequest?: CopilotLaunchRequest | null;
   onSwitchToFlashLite: () => Promise<void> | void;
   onInsertIntoPage: (draftText: string, mode: 'append' | 'replace') => Promise<void>;
   onCreateTasks: (tasks: WorkspaceCopilotExtractedTask[]) => Promise<void>;
@@ -108,6 +116,7 @@ export function WorkspaceCopilotDrawer({
   pagePlainText,
   existingTags,
   selectedModel,
+  launchRequest,
   onSwitchToFlashLite,
   onInsertIntoPage,
   onCreateTasks,
@@ -128,6 +137,20 @@ export function WorkspaceCopilotDrawer({
   const [result, setResult] = useState<WorkspaceCopilotResult | null>(null);
   const [feedbackGiven, setFeedbackGiven] = useState<'up' | 'down' | null>(null);
   const [selectedTaskIndices, setSelectedTaskIndices] = useState<Set<number>>(new Set());
+  const handledLaunchNonceRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!open || !launchRequest || launchRequest.nonce === handledLaunchNonceRef.current) return;
+    handledLaunchNonceRef.current = launchRequest.nonce;
+    const mode = launchRequest.mode ?? 'custom';
+    setActiveMode(mode);
+    if (launchRequest.instruction !== undefined) {
+      setInstruction(launchRequest.instruction);
+    }
+    if (launchRequest.autoRun) {
+      executeCopilot(mode, launchRequest.instruction);
+    }
+  }, [open, launchRequest]);
 
   if (!open) return null;
 

@@ -77,9 +77,9 @@ export function MyDayView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181615] dark:text-[#F7F2E8]">My Day</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--lifeos-ink)]">My Day</h1>
           <p className="text-xs font-bold text-[#2446F5] dark:text-[#93A8FF] mt-0.5 font-mono tabular-nums">
             {todayKey} · Focused execution view
           </p>
@@ -91,11 +91,11 @@ export function MyDayView() {
             onChange={(e) => setQuickTask(e.target.value)}
             placeholder="Add a task for today..."
             aria-label="Add task for today"
-            className="flex-1 sm:w-72 px-3.5 py-2 text-sm font-medium bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] rounded-xl text-[#181615] dark:text-[#F7F2E8]"
+            className="flex-1 sm:w-72 px-3.5 py-2 text-sm font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] placeholder:text-[var(--lifeos-muted)] outline-none"
           />
           <button
             type="submit"
-            className="px-4 py-2 text-xs font-bold text-white bg-[#2446F5] hover:bg-[#1B36C7] max-btn rounded-xl flex items-center gap-1.5 shrink-0"
+            className="px-4 py-2 text-xs font-bold text-white bg-[#2446F5] hover:bg-[#1B36C7] max-btn rounded-xl flex items-center gap-1.5 shrink-0 whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             Add
@@ -105,23 +105,23 @@ export function MyDayView() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Tasks Column */}
-        <section className={`lg:col-span-7 rounded-2xl p-5 ${cardSurface}`}>
-          <div className="flex items-center justify-between mb-4 pb-2.5 border-b-2 border-[#181615]/10 dark:border-[#49423A]/60">
-            <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">Today's Tasks & Priorities</h2>
+        <section className={`lg:col-span-7 rounded-3xl p-5 ${cardSurface}`}>
+          <div className="flex items-center justify-between mb-4 pb-2.5 border-b border-[var(--neu-hairline)]">
+            <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)]">Today's Tasks & Priorities</h2>
             <button
               type="button"
               onClick={() => setActiveModule('tasks')}
-              className="text-xs font-bold text-[#2446F5] dark:text-[#93A8FF] hover:underline"
+              className="text-xs font-bold text-[#2446F5] dark:text-[#93A8FF] hover:underline whitespace-nowrap shrink-0"
             >
               Manage all tasks
             </button>
           </div>
           {myDayTasks.length === 0 ? (
-            <p className="text-xs text-[#575049] dark:text-[#B8AFA3] py-6 text-center">
+            <p className="text-xs text-[var(--lifeos-muted)] py-6 text-center">
               Your My Day list is clear. Add a task above or star tasks from the Tasks module.
             </p>
           ) : (
-            <ul className="divide-y-2 divide-[#181615]/10 dark:divide-[#49423A]/50">
+            <ul className="divide-y divide-[var(--neu-hairline)]">
               {myDayTasks.map((t) => (
                 <li key={t.id} className="py-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -133,7 +133,7 @@ export function MyDayView() {
                     >
                       <CheckCircle2
                         className={`w-4 h-4 ${
-                          t.status === 'Completed' ? 'text-[#0E8A5E]' : 'text-[#575049] dark:text-[#B8AFA3]'
+                          t.status === 'Completed' ? 'text-[#0E8A5E]' : 'text-[var(--lifeos-muted)]'
                         }`}
                       />
                     </button>
@@ -141,13 +141,13 @@ export function MyDayView() {
                       <p
                         className={`text-sm font-semibold truncate ${
                           t.status === 'Completed'
-                            ? 'line-through text-[#575049] dark:text-[#B8AFA3]'
-                            : 'text-[#181615] dark:text-[#F7F2E8]'
+                            ? 'line-through text-[var(--lifeos-muted)]'
+                            : 'text-[var(--lifeos-ink)]'
                         }`}
                       >
                         {t.title}
                       </p>
-                      <p className="text-[11px] font-medium text-[#575049] dark:text-[#B8AFA3]">
+                      <p className="text-[11px] font-medium text-[var(--lifeos-muted)]">
                         {t.priority} {t.category ? `· ${t.category}` : ''}
                       </p>
                     </div>
@@ -159,10 +159,10 @@ export function MyDayView() {
                       updateRecord(user.uid, 'tasks', t.id, { isTopPriority: !t.isTopPriority })
                     }
                     aria-label={`Mark ${t.title} top priority`}
-                    className={`p-1.5 rounded-lg border-2 transition-colors ${
+                    className={`p-1.5 rounded-xl transition-all ${
                       t.isTopPriority
-                        ? 'bg-[#FFF4D6] dark:bg-[#272011] border-[#181615] dark:border-[#49423A] text-[#F4A900]'
-                        : 'border-transparent text-[#575049] dark:text-[#B8AFA3] hover:text-[#181615] dark:hover:text-[#F7F2E8]'
+                        ? 'max-card-flat bg-[#FFF4D6] dark:bg-[#272011] text-[#D99300] dark:text-[#F4A900]'
+                        : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
                     }`}
                   >
                     <Star className="w-4 h-4" fill={t.isTopPriority ? 'currentColor' : 'none'} />
@@ -175,19 +175,19 @@ export function MyDayView() {
 
         {/* Habits, Routines & Schedule Column */}
         <div className="lg:col-span-5 space-y-6">
-          <section className={`rounded-2xl p-5 ${cardSurface}`}>
-            <div className="flex items-center justify-between mb-3 pb-2.5 border-b-2 border-[#181615]/10 dark:border-[#49423A]/60">
-              <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">Habits Due Today</h2>
+          <section className={`rounded-3xl p-5 ${cardSurface}`}>
+            <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-[var(--neu-hairline)]">
+              <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)]">Habits Due Today</h2>
               <button
                 type="button"
                 onClick={() => setActiveModule('habits')}
-                className="text-xs font-bold text-[#0E8A5E] dark:text-[#5CD6A9] hover:underline"
+                className="text-xs font-bold text-[#0E8A5E] dark:text-[#5CD6A9] hover:underline whitespace-nowrap shrink-0"
               >
                 All Habits
               </button>
             </div>
             {dueHabits.length === 0 ? (
-              <p className="text-xs text-[#575049] dark:text-[#B8AFA3] py-4">No scheduled habits due today.</p>
+              <p className="text-xs text-[var(--lifeos-muted)] py-4">No scheduled habits due today.</p>
             ) : (
               <ul className="space-y-2">
                 {dueHabits.map((h) => {
@@ -199,16 +199,16 @@ export function MyDayView() {
                       <button
                         type="button"
                         onClick={() => toggleHabitCheckIn(h, todayKey)}
-                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border-2 text-left text-xs font-semibold transition-colors ${
+                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-left text-xs font-semibold transition-all ${
                           done
-                            ? 'bg-[#E7F8F0] dark:bg-[#12261D] border-[#0E8A5E] text-[#181615] dark:text-[#F7F2E8]'
-                            : 'bg-[#FAF5EA] dark:bg-[#141210] border-[#181615]/25 dark:border-[#49423A] text-[#181615] dark:text-[#F7F2E8] hover:border-[#181615]'
+                            ? 'max-card-flat bg-[#E7F8F0] dark:bg-[#12261D] text-[var(--lifeos-ink)]'
+                            : 'neu-inset text-[var(--lifeos-ink)] hover:opacity-90'
                         }`}
                       >
                         <span className={done ? 'line-through opacity-75' : ''}>
                           {h.name}
                         </span>
-                        <span className={done ? 'text-[#0E8A5E] dark:text-[#5CD6A9] font-bold' : 'text-[#2446F5] dark:text-[#93A8FF] font-bold'}>
+                        <span className={`tabular-nums ${done ? 'text-[#0E8A5E] dark:text-[#5CD6A9] font-bold' : 'text-[#2446F5] dark:text-[#93A8FF] font-bold'}`}>
                           {done ? 'Done' : `${h.targetValue} ${h.measurementUnit || ''}`}
                         </span>
                       </button>
@@ -219,37 +219,37 @@ export function MyDayView() {
             )}
           </section>
 
-          <section className={`rounded-2xl p-5 ${cardSurface}`}>
-            <div className="flex items-center justify-between mb-3 pb-2.5 border-b-2 border-[#181615]/10 dark:border-[#49423A]/60">
-              <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">Today's Schedule & Routines</h2>
+          <section className={`rounded-3xl p-5 ${cardSurface}`}>
+            <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-[var(--neu-hairline)]">
+              <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)]">Today's Schedule & Routines</h2>
               <button
                 type="button"
                 onClick={() => setActiveModule('calendar')}
-                className="text-xs font-bold text-[#2446F5] dark:text-[#93A8FF] hover:underline"
+                className="text-xs font-bold text-[#2446F5] dark:text-[#93A8FF] hover:underline whitespace-nowrap shrink-0"
               >
                 Calendar
               </button>
             </div>
             {todayEvents.length === 0 && todayRoutines.length === 0 ? (
-              <p className="text-xs text-[#575049] dark:text-[#B8AFA3] py-3">Nothing scheduled on your calendar today.</p>
+              <p className="text-xs text-[var(--lifeos-muted)] py-3">Nothing scheduled on your calendar today.</p>
             ) : (
               <div className="space-y-2.5 text-xs">
                 {todayEvents.map((ev) => (
-                  <div key={ev.id} className="flex items-center gap-2.5 p-2 rounded-lg bg-[#FAF5EA] dark:bg-[#141210] border border-[#181615]/20 dark:border-[#49423A]">
+                  <div key={ev.id} className="flex items-center gap-2.5 p-2.5 rounded-xl neu-inset">
                     <Clock className="w-3.5 h-3.5 text-[#2446F5] shrink-0" />
-                    <span className="font-mono font-bold tabular-nums text-[#575049] dark:text-[#B8AFA3]">
+                    <span className="font-mono font-bold tabular-nums text-[var(--lifeos-muted)]">
                       {ev.allDay ? 'All day' : `${ev.startTime || ''}${ev.endTime ? `–${ev.endTime}` : ''}`}
                     </span>
-                    <span className="font-medium text-[#181615] dark:text-[#F7F2E8] truncate">{ev.title}</span>
+                    <span className="font-medium text-[var(--lifeos-ink)] truncate">{ev.title}</span>
                   </div>
                 ))}
                 {todayRoutines.map((r) => (
-                  <div key={r.id} className="flex items-center justify-between pt-2 border-t-2 border-[#181615]/10 dark:border-[#49423A]/60">
-                    <span className="text-[#181615] dark:text-[#F7F2E8] font-bold">{r.name}</span>
+                  <div key={r.id} className="flex items-center justify-between pt-2 border-t border-[var(--neu-hairline)]">
+                    <span className="text-[var(--lifeos-ink)] font-bold">{r.name}</span>
                     <button
                       type="button"
                       onClick={() => setActiveModule('routines')}
-                      className="font-bold text-[#2446F5] dark:text-[#93A8FF] hover:underline"
+                      className="font-bold text-[#2446F5] dark:text-[#93A8FF] hover:underline whitespace-nowrap shrink-0"
                     >
                       Run ({r.steps.length} steps)
                     </button>

@@ -192,10 +192,10 @@ export function HabitsView() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181615] dark:text-[#F7F2E8]">Habits</h1>
-          <p className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--lifeos-ink)]">Habits</h1>
+          <p className="text-xs font-medium text-[var(--lifeos-muted)] mt-0.5">
             Track daily consistency, numerical targets, streaks (rest days respected), and historical logs.
           </p>
         </div>
@@ -204,7 +204,7 @@ export function HabitsView() {
             type="button"
             onClick={handleGetAiRecommendations}
             disabled={loadingRecs}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#FFF4D6] dark:bg-[#272011] text-[#181615] dark:text-[#F7F2E8] max-btn rounded-xl"
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#FFF4D6] dark:bg-[#272011] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#EA4C2B]" />
             {loadingRecs ? 'Analyzing...' : 'AI Recommend Habits'}
@@ -212,14 +212,14 @@ export function HabitsView() {
           <button
             type="button"
             onClick={() => setActiveModule('discover-habits')}
-            className="px-3.5 py-2 text-xs font-bold bg-[#FFFDF8] dark:bg-[#1C1917] text-[#181615] dark:text-[#F7F2E8] max-btn rounded-xl"
+            className="px-3.5 py-2 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
           >
             Discover Library ({HABIT_TEMPLATES.length})
           </button>
           <button
             type="button"
             onClick={() => openForm()}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#0E8A5E] hover:bg-[#0A6E4A] max-btn rounded-xl"
+            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#0E8A5E] hover:bg-[#0A6E4A] max-btn rounded-xl whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             Custom Habit
@@ -229,7 +229,7 @@ export function HabitsView() {
 
       {/* AI Recommendations Error */}
       {recsError && (
-        <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]} p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]`}>
+        <div className={`rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[3]} p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]`}>
           <span>{recsError.message}</span>
           <div className="flex items-center gap-2">
             {recsError.retryable && (
@@ -237,7 +237,7 @@ export function HabitsView() {
                 type="button"
                 disabled={loadingRecs}
                 onClick={handleGetAiRecommendations}
-                className="max-btn rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] px-3 py-1 text-xs font-bold text-[#181615] dark:text-[#FBF8F1]"
+                className="max-btn rounded-xl bg-[var(--neu-surface)] px-3 py-1 text-xs font-bold text-[var(--lifeos-ink)] whitespace-nowrap shrink-0"
               >
                 Retry
               </button>
@@ -255,34 +255,34 @@ export function HabitsView() {
 
       {/* AI Recommendations Panel */}
       {recs.length > 0 && (
-        <section className="max-card bg-[#EEF2FF] dark:bg-[#1A2038] rounded-2xl p-5 space-y-3">
+        <section className="max-card bg-[#EEF2FF] dark:bg-[#1A2038] rounded-3xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8] flex items-center gap-1.5">
+            <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)] flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-[#2446F5] dark:text-[#93A8FF]" />
               AI Personalized Habit Recommendations
             </h2>
-            <button type="button" onClick={() => setRecs([])} className="text-xs font-bold text-[#575049] dark:text-[#B8AFA3] hover:text-[#181615]">
+            <button type="button" onClick={() => setRecs([])} className="text-xs font-bold text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]">
               Dismiss
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {recs.map((rec) => (
-              <div key={rec.name} className="bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] rounded-xl p-4 space-y-2">
+              <div key={rec.name} className="bg-[var(--neu-surface)] max-card-flat rounded-2xl p-4 space-y-2">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[#2446F5] dark:text-[#93A8FF]">{rec.category} · {rec.suggestedFrequency}</div>
-                <p className="font-display font-bold text-sm text-[#181615] dark:text-[#F7F2E8]">{rec.name}</p>
-                <p className="text-xs text-[#575049] dark:text-[#B8AFA3]">{rec.reason}</p>
+                <p className="font-display font-bold text-sm text-[var(--lifeos-ink)]">{rec.name}</p>
+                <p className="text-xs text-[var(--lifeos-muted)]">{rec.reason}</p>
                 <div className="flex gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => acceptRecommendation(rec)}
-                    className="px-3.5 py-1.5 text-xs font-bold text-white bg-[#0E8A5E] hover:bg-[#0A6E4A] max-btn rounded-lg"
+                    className="px-3.5 py-1.5 text-xs font-bold text-white bg-[#0E8A5E] hover:bg-[#0A6E4A] max-btn rounded-xl whitespace-nowrap shrink-0"
                   >
-                    Accept & Add
+                    Accept &amp; Add
                   </button>
                   <button
                     type="button"
                     onClick={() => setRecs((prev) => prev.filter((r) => r.name !== rec.name))}
-                    className="px-3 py-1.5 text-xs font-bold text-[#181615] dark:text-[#F7F2E8] bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615]/30 dark:border-[#49423A] rounded-lg"
+                    className="px-3 py-1.5 text-xs font-bold text-[var(--lifeos-ink)] bg-[var(--neu-surface)] max-btn rounded-xl whitespace-nowrap shrink-0"
                   >
                     Reject
                   </button>
@@ -295,16 +295,16 @@ export function HabitsView() {
 
       {/* Controls: Date Picker & Status Filter */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] p-1 rounded-xl">
+        <div className="flex items-center gap-1.5 neu-inset p-1 rounded-2xl">
           {(['active', 'paused', 'archived'] as const).map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 text-xs font-bold capitalize rounded-lg transition-colors ${
+              className={`px-3 py-1.5 text-xs font-bold capitalize rounded-xl transition-all whitespace-nowrap shrink-0 ${
                 statusFilter === st
-                  ? 'bg-[#F4A900] text-[#181615] border-2 border-[#181615] shadow-[2px_2px_0px_#181615]'
-                  : 'text-[#575049] dark:text-[#B8AFA3] hover:text-[#181615] dark:hover:text-[#F7F2E8]'
+                  ? 'bg-[#2446F5] text-white shadow-xs'
+                  : 'text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)]'
               }`}
             >
               {st} ({habits.filter((h) => h.status === st).length})
@@ -313,7 +313,7 @@ export function HabitsView() {
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <label htmlFor="habit-checkin-date" className="font-bold text-[#181615] dark:text-[#F7F2E8]">
+          <label htmlFor="habit-checkin-date" className="font-bold text-[var(--lifeos-ink)]">
             Check-in Date:
           </label>
           <input
@@ -322,32 +322,32 @@ export function HabitsView() {
             value={selectedDate}
             max={toDateKey()}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="px-3 py-1.5 font-mono font-semibold bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] rounded-xl text-[#181615] dark:text-[#F7F2E8]"
+            className="px-3 py-1.5 font-mono font-semibold neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
           />
         </div>
       </div>
 
       {/* Habit List */}
       {visibleHabits.length === 0 ? (
-        <div className={`${cardSurface} rounded-2xl p-10 text-center space-y-3`}>
-          <p className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8]">
+        <div className={`${cardSurface} rounded-3xl p-10 text-center space-y-3`}>
+          <p className="font-display text-base font-bold text-[var(--lifeos-ink)]">
             No {statusFilter} habits yet.
           </p>
-          <p className="text-xs text-[#575049] dark:text-[#B8AFA3]">
+          <p className="text-xs text-[var(--lifeos-muted)]">
             Discover from {HABIT_TEMPLATES.length} prepopulated habits or build your own custom habit.
           </p>
           <div className="flex justify-center gap-3 pt-1">
             <button
               type="button"
               onClick={() => setActiveModule('discover-habits')}
-              className="px-4 py-2 text-xs font-bold text-white bg-[#0E8A5E] hover:bg-[#0A6E4A] max-btn rounded-xl"
+              className="px-4 py-2 text-xs font-bold text-white bg-[#0E8A5E] hover:bg-[#0A6E4A] max-btn rounded-xl whitespace-nowrap shrink-0"
             >
               Browse Discover Habits
             </button>
             <button
               type="button"
               onClick={() => openForm()}
-              className="px-4 py-2 text-xs font-bold bg-[#FFFDF8] dark:bg-[#1C1917] text-[#181615] dark:text-[#F7F2E8] max-btn rounded-xl"
+              className="px-4 py-2 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
             >
               Create Custom Habit
             </button>
@@ -365,17 +365,17 @@ export function HabitsView() {
             return (
               <div
                 key={h.id}
-                className={`${cardSurface} rounded-2xl p-4 sm:p-5 space-y-3`}
+                className={`${cardSurface} rounded-3xl p-4 sm:p-5 space-y-3`}
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="space-y-1 min-w-0">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#2446F5] dark:text-[#93A8FF]">
                       {h.category} · {h.frequency} · {h.trackingType} · {dueOnDate ? 'Scheduled' : 'Rest Day'}
                     </div>
-                    <h2 className="font-display font-bold text-base text-[#181615] dark:text-[#F7F2E8]">
+                    <h2 className="font-display font-bold text-base text-[var(--lifeos-ink)]">
                       {h.name}
                     </h2>
-                    <div className="text-xs text-[#575049] dark:text-[#B8AFA3] font-mono font-semibold tabular-nums flex flex-wrap gap-x-4 gap-y-1">
+                    <div className="text-xs text-[var(--lifeos-muted)] font-mono font-semibold tabular-nums flex flex-wrap gap-x-4 gap-y-1">
                       <span>Streak: {streaks.currentStreak}d</span>
                       <span>Best: {streaks.bestStreak}d</span>
                       <span>7d: {weeklyRate}%</span>
@@ -388,10 +388,10 @@ export function HabitsView() {
                       <button
                         type="button"
                         onClick={() => toggleHabitCheckIn(h, selectedDate)}
-                        className={`px-3.5 py-2 text-xs font-bold rounded-xl flex items-center gap-1.5 max-btn ${
+                        className={`px-3.5 py-2 text-xs font-bold rounded-xl flex items-center gap-1.5 max-btn whitespace-nowrap shrink-0 ${
                           log?.completed
                             ? 'bg-[#0E8A5E] text-white'
-                            : 'bg-[#FAF5EA] dark:bg-[#141210] text-[#181615] dark:text-[#F7F2E8]'
+                            : 'bg-[var(--neu-surface)] text-[var(--lifeos-ink)]'
                         }`}
                       >
                         <Check className="w-3.5 h-3.5" />
@@ -406,9 +406,9 @@ export function HabitsView() {
                           value={log?.value ?? 0}
                           onChange={(e) => toggleHabitCheckIn(h, selectedDate, Number(e.target.value))}
                           aria-label={`Progress value for ${h.name}`}
-                          className="w-20 px-2.5 py-1.5 text-xs font-mono font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl text-[#181615] dark:text-[#F7F2E8]"
+                          className="w-20 px-2.5 py-1.5 text-xs font-mono tabular-nums font-bold neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                         />
-                        <span className="text-xs font-mono font-semibold text-[#575049] dark:text-[#B8AFA3]">
+                        <span className="text-xs font-mono tabular-nums font-semibold text-[var(--lifeos-muted)]">
                           / {h.targetValue} {h.measurementUnit}
                         </span>
                       </div>
@@ -417,7 +417,7 @@ export function HabitsView() {
                     <button
                       type="button"
                       onClick={() => openForm(h)}
-                      className="px-3 py-1.5 text-xs font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615]/30 dark:border-[#49423A] text-[#181615] dark:text-[#F7F2E8] hover:border-[#181615] rounded-xl"
+                      className="px-3 py-1.5 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
                     >
                       Edit
                     </button>
@@ -431,7 +431,7 @@ export function HabitsView() {
                           })
                         }
                         aria-label={h.status === 'active' ? `Pause ${h.name}` : `Resume ${h.name}`}
-                        className="p-1.5 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8] rounded-lg"
+                        className="p-1.5 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)] rounded-lg"
                       >
                         {h.status === 'active' ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                       </button>
@@ -445,7 +445,7 @@ export function HabitsView() {
                         })
                       }
                       aria-label={h.status === 'archived' ? `Restore ${h.name}` : `Archive ${h.name}`}
-                      className="p-1.5 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8] rounded-lg"
+                      className="p-1.5 text-[var(--lifeos-muted)] hover:text-[var(--lifeos-ink)] rounded-lg"
                     >
                       <Archive className="w-3.5 h-3.5" />
                     </button>
@@ -453,7 +453,7 @@ export function HabitsView() {
                       type="button"
                       onClick={() => user && deleteRecord(user.uid, 'habits', h.id)}
                       aria-label={`Delete ${h.name}`}
-                      className="p-1.5 text-[#575049] hover:text-[#EA4C2B] rounded-lg"
+                      className="p-1.5 text-[var(--lifeos-muted)] hover:text-[#EA4C2B] rounded-lg"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -465,10 +465,10 @@ export function HabitsView() {
                   {heatmapDays.map((d) => {
                     const dayLog = habitLogs.find((l) => l.habitId === h.id && l.dateKey === d);
                     const isDue = isHabitDueOnDate(h, d);
-                    let cellClass = 'bg-[#E5DEC9] dark:bg-[#2A2520]';
-                    if (dayLog?.completed) cellClass = 'bg-[#0E8A5E] border border-[#181615]';
-                    else if (dayLog && dayLog.value > 0) cellClass = 'bg-[#F4A900] border border-[#181615]';
-                    else if (!isDue) cellClass = 'bg-[#FAF5EA] dark:bg-[#141210] border border-[#181615]/20 dark:border-[#49423A]';
+                    let cellClass = 'bg-slate-200 dark:bg-slate-700/60';
+                    if (dayLog?.completed) cellClass = 'bg-[#0E8A5E] shadow-xs';
+                    else if (dayLog && dayLog.value > 0) cellClass = 'bg-[#F4A900] shadow-xs';
+                    else if (!isDue) cellClass = 'neu-inset opacity-60';
                     return (
                       <button
                         key={d}
@@ -488,8 +488,8 @@ export function HabitsView() {
 
       {/* 14-Day Habit Analytics Chart */}
       {habits.some((h) => h.status === 'active') && (
-        <section className={`${cardSurface} rounded-2xl p-5`}>
-          <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8] mb-3">14-Day Habit Completion Trend</h2>
+        <section className={`${cardSurface} rounded-3xl p-5`}>
+          <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)] mb-3">14-Day Habit Completion Trend</h2>
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyChartData}>
@@ -505,43 +505,43 @@ export function HabitsView() {
 
       {/* Create / Edit Habit Modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 bg-[#181615]/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
           <div
             role="dialog"
             aria-label={editingHabit ? 'Edit Habit' : 'Create Custom Habit'}
-            className="w-full max-w-lg bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-2xl overflow-hidden"
+            className="w-full max-w-lg bg-[var(--neu-surface)] max-card rounded-3xl overflow-hidden"
           >
-            <div className="flex items-center justify-between px-6 py-4 bg-[#E7F8F0] dark:bg-[#12261D] border-b-2 border-[#181615] dark:border-[#49423A]">
-              <h2 className="font-display text-lg font-bold text-[#181615] dark:text-[#F7F2E8]">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#E7F8F0] dark:bg-[#12261D] border-b border-[var(--neu-hairline)]">
+              <h2 className="font-display text-lg font-bold text-[var(--lifeos-ink)]">
                 {editingHabit ? 'Edit Habit' : 'Create Custom Habit'}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
                 aria-label="Close habit dialog"
-                className="p-1.5 rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A]"
+                className="p-1.5 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSaveHabit} className="p-6 space-y-3.5">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Habit Name</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Habit Name</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Category</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Category</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2.5 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     {HABIT_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -551,11 +551,11 @@ export function HabitsView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Frequency</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Frequency</label>
                   <select
                     value={frequency}
                     onChange={(e) => setFrequency(e.target.value as HabitFrequency)}
-                    className="w-full px-2.5 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2.5 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     <option value="daily">Daily</option>
                     <option value="weekdays">Weekdays</option>
@@ -575,10 +575,10 @@ export function HabitsView() {
                           prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx].sort()
                         )
                       }
-                      className={`px-2.5 py-1 text-xs font-bold rounded-lg border-2 ${
+                      className={`px-2.5 py-1 text-xs font-bold rounded-xl transition-all ${
                         weekdays.includes(idx)
-                          ? 'bg-[#2446F5] text-white border-[#181615]'
-                          : 'bg-[#FAF5EA] dark:bg-[#141210] border-[#181615]/30 dark:border-[#49423A]'
+                          ? 'bg-[#2446F5] text-white shadow-xs'
+                          : 'neu-inset text-[var(--lifeos-muted)]'
                       }`}
                     >
                       {d}
@@ -588,11 +588,11 @@ export function HabitsView() {
               )}
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Tracking</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Tracking</label>
                   <select
                     value={trackingType}
                     onChange={(e) => setTrackingType(e.target.value as HabitTrackingType)}
-                    className="w-full px-2 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   >
                     <option value="boolean">Boolean</option>
                     <option value="numerical">Numerical</option>
@@ -601,45 +601,45 @@ export function HabitsView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Target</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Target</label>
                   <input
                     type="number"
                     min={1}
                     value={targetValue}
                     onChange={(e) => setTargetValue(Number(e.target.value))}
-                    className="w-full px-2 py-2 text-xs font-mono font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-mono tabular-nums font-bold neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1">Unit</label>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Unit</label>
                   <input
                     type="text"
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
-                    className="w-full px-2 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                    className="w-full px-2 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider mb-1">Personal Notes</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--lifeos-muted)] mb-1">Personal Notes</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="w-full px-3 py-2 text-xs font-medium neu-inset rounded-xl text-[var(--lifeos-ink)] outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="px-4 py-2 text-xs font-bold bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl"
+                  className="px-4 py-2 text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] max-btn rounded-xl whitespace-nowrap shrink-0"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#0E8A5E] hover:bg-[#0A6E4A] max-btn rounded-xl"
+                  className="px-5 py-2 text-xs font-bold text-white bg-[#0E8A5E] hover:bg-[#0A6E4A] max-btn rounded-xl whitespace-nowrap shrink-0"
                 >
                   Save Habit
                 </button>
