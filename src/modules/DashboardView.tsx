@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   CheckCircle2,
@@ -8,6 +9,7 @@ import {
   EyeOff,
   LayoutGrid,
   Plus,
+  RefreshCw,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -22,7 +24,7 @@ import {
 } from 'recharts';
 import { useLifeOS } from '../context/LifeOSContext';
 import { createRecord, DEFAULT_WIDGETS, makeId } from '../services/lifeosService';
-import { generateDailyBriefing } from '../services/aiService';
+import { AiServiceError, generateDailyBriefing, normalizeAiModel } from '../services/aiService';
 import type { DashboardWidgetConfig } from '../types/lifeos';
 import { getMaxCardSurface, MAX_JEWEL_HEX, MAX_JEWEL_WASHES } from '../utils/themeStyles';
 import {
@@ -56,6 +58,9 @@ export function DashboardView() {
     budgets,
     notes,
     briefings,
+    firestoreConnected,
+    refreshFirestoreConnection,
+    updatePrefs,
     setActiveModule,
     toggleHabitCheckIn,
     toggleTaskStatus,
@@ -65,6 +70,8 @@ export function DashboardView() {
   const [customizing, setCustomizing] = useState(false);
   const [newLayoutName, setNewLayoutName] = useState('');
   const [generatingBriefing, setGeneratingBriefing] = useState(false);
+  const [briefingError, setBriefingError] = useState<{ message: string; retryable: boolean } | null>(null);
+  const [reconnecting, setReconnecting] = useState(false);
 
   const todayKey = toDateKey();
   const monthKey = getMonthKey();
@@ -168,12 +175,27 @@ export function DashboardView() {
     [activeLayout.widgets]
   );
 
-  async function handleGenerateQuickBriefing() {
+  async function handleReconnectSync() {
+    setReconnecting(true);
+    try {
+      const ok = await refreshFirestoreConnection();
+      if (ok) {
+        notify('Workspace sync reconnected.');
+      } else {
+        notify('Still unable to reach cloud sync. Working from local cache.', 'error');
+      }
+    } finally {
+      setReconnecting(false);
+    }
+  }
+
+  async function handleGenerateQuickBriefing(overrideModel?: string) {
     if (!user) return;
     setGeneratingBriefing(true);
+    setBriefingError(null);
     try {
       const res = await generateDailyBriefing({
-        model: preferences.aiModel,
+        model: normalizeAiModel(overrideModel ?? preferences.aiModel),
         context: {
           todayKey,
           tasksRemaining: remainingTasks.slice(0, 20).map((t) => ({ title: t.title, priority: t.priority, dueDate: t.dueDate })),
@@ -197,7 +219,10 @@ export function DashboardView() {
       );
       notify('Daily briefing generated from your LifeOS records.');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to generate briefing.', 'error');
+      const msg = err instanceof Error ? err.message : 'Unable to generate briefing.';
+      const retryable = err instanceof AiServiceError ? err.retryable : true;
+      setBriefingError({ message: msg, retryable });
+      notify(msg, 'error');
     } finally {
       setGeneratingBriefing(false);
     }
@@ -275,14 +300,14 @@ export function DashboardView() {
   return (
     <div className="space-y-6">
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[#2446F5] dark:text-[#93A8FF] font-mono tabular-nums">
             {now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             {' · '}
             {now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#181615] dark:text-[#F7F2E8] mt-1">
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[var(--lifeos-ink)] mt-1">
             {greeting}, {ownerName}
           </h1>
         </div>
@@ -293,7 +318,7 @@ export function DashboardView() {
               value={activeLayout.id}
               onChange={(e) => switchLayout(e.target.value)}
               aria-label="Select dashboard layout"
-              className="px-3 py-2 text-xs font-bold bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615] dark:border-[#49423A] rounded-xl text-[#181615] dark:text-[#F7F2E8]"
+              className="px-3 py-2 text-xs font-bold neu-inset rounded-xl text-[var(--lifeos-ink)]"
             >
               {layouts.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -308,8 +333,8 @@ export function DashboardView() {
             onClick={() => setCustomizing((c) => !c)}
             className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl whitespace-nowrap max-btn ${
               customizing
-                ? 'bg-[#F4A900] text-[#181615]'
-                : 'bg-[#FFFDF8] dark:bg-[#1C1917] text-[#181615] dark:text-[#F7F2E8]'
+                ? 'bg-[#D99300] text-white'
+                : 'bg-[var(--neu-surface)] text-[var(--lifeos-ink)]'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -318,23 +343,46 @@ export function DashboardView() {
         </div>
       </div>
 
+      {/* Offline / Reconnect Warning Banner */}
+      {!firestoreConnected && (
+        <div
+          className={`rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[3]} p-4 flex flex-wrap items-center justify-between gap-3`}
+        >
+          <div className="flex items-start gap-2.5 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              Cloud sync is temporarily paused or offline. Changes are queued locally until the connection recovers.
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={reconnecting}
+            onClick={handleReconnectSync}
+            className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[var(--neu-surface)] px-3.5 py-1.5 text-xs font-bold text-[var(--lifeos-ink)] disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${reconnecting ? 'animate-spin' : ''}`} />
+            {reconnecting ? 'Reconnecting...' : 'Reconnect Sync'}
+          </button>
+        </div>
+      )}
+
       {/* Dashboard Customization Panel */}
       {customizing && (
-        <section className={`rounded-2xl p-5 space-y-4 ${cardSurface}`}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b-2 border-[#181615] dark:border-[#49423A]">
+        <section className={`rounded-3xl p-5 space-y-4 ${cardSurface}`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--neu-hairline)]">
             <div>
-              <h2 className="font-display text-base font-bold text-[#181615] dark:text-[#F7F2E8] flex items-center gap-2">
+              <h2 className="font-display text-base font-bold text-[var(--lifeos-ink)] flex items-center gap-2">
                 <LayoutGrid className="w-4 h-4 text-[#2446F5] dark:text-[#93A8FF]" />
-                Widget & Layout Manager
+                Widget &amp; Layout Manager
               </h2>
-              <p className="text-xs text-[#575049] dark:text-[#B8AFA3] mt-0.5">
+              <p className="text-xs text-[#5C6678] dark:text-[#9AA6B8] mt-0.5">
                 Show, hide, reorder, resize widgets, or save multiple custom dashboard layouts.
               </p>
             </div>
             <button
               type="button"
               onClick={() => updateWidgets(DEFAULT_WIDGETS)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#181615] dark:text-[#F7F2E8] bg-[#FAF5EA] dark:bg-[#141210] max-btn rounded-xl"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[var(--lifeos-ink)] bg-[var(--neu-surface)] max-btn rounded-xl"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Restore Default Layout
@@ -345,18 +393,18 @@ export function DashboardView() {
             {orderedWidgets.map((w, idx) => (
               <div
                 key={w.id}
-                className="flex items-center justify-between gap-2 p-3 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210]"
+                className="flex items-center justify-between gap-2 p-3 rounded-2xl max-card-flat"
               >
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#181615] dark:text-[#F7F2E8] truncate">{w.title}</p>
-                  <p className="text-[11px] font-medium text-[#575049] dark:text-[#B8AFA3] capitalize">{w.size}</p>
+                  <p className="text-xs font-bold text-[var(--lifeos-ink)] truncate">{w.title}</p>
+                  <p className="text-[11px] font-medium text-[#5C6678] dark:text-[#9AA6B8] capitalize">{w.size}</p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => cycleWidgetSize(w.id)}
                     aria-label={`Resize ${w.title}`}
-                    className="px-2 py-1 text-[11px] font-bold border-2 border-[#181615] dark:border-[#49423A] rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] text-[#181615] dark:text-[#F7F2E8]"
+                    className="max-btn px-2 py-1 text-[11px] font-bold rounded-lg bg-[var(--neu-surface)] text-[var(--lifeos-ink)]"
                   >
                     Size
                   </button>
@@ -365,7 +413,7 @@ export function DashboardView() {
                     disabled={idx === 0}
                     onClick={() => moveWidget(w.id, -1)}
                     aria-label={`Move ${w.title} up`}
-                    className="p-1 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8] disabled:opacity-30"
+                    className="p-1 text-[#5C6678] hover:text-[var(--lifeos-ink)] dark:text-[#9AA6B8] disabled:opacity-30"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
@@ -374,7 +422,7 @@ export function DashboardView() {
                     disabled={idx === orderedWidgets.length - 1}
                     onClick={() => moveWidget(w.id, 1)}
                     aria-label={`Move ${w.title} down`}
-                    className="p-1 text-[#575049] hover:text-[#181615] dark:text-[#B8AFA3] dark:hover:text-[#F7F2E8] disabled:opacity-30"
+                    className="p-1 text-[#5C6678] hover:text-[var(--lifeos-ink)] dark:text-[#9AA6B8] disabled:opacity-30"
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
@@ -382,7 +430,7 @@ export function DashboardView() {
                     type="button"
                     onClick={() => toggleWidgetVisibility(w.id)}
                     aria-label={w.visible ? `Hide ${w.title}` : `Show ${w.title}`}
-                    className="p-1 text-[#181615] dark:text-[#F7F2E8]"
+                    className="p-1 text-[var(--lifeos-ink)]"
                   >
                     {w.visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 opacity-45" />}
                   </button>
@@ -398,7 +446,7 @@ export function DashboardView() {
               onChange={(e) => setNewLayoutName(e.target.value)}
               placeholder="New layout name (e.g. Study Mode)"
               aria-label="New layout name"
-              className="px-3.5 py-2 text-xs font-medium bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl min-w-[220px] text-[#181615] dark:text-[#F7F2E8]"
+              className="px-3.5 py-2 text-xs font-medium neu-inset rounded-xl min-w-[220px] text-[var(--lifeos-ink)]"
             />
             <button
               type="submit"
@@ -432,29 +480,29 @@ export function DashboardView() {
                     </button>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                    <div className={`p-3.5 rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[0]}`}>
+                    <div className={`p-3.5 rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[0]}`}>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-[#2446F5] dark:text-[#93A8FF]">Tasks Remaining</p>
-                      <p className="text-2xl font-display font-extrabold tabular-nums mt-1 text-[#181615] dark:text-[#F7F2E8]">{remainingTasks.length}</p>
-                      <p className="text-[11px] font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5 tabular-nums">{completedTasksCount} completed</p>
+                      <p className="text-2xl font-display font-extrabold tabular-nums mt-1 text-[var(--lifeos-ink)]">{remainingTasks.length}</p>
+                      <p className="text-[11px] font-medium text-[#5C6678] dark:text-[#9AA6B8] mt-0.5 tabular-nums">{completedTasksCount} completed</p>
                     </div>
-                    <div className={`p-3.5 rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]}`}>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#EA4C2B] dark:text-[#FF957E]">Overdue Tasks</p>
-                      <p className={`text-2xl font-display font-extrabold tabular-nums mt-1 ${overdueTasks.length > 0 ? 'text-[#EA4C2B] dark:text-[#FF957E]' : 'text-[#181615] dark:text-[#F7F2E8]'}`}>
+                    <div className={`p-3.5 rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[3]}`}>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#E04628] dark:text-[#FF957E]">Overdue Tasks</p>
+                      <p className={`text-2xl font-display font-extrabold tabular-nums mt-1 ${overdueTasks.length > 0 ? 'text-[#E04628] dark:text-[#FF957E]' : 'text-[var(--lifeos-ink)]'}`}>
                         {overdueTasks.length}
                       </p>
-                      <p className="text-[11px] font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5">Needs attention</p>
+                      <p className="text-[11px] font-medium text-[#5C6678] dark:text-[#9AA6B8] mt-0.5">Needs attention</p>
                     </div>
-                    <div className={`p-3.5 rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[2]}`}>
+                    <div className={`p-3.5 rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[2]}`}>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-[#0E8A5E] dark:text-[#5CD6A9]">Habits Today</p>
-                      <p className="text-2xl font-display font-extrabold tabular-nums mt-1 text-[#181615] dark:text-[#F7F2E8]">
+                      <p className="text-2xl font-display font-extrabold tabular-nums mt-1 text-[var(--lifeos-ink)]">
                         {completedHabitsToday}/{dueTodayHabits.length}
                       </p>
-                      <p className="text-[11px] font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5 tabular-nums">Best streak: {habitStreaksSummary.best}d</p>
+                      <p className="text-[11px] font-medium text-[#5C6678] dark:text-[#9AA6B8] mt-0.5 tabular-nums">Best streak: {habitStreaksSummary.best}d</p>
                     </div>
-                    <div className={`p-3.5 rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[1]}`}>
+                    <div className={`p-3.5 rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[1]}`}>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-[#9A6500] dark:text-[#F4A900]">Focus Today</p>
-                      <p className="text-2xl font-display font-extrabold tabular-nums mt-1 text-[#181615] dark:text-[#F7F2E8]">{todayFocusMinutes}m</p>
-                      <p className="text-[11px] font-medium text-[#575049] dark:text-[#B8AFA3] mt-0.5 tabular-nums">{todayFocusCount} sessions</p>
+                      <p className="text-2xl font-display font-extrabold tabular-nums mt-1 text-[var(--lifeos-ink)]">{todayFocusMinutes}m</p>
+                      <p className="text-[11px] font-medium text-[#5C6678] dark:text-[#9AA6B8] mt-0.5 tabular-nums">{todayFocusCount} sessions</p>
                     </div>
                   </div>
                 </section>
@@ -598,7 +646,7 @@ export function DashboardView() {
                       <button
                         type="button"
                         disabled={generatingBriefing}
-                        onClick={handleGenerateQuickBriefing}
+                        onClick={() => handleGenerateQuickBriefing()}
                         className="text-xs font-bold text-[#EA4C2B] dark:text-[#FF957E] hover:underline disabled:opacity-50"
                       >
                         {generatingBriefing ? 'Analyzing...' : 'Refresh'}
@@ -612,13 +660,49 @@ export function DashboardView() {
                       </button>
                     </div>
                   </div>
+                  {briefingError && (
+                    <div
+                      className={`mb-3 rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[3]} p-3 space-y-2`}
+                    >
+                      <div className="flex items-start gap-2 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span>{briefingError.message}</span>
+                      </div>
+                      {briefingError.retryable && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={generatingBriefing}
+                            onClick={() => handleGenerateQuickBriefing()}
+                            className="max-btn inline-flex items-center gap-1 rounded-xl bg-[var(--neu-surface)] px-2.5 py-1 text-[11px] font-bold text-[var(--lifeos-ink)]"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            Retry
+                          </button>
+                          {normalizeAiModel(preferences.aiModel) !== 'gemini-3.5-flash-lite' && (
+                            <button
+                              type="button"
+                              disabled={generatingBriefing}
+                              onClick={async () => {
+                                await updatePrefs({ aiModel: 'gemini-3.5-flash-lite' });
+                                await handleGenerateQuickBriefing('gemini-3.5-flash-lite');
+                              }}
+                              className="max-btn inline-flex items-center gap-1 rounded-xl bg-[#2446F5] px-2.5 py-1 text-[11px] font-bold text-white"
+                            >
+                              Try Flash Lite
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {latestBriefing ? (
                     <div className="space-y-2.5 text-xs">
-                      <p className="text-[#181615] dark:text-[#F7F2E8] leading-relaxed font-medium">{latestBriefing.summary}</p>
+                      <p className="text-[var(--lifeos-ink)] leading-relaxed font-medium">{latestBriefing.summary}</p>
                       {latestBriefing.topPriorities?.length > 0 && (
-                        <div className="p-3 rounded-xl bg-[#FFF4D6] dark:bg-[#272011] border-2 border-[#181615] dark:border-[#49423A]">
-                          <p className="font-bold text-[#181615] dark:text-[#F7F2E8] mb-1">Recommended Priorities</p>
-                          <ul className="space-y-1 text-[#575049] dark:text-[#E5DEC9] list-disc pl-4">
+                        <div className={`p-3 rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[1]}`}>
+                          <p className="font-bold text-[var(--lifeos-ink)] mb-1">Recommended Priorities</p>
+                          <ul className="space-y-1 text-[#5C6678] dark:text-[#CBD5E1] list-disc pl-4">
                             {latestBriefing.topPriorities.slice(0, 3).map((p, i) => (
                               <li key={i}>{p}</li>
                             ))}
@@ -634,7 +718,7 @@ export function DashboardView() {
                       <button
                         type="button"
                         disabled={generatingBriefing}
-                        onClick={handleGenerateQuickBriefing}
+                        onClick={() => handleGenerateQuickBriefing()}
                         className="mt-3 px-4 py-2 text-xs font-bold text-white bg-[#EA4C2B] hover:bg-[#D43D1D] max-btn rounded-xl disabled:opacity-60"
                       >
                         {generatingBriefing ? 'Generating...' : 'Generate Today’s Briefing'}
@@ -718,13 +802,13 @@ export function DashboardView() {
                       Open Timer
                     </button>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#EEF2FF] dark:bg-[#1A2038] border-2 border-[#181615] dark:border-[#49423A]">
+                  <div className={`p-3.5 rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[0]}`}>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-display font-extrabold tabular-nums text-[#181615] dark:text-[#F7F2E8]">{todayFocusMinutes}</span>
+                      <span className="text-3xl font-display font-extrabold tabular-nums text-[var(--lifeos-ink)]">{todayFocusMinutes}</span>
                       <span className="text-xs font-bold text-[#2446F5] dark:text-[#93A8FF]">minutes focused today</span>
                     </div>
-                    <p className="text-xs font-medium text-[#575049] dark:text-[#B8AFA3] mt-1.5">
-                      Total completed sessions: <span className="font-mono font-bold tabular-nums text-[#181615] dark:text-[#F7F2E8]">{focusSessions.length}</span>
+                    <p className="text-xs font-medium text-[#5C6678] dark:text-[#9AA6B8] mt-1.5">
+                      Total completed sessions: <span className="font-mono font-bold tabular-nums text-[var(--lifeos-ink)]">{focusSessions.length}</span>
                     </p>
                   </div>
                 </section>

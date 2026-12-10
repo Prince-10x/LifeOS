@@ -247,8 +247,11 @@ import {
   exportSubmissionsToCsv,
   extractWikiMentions,
   isTaskBlocked,
+  buildTipTapDocFromMarkdown,
   mapFormSubmissionToDatabaseValues,
+  markdownToTipTapNodes,
   matchesAutomationConditions,
+  mergeTipTapDocContent,
   shouldSkipAutomationForLoop,
   validateFormSubmission,
 } from './workspaceLogic.ts';
@@ -436,6 +439,78 @@ describe('Phase 10 Automation Conditions & Loop Prevention', () => {
     assert.equal(shouldSkipAutomationForLoop('r1', 'evt1', visited, 1), true);
     assert.equal(shouldSkipAutomationForLoop('r1', 'evt1', visited, 0), false);
     assert.equal(shouldSkipAutomationForLoop('r1', 'evt1', visited, 0), true);
+  });
+});
+
+describe('Phase 11 Markdown to TipTap Nodes & Document Merge', () => {
+  it('converts headings, task items, bullets, blockquotes, rules, and paragraphs into valid TipTap JSON', () => {
+    const md = [
+      '# Weekly Review',
+      '> Stay focused on deep work.',
+      '- [x] Ship Phase 11',
+      '- [ ] Verify build',
+      '- Review metrics',
+      '---',
+      'Summary paragraph.',
+    ].join('\n');
+
+    const nodes = markdownToTipTapNodes(md);
+    assert.equal(nodes[0]?.type, 'heading');
+    assert.equal(nodes[0]?.attrs?.level, 1);
+    assert.equal(nodes[1]?.type, 'blockquote');
+    assert.equal(nodes[2]?.type, 'taskList');
+    assert.equal(nodes[3]?.type, 'bulletList');
+    assert.equal(nodes[4]?.type, 'horizontalRule');
+    assert.equal(nodes[5]?.type, 'paragraph');
+
+    const docJson = buildTipTapDocFromMarkdown(md);
+    const parsed = JSON.parse(docJson) as { type: string; content: unknown[] };
+    assert.equal(parsed.type, 'doc');
+    assert.equal(parsed.content.length, 6);
+  });
+
+  it('merges drafts into blank vs populated pages and replaces cleanly', () => {
+    const blankDoc = JSON.stringify({ type: 'doc', content: [{ type: 'paragraph' }] });
+    const appendedBlank = JSON.parse(mergeTipTapDocContent(blankDoc, '## Intro\nHello world', 'append')) as {
+      content: { type: string }[];
+    };
+    assert.equal(appendedBlank.content[0]?.type, 'heading');
+    assert.equal(appendedBlank.content.some((n) => n.type === 'horizontalRule'), false);
+
+    const existingDoc = JSON.stringify({
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Existing notes' }] }],
+    });
+    const appendedExisting = JSON.parse(
+      mergeTipTapDocContent(existingDoc, '- Next step', 'append')
+    ) as { content: { type: string }[] };
+    assert.equal(appendedExisting.content[0]?.type, 'paragraph');
+    assert.equal(appendedExisting.content[1]?.type, 'horizontalRule');
+    assert.equal(appendedExisting.content[2]?.type, 'bulletList');
+
+    const replaced = JSON.parse(mergeTipTapDocContent(existingDoc, 'Fresh draft', 'replace')) as {
+      content: { type: string }[];
+    };
+    assert.equal(replaced.content.length, 1);
+    assert.equal(replaced.content[0]?.type, 'paragraph');
+  });
+});
+
+import { WORKSPACE_STARTER_TEMPLATES } from '../data/workspaceTemplates.ts';
+
+describe('Articles & Essays Workspace Starter Templates', () => {
+  it('provides 3 article templates producing valid TipTap docs with readable plain text', () => {
+    const articles = WORKSPACE_STARTER_TEMPLATES.filter((t) => t.category === 'Articles & Essays');
+    assert.equal(articles.length, 3);
+
+    for (const tpl of articles) {
+      const jsonStr = tpl.buildContentJson();
+      const parsed = JSON.parse(jsonStr) as { type: string; content: unknown[] };
+      assert.equal(parsed.type, 'doc');
+      assert.ok(Array.isArray(parsed.content) && parsed.content.length >= 4);
+      const plain = jsonToPlainText(jsonStr);
+      assert.ok(countWordsFromText(plain) >= 20, `Expected rich starter copy for ${tpl.id}`);
+    }
   });
 });
 

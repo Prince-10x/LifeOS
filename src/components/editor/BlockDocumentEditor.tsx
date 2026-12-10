@@ -77,6 +77,7 @@ interface BlockDocumentEditorProps {
   databases: CustomDatabase[];
   focusMode: boolean;
   fullWidth: boolean;
+  externalSyncToken?: number;
   onSelectPage: (pageId: string) => void;
   onCreateInlineDatabase: () => Promise<string | null>;
   onAutosave: (pageId: string, nextJson: string, plainText: string, wordCount: number) => Promise<void>;
@@ -89,6 +90,7 @@ export function BlockDocumentEditor({
   databases,
   focusMode,
   fullWidth,
+  externalSyncToken = 0,
   onSelectPage,
   onCreateInlineDatabase,
   onAutosave,
@@ -120,6 +122,7 @@ export function BlockDocumentEditor({
 
   const lastSavedJsonRef = useRef(contentJson || EMPTY_TIPTAP_DOC_JSON);
   const currentPageIdRef = useRef(pageId);
+  const lastSyncTokenRef = useRef(externalSyncToken);
   const autosaveTimerRef = useRef<number | null>(null);
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -177,7 +180,7 @@ export function BlockDocumentEditor({
     editorProps: {
       attributes: {
         class:
-          'lifeos-tiptap-editor focus:outline-none min-h-[380px] text-sm sm:text-base leading-relaxed text-[#181615] dark:text-[#F7F2E8]',
+          'lifeos-tiptap-editor focus:outline-none min-h-[380px] text-sm sm:text-base leading-relaxed text-[var(--lifeos-ink)]',
       },
     },
     onUpdate: ({ editor: ed }) => {
@@ -232,17 +235,28 @@ export function BlockDocumentEditor({
     },
   });
 
-  // Reset editor document only when switching pages (or external version restore changes content when clean)
+  // Reset editor document when switching pages or when external AI/snapshot updates arrive
   useEffect(() => {
     if (!editor) return;
     if (currentPageIdRef.current !== pageId) {
       if (autosaveTimerRef.current) window.clearTimeout(autosaveTimerRef.current);
       currentPageIdRef.current = pageId;
+      lastSyncTokenRef.current = externalSyncToken;
       const next = contentJson || EMPTY_TIPTAP_DOC_JSON;
       lastSavedJsonRef.current = next;
       setLiveJson(next);
       setSaveState('saved');
       editor.commands.setContent(safeParseTipTapDoc(next), { emitUpdate: false });
+      return;
+    }
+
+    if (externalSyncToken !== lastSyncTokenRef.current && contentJson) {
+      if (autosaveTimerRef.current) window.clearTimeout(autosaveTimerRef.current);
+      lastSyncTokenRef.current = externalSyncToken;
+      lastSavedJsonRef.current = contentJson;
+      setLiveJson(contentJson);
+      setSaveState('saved');
+      editor.commands.setContent(safeParseTipTapDoc(contentJson), { emitUpdate: false });
       return;
     }
 
@@ -252,7 +266,7 @@ export function BlockDocumentEditor({
       setLiveJson(contentJson);
       editor.commands.setContent(safeParseTipTapDoc(contentJson), { emitUpdate: false });
     }
-  }, [pageId, contentJson, editor, saveState]);
+  }, [pageId, contentJson, editor, saveState, externalSyncToken]);
 
   useEffect(() => {
     return () => {
@@ -431,7 +445,7 @@ export function BlockDocumentEditor({
       >
         {/* Formatting & Block Action Toolbar */}
         {!focusMode && (
-          <div className="sticky top-14 z-20 mb-4 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8]/95 dark:bg-[#191614]/95 backdrop-blur-xs px-2.5 py-1.5 flex flex-wrap items-center gap-1 shadow-[2px_2px_0px_#181615]">
+          <div className="sticky top-14 z-20 mb-4 rounded-2xl max-card-flat px-3 py-2 flex flex-wrap items-center gap-1">
             <button
               type="button"
               onClick={() => {
@@ -447,7 +461,7 @@ export function BlockDocumentEditor({
                   selectedIndex: 0,
                 });
               }}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#2446F5] text-white text-xs font-bold mr-1"
+              className="max-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#2446F5] text-white text-xs font-bold mr-1"
               title="Insert block (/)"
             >
               <Plus className="w-3.5 h-3.5" /> Block
@@ -457,7 +471,7 @@ export function BlockDocumentEditor({
               aria-label="Convert block type"
               value={currentBlockKind}
               onChange={(e) => handleTurnInto(e.target.value)}
-              className="px-2 py-1 rounded-lg border border-[#181615]/25 dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] text-xs font-bold mr-1"
+              className="px-2.5 py-1 rounded-xl neu-inset text-xs font-bold mr-1 text-[var(--lifeos-ink)]"
             >
               <option value="p">Paragraph</option>
               <option value="h1">Heading 1</option>
@@ -709,7 +723,7 @@ export function BlockDocumentEditor({
 
         {/* Editor Canvas */}
         <div
-          className={`rounded-2xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#191614] px-5 sm:px-8 py-6 shadow-[4px_4px_0px_#181615] dark:shadow-[4px_4px_0px_#000] ${
+          className={`rounded-3xl max-card px-5 sm:px-8 py-6 ${
             focusMode ? 'max-w-3xl mx-auto w-full py-10' : ''
           }`}
         >
@@ -717,7 +731,7 @@ export function BlockDocumentEditor({
         </div>
 
         {/* Footer Word & Character Count */}
-        <div className="mt-2.5 px-2 flex items-center justify-between text-[11px] font-mono tabular-nums text-[#5E574E] dark:text-[#A9A094]">
+        <div className="mt-2.5 px-2 flex items-center justify-between text-[11px] font-mono tabular-nums text-[#5C6678] dark:text-[#9AA6B8]">
           <span>
             {wordCount} words · {charCount} chars
           </span>

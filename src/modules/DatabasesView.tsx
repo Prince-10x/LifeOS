@@ -3,6 +3,7 @@ import {
   Archive,
   Copy,
   Database,
+  LayoutTemplate,
   Plus,
   RotateCcw,
   Star,
@@ -25,6 +26,7 @@ import type { CustomDatabase, DatabaseStarterBlueprint, DatabaseView, Workspace 
 import { getMaxCardSurface } from '../utils/themeStyles';
 import { WorkspaceIcon } from '../components/workspace/workspaceAppearance';
 import { DatabaseCanvas } from '../components/database/DatabaseCanvas';
+import { UnifiedTemplateGalleryModal } from '../components/workspace/UnifiedTemplateGalleryModal';
 
 export function DatabasesView() {
   const { user, preferences, targetDatabaseId, setTargetDatabaseId, notify } = useLifeOS();
@@ -37,6 +39,7 @@ export function DatabasesView() {
   const [newName, setNewName] = useState('');
   const [selectedBlueprint, setSelectedBlueprint] = useState<DatabaseStarterBlueprint | null>(null);
   const [showTrash, setShowTrash] = useState(false);
+  const [templateGalleryOpen, setTemplateGalleryOpen] = useState(false);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
@@ -137,7 +140,15 @@ export function DatabasesView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTemplateGalleryOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FFF4D6] dark:bg-[#272011] text-xs font-bold"
+          >
+            <LayoutTemplate className="w-3.5 h-3.5 text-[#EA4C2B]" />
+            Template Gallery
+          </button>
           <button
             type="button"
             onClick={() => setShowTrash((v) => !v)}
@@ -424,6 +435,14 @@ export function DatabasesView() {
           </div>
         </div>
       )}
+
+      <UnifiedTemplateGalleryModal
+        open={templateGalleryOpen}
+        onClose={() => setTemplateGalleryOpen(false)}
+        defaultCategory="Relational Databases"
+        workspaceId={defaultWsId}
+        onDatabaseCreated={(dbId) => setSelectedDbId(dbId)}
+      />
     </div>
   );
 }

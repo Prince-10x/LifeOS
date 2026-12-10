@@ -92,12 +92,12 @@ function DraggablePageRow({
           setDropRef(el);
         }}
         style={{ paddingLeft: `${8 + Math.min(depth, 5) * 14}px`, ...style }}
-        className={`group flex items-center gap-1 pr-1.5 py-1 rounded-xl text-xs transition-colors min-h-[32px] ${
+        className={`group flex items-center gap-1 pr-1.5 py-1 rounded-xl text-xs transition-all min-h-[32px] ${
           isActive
-            ? 'bg-[#F4A900] text-[#181615] font-bold border-2 border-[#181615]'
+            ? 'bg-[#2446F5] text-white font-bold shadow-sm'
             : isOver
-              ? 'bg-[#EEF2FF] dark:bg-[#1E293B] border-2 border-[#2446F5]'
-              : 'text-[#3D3934] dark:text-[#D7CFC3] hover:bg-[#FAF5EA] dark:hover:bg-[#26221E] border-2 border-transparent'
+              ? 'bg-[#DCE5FC] dark:bg-[#222B42] text-[var(--lifeos-ink)]'
+              : 'text-[#5C6678] dark:text-[#9AA6B8] hover:bg-[var(--neu-surface-alt)] hover:text-[var(--lifeos-ink)]'
         } ${isDragging ? 'z-30 relative' : ''}`}
       >
         <button
@@ -296,15 +296,15 @@ export function PageTreeSidebar({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFDF8] dark:bg-[#191614] border-2 border-[#181615] dark:border-[#49423A] rounded-2xl overflow-hidden">
+    <div className="flex flex-col h-full max-card rounded-3xl overflow-hidden">
       {/* Workspace Switcher */}
-      <div className="p-3 border-b-2 border-[#181615] dark:border-[#49423A] bg-[#FFF4D6] dark:bg-[#221D15] space-y-2">
+      <div className="p-3.5 border-b border-[var(--neu-hairline)] space-y-2.5">
         <div className="flex items-center gap-1.5">
           <select
             aria-label="Active workspace"
             value={activeWorkspaceId}
             onChange={(e) => onSelectWorkspace(e.target.value)}
-            className="flex-1 min-w-0 rounded-lg border-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#141210] px-2 py-1.5 text-xs font-bold text-[#181615] dark:text-white"
+            className="flex-1 min-w-0 rounded-xl neu-inset px-2.5 py-1.5 text-xs font-bold text-[var(--lifeos-ink)]"
           >
             {workspaces.map((ws) => (
               <option key={ws.id} value={ws.id}>
@@ -321,7 +321,7 @@ export function PageTreeSidebar({
               }}
               aria-label="Rename active workspace"
               title="Rename workspace"
-              className="p-1.5 rounded-lg border-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#141210] hover:bg-[#FAF5EA]"
+              className="max-btn p-1.5 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)]"
             >
               <Edit3 className="w-3.5 h-3.5" />
             </button>
@@ -331,7 +331,7 @@ export function PageTreeSidebar({
             onClick={() => setCreatingWs((v) => !v)}
             aria-label="Create new workspace"
             title="New workspace"
-            className="p-1.5 rounded-lg border-2 border-[#181615] dark:border-[#49423A] bg-[#F4A900] text-[#181615]"
+            className="max-btn p-1.5 rounded-xl bg-[#D99300] text-white"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
@@ -352,11 +352,11 @@ export function PageTreeSidebar({
               value={wsRenameInput}
               onChange={(e) => setWsRenameInput(e.target.value)}
               placeholder="Workspace name"
-              className="flex-1 min-w-0 rounded-lg border-2 border-[#181615] dark:border-[#49423A] bg-white dark:bg-[#141210] px-2 py-1 text-xs"
+              className="flex-1 min-w-0 rounded-xl neu-inset px-2.5 py-1 text-xs text-[var(--lifeos-ink)]"
             />
             <button
               type="submit"
-              className="px-2.5 py-1 rounded-lg bg-[#2446F5] text-white text-xs font-bold border-2 border-[#181615]"
+              className="max-btn px-2.5 py-1 rounded-xl bg-[#2446F5] text-white text-xs font-bold"
             >
               Save
             </button>
@@ -379,11 +379,11 @@ export function PageTreeSidebar({
               value={newWsName}
               onChange={(e) => setNewWsName(e.target.value)}
               placeholder="New workspace name..."
-              className="flex-1 min-w-0 rounded-lg border-2 border-[#181615] dark:border-[#49423A] bg-white dark:bg-[#141210] px-2 py-1 text-xs"
+              className="flex-1 min-w-0 rounded-xl neu-inset px-2.5 py-1 text-xs text-[var(--lifeos-ink)]"
             />
             <button
               type="submit"
-              className="px-2.5 py-1 rounded-lg bg-[#0E8A5E] text-white text-xs font-bold border-2 border-[#181615]"
+              className="max-btn px-2.5 py-1 rounded-xl bg-[#0E8A5E] text-white text-xs font-bold"
             >
               Add
             </button>
@@ -394,7 +394,7 @@ export function PageTreeSidebar({
           <button
             type="button"
             onClick={() => onCreatePage(null, false)}
-            className="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#2446F5] text-white text-xs font-bold border-2 border-[#181615] shadow-[2px_2px_0px_#181615] hover:opacity-95"
+            className="max-btn flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#2446F5] text-white text-xs font-bold"
           >
             <Plus className="w-3.5 h-3.5" />
             New Page
@@ -404,7 +404,7 @@ export function PageTreeSidebar({
             onClick={() => onCreatePage(null, true)}
             title="New Private Page"
             aria-label="New Private Page"
-            className="px-2.5 py-1.5 rounded-xl bg-[#FFFDF8] dark:bg-[#141210] text-[#181615] dark:text-[#F7F2E8] text-xs font-bold border-2 border-[#181615] dark:border-[#49423A] flex items-center gap-1"
+            className="max-btn px-2.5 py-1.5 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)] text-xs font-bold flex items-center gap-1"
           >
             <Lock className="w-3 h-3" />
           </button>
@@ -436,8 +436,8 @@ export function PageTreeSidebar({
                     onClick={() => onSelectPage(p.id)}
                     className={`w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs text-left ${
                       activePageId === p.id
-                        ? 'bg-[#F4A900] text-[#181615] font-bold border-2 border-[#181615]'
-                        : 'hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'
+                        ? 'bg-[#2446F5] text-white font-bold shadow-sm'
+                        : 'hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-ink)]'
                     }`}
                   >
                     <WorkspaceIcon name={p.icon} className="w-3.5 h-3.5 shrink-0" />
@@ -550,8 +550,8 @@ export function PageTreeSidebar({
                       onClick={() => onSelectPage(p.id)}
                       className={`flex-1 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs text-left ${
                         activePageId === p.id
-                          ? 'bg-[#F4A900] text-[#181615] font-bold border-2 border-[#181615]'
-                          : 'hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'
+                          ? 'bg-[#2446F5] text-white font-bold shadow-sm'
+                          : 'hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-ink)]'
                       }`}
                     >
                       <WorkspaceIcon name={p.icon} className="w-3.5 h-3.5 shrink-0" />
@@ -659,14 +659,14 @@ export function PageTreeSidebar({
 
       {/* Page Action Popover Modal */}
       {actionPage && (
-        <div className="fixed inset-0 z-50 bg-[#181615]/50 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-2xl p-4 space-y-3">
+        <div className="fixed inset-0 z-50 bg-black/35 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-sm max-card-deep rounded-3xl p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="font-display font-bold text-sm truncate">{actionPage.title}</h4>
+              <h4 className="font-display font-bold text-sm truncate text-[var(--lifeos-ink)]">{actionPage.title}</h4>
               <button
                 type="button"
                 onClick={() => setActionPage(null)}
-                className="text-xs font-bold px-2 py-1 rounded-lg border border-[#181615]/20"
+                className="max-btn text-xs font-bold px-2.5 py-1 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)]"
               >
                 Close
               </button>
@@ -679,9 +679,9 @@ export function PageTreeSidebar({
                   await onToggleFavorite(actionPage);
                   setActionPage(null);
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] font-semibold hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+                className="max-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--neu-surface)] font-semibold text-[var(--lifeos-ink)]"
               >
-                <Star className="w-3.5 h-3.5 text-[#F4A900]" />
+                <Star className="w-3.5 h-3.5 text-[#D99300]" />
                 {actionPage.isFavorite ? 'Unstar' : 'Favorite'}
               </button>
               <button
@@ -690,7 +690,7 @@ export function PageTreeSidebar({
                   await onDuplicatePage(actionPage);
                   setActionPage(null);
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] font-semibold hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+                className="max-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--neu-surface)] font-semibold text-[var(--lifeos-ink)]"
               >
                 <Copy className="w-3.5 h-3.5" />
                 Duplicate
@@ -701,7 +701,7 @@ export function PageTreeSidebar({
                   await onToggleArchive(actionPage);
                   setActionPage(null);
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] font-semibold hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+                className="max-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--neu-surface)] font-semibold text-[var(--lifeos-ink)]"
               >
                 <Archive className="w-3.5 h-3.5" />
                 {actionPage.isArchived ? 'Unarchive' : 'Archive'}
@@ -712,15 +712,15 @@ export function PageTreeSidebar({
                   await onSoftDeletePage(actionPage);
                   setActionPage(null);
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-[#181615] text-[#EA4C2B] font-semibold hover:bg-[#FFEBE5]"
+                className="max-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--neu-surface)] text-[#E04628] font-semibold"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Move to Trash
               </button>
             </div>
 
-            <div className="pt-2 border-t border-[#181615]/15 dark:border-[#49423A] space-y-2">
-              <label className="flex items-center gap-1.5 text-xs font-bold">
+            <div className="pt-2 border-t border-[var(--neu-hairline)] space-y-2">
+              <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--lifeos-ink)]">
                 <FolderInput className="w-3.5 h-3.5" />
                 Move / Nest Under Parent
               </label>
@@ -728,7 +728,7 @@ export function PageTreeSidebar({
                 <select
                   value={moveTargetId}
                   onChange={(e) => setMoveTargetId(e.target.value)}
-                  className="flex-1 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-2.5 py-1.5 text-xs"
+                  className="flex-1 rounded-xl neu-inset px-2.5 py-1.5 text-xs text-[var(--lifeos-ink)]"
                 >
                   <option value="">Workspace Root</option>
                   {workspacePages
@@ -750,7 +750,7 @@ export function PageTreeSidebar({
                     await onMovePage(actionPage.id, moveTargetId || null, 0);
                     setActionPage(null);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-[#2446F5] text-white text-xs font-bold border-2 border-[#181615]"
+                  className="max-btn px-3 py-1.5 rounded-xl bg-[#2446F5] text-white text-xs font-bold"
                 >
                   Move
                 </button>

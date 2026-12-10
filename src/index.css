@@ -6,20 +6,46 @@
   :root {
     --lifeos-accent: #2446f5;
     --lifeos-accent-hover: #1b36c7;
-    --lifeos-accent-soft: #eef2ff;
-    --lifeos-coral: #ea4c2b;
-    --lifeos-marigold: #f4a900;
+    --lifeos-accent-soft: #e2e8fb;
+    --lifeos-coral: #e04628;
+    --lifeos-marigold: #d99300;
     --lifeos-emerald: #0e8a5e;
     --lifeos-plum: #7c2ae8;
-    --lifeos-ink: #181615;
-    --lifeos-paper: #faf5ea;
+    --lifeos-ink: #1a2130;
+    --lifeos-paper: #e8edf5;
+    --neu-bg: #e8edf5;
+    --neu-surface: #ecf0f7;
+    --neu-surface-alt: #e3e9f2;
+    --neu-shadow-dark: rgba(163, 177, 198, 0.62);
+    --neu-shadow-light: rgba(255, 255, 255, 0.92);
+    --neu-border: rgba(255, 255, 255, 0.65);
+    --neu-hairline: rgba(148, 163, 184, 0.28);
     --lifeos-font-scale: 1;
+  }
+
+  .dark {
+    --lifeos-ink: #eef2f7;
+    --lifeos-paper: #1e222a;
+    --neu-bg: #1e222a;
+    --neu-surface: #232832;
+    --neu-surface-alt: #1a1e25;
+    --neu-shadow-dark: rgba(11, 13, 18, 0.78);
+    --neu-shadow-light: rgba(48, 55, 69, 0.56);
+    --neu-border: rgba(255, 255, 255, 0.06);
+    --neu-hairline: rgba(255, 255, 255, 0.08);
   }
 
   html {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     font-size: calc(16px * var(--lifeos-font-scale, 1));
     scroll-behavior: smooth;
+    background-color: var(--neu-bg);
+    color: var(--lifeos-ink);
+  }
+
+  body {
+    background-color: var(--neu-bg);
+    color: var(--lifeos-ink);
   }
 
   h1, h2, h3, h4, .font-display {
@@ -33,63 +59,122 @@
   }
 }
 
-/* Maximalist archival dot-grid backdrop */
+/* Soft-UI Neumorphic Canvas */
 .max-canvas {
-  background-color: #faf5ea;
-  background-image: radial-gradient(#d8cfbc 1.15px, transparent 1.15px);
-  background-size: 22px 22px;
+  background-color: var(--neu-bg);
+  background-image: radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.42), transparent 45%),
+    radial-gradient(circle at 82% 85%, rgba(196, 208, 226, 0.25), transparent 50%);
 }
 
 .dark .max-canvas {
-  background-color: #141210;
-  background-image: radial-gradient(#2d2823 1.15px, transparent 1.15px);
-  background-size: 22px 22px;
+  background-color: var(--neu-bg);
+  background-image: radial-gradient(circle at 18% 12%, rgba(56, 65, 84, 0.25), transparent 45%),
+    radial-gradient(circle at 82% 85%, rgba(11, 13, 18, 0.4), transparent 50%);
 }
 
-/* Print-house tactile panel & button elevation */
+/* Neumorphic Raised Surface */
 .max-card {
-  border: 2px solid #181615;
-  box-shadow: 4px 4px 0px 0px #181615;
-  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: var(--neu-surface);
+  border: 1px solid var(--neu-border);
+  box-shadow:
+    8px 8px 18px var(--neu-shadow-dark),
+    -8px -8px 18px var(--neu-shadow-light);
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms ease;
 }
 
-.dark .max-card {
-  border: 2px solid #49423a;
-  box-shadow: 4px 4px 0px 0px #000000;
+.max-card-flat {
+  background-color: var(--neu-surface);
+  border: 1px solid var(--neu-hairline);
+  box-shadow:
+    4px 4px 10px var(--neu-shadow-dark),
+    -4px -4px 10px var(--neu-shadow-light);
+}
+
+.max-card-deep {
+  background-color: var(--neu-surface);
+  border: 1px solid var(--neu-border);
+  box-shadow:
+    12px 12px 26px var(--neu-shadow-dark),
+    -12px -12px 24px var(--neu-shadow-light);
 }
 
 .max-card-interactive:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 6px 6px 0px 0px #181615;
+  transform: translateY(-2px);
+  box-shadow:
+    11px 11px 24px var(--neu-shadow-dark),
+    -11px -11px 24px var(--neu-shadow-light);
 }
 
-.dark .max-card-interactive:hover {
-  box-shadow: 6px 6px 0px 0px #000000;
+/* Recessed Neumorphic Well (inputs, tracks, segmented bars) */
+.neu-inset {
+  background-color: var(--neu-surface-alt);
+  border: 1px solid var(--neu-hairline);
+  box-shadow:
+    inset 4px 4px 9px var(--neu-shadow-dark),
+    inset -4px -4px 9px var(--neu-shadow-light);
 }
 
+/* Extruded Tactile Neumorphic Button */
 .max-btn {
-  border: 2px solid #181615;
-  box-shadow: 3px 3px 0px 0px #181615;
-  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    4px 4px 10px var(--neu-shadow-dark),
+    -4px -4px 10px var(--neu-shadow-light);
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 140ms ease;
 }
 
 .dark .max-btn {
-  border: 2px solid #49423a;
-  box-shadow: 3px 3px 0px 0px #000000;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .max-btn:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0px 0px #181615;
-}
-
-.dark .max-btn:hover:not(:disabled) {
-  box-shadow: 4px 4px 0px 0px #000000;
+  transform: translateY(-1px);
+  box-shadow:
+    6px 6px 14px var(--neu-shadow-dark),
+    -6px -6px 14px var(--neu-shadow-light);
 }
 
 .max-btn:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 0px 0px 0px 0px #181615;
+  transform: translateY(1px);
+  box-shadow:
+    inset 3px 3px 7px rgba(0, 0, 0, 0.22),
+    inset -2px -2px 6px rgba(255, 255, 255, 0.28);
+}
+
+/* Keyboard keycap styling */
+.neu-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  padding: 0.12rem 0.42rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.25;
+  border-radius: 0.45rem;
+  background-color: var(--neu-surface);
+  color: var(--lifeos-ink);
+  border: 1px solid var(--neu-hairline);
+  box-shadow:
+    2px 2px 4px var(--neu-shadow-dark),
+    -2px -2px 4px var(--neu-shadow-light);
+}
+
+/* Global focus ring for accessibility */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--lifeos-accent);
+  outline-offset: 2px;
 }
 
 /* Custom subtle scrollbars */
@@ -103,12 +188,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(24, 22, 21, 0.25);
-  border-radius: 3px;
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 999px;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(247, 242, 232, 0.22);
+  background: rgba(148, 163, 184, 0.28);
 }
 
 /* Tiptap / ProseMirror document typography */
@@ -171,32 +256,39 @@
 }
 
 .lifeos-tiptap-editor blockquote {
-  border-left: 4px solid #f4a900;
-  padding-left: 0.9rem;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--neu-surface-alt);
+  box-shadow:
+    inset 3px 3px 6px var(--neu-shadow-dark),
+    inset -3px -3px 6px var(--neu-shadow-light);
   font-style: italic;
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
 .lifeos-tiptap-editor pre {
-  background: #181615;
-  color: #f7f2e8;
-  border-radius: 0.75rem;
+  background: #171b22;
+  color: #eef2f7;
+  border-radius: 0.85rem;
   padding: 0.9rem 1rem;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.825rem;
   overflow-x: auto;
+  box-shadow:
+    inset 3px 3px 8px rgba(0, 0, 0, 0.5),
+    inset -2px -2px 6px rgba(255, 255, 255, 0.05);
 }
 
 .lifeos-tiptap-editor code {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.85em;
-  background: rgba(24, 22, 21, 0.08);
+  background: rgba(100, 116, 139, 0.14);
   padding: 0.1rem 0.35rem;
-  border-radius: 0.3rem;
+  border-radius: 0.35rem;
 }
 
 .dark .lifeos-tiptap-editor code {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .lifeos-tiptap-editor pre code {
@@ -212,30 +304,32 @@
 
 .lifeos-tiptap-editor th,
 .lifeos-tiptap-editor td {
-  border: 1.5px solid rgba(24, 22, 21, 0.25);
+  border: 1px solid var(--neu-hairline);
   padding: 0.45rem 0.65rem;
   text-align: left;
   vertical-align: top;
 }
 
-.dark .lifeos-tiptap-editor th,
-.dark .lifeos-tiptap-editor td {
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
 .lifeos-tiptap-editor th {
-  background: #fff4d6;
+  background: rgba(36, 70, 245, 0.08);
   font-weight: 700;
 }
 
 .dark .lifeos-tiptap-editor th {
-  background: #272011;
+  background: rgba(59, 130, 246, 0.15);
 }
 
 .lifeos-tiptap-editor p.is-editor-empty:first-child::before {
-  color: #8c8276;
+  color: #7c8798;
   content: attr(data-placeholder);
   float: left;
   height: 0;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .max-card,
+  .max-btn {
+    transition: none;
+  }
 }

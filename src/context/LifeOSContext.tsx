@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth, testConnection } from '../firebase';
-import { checkServerHealth, type AiHealthStatus } from '../services/aiService';
+import { checkServerHealth, DEFAULT_AI_MODEL, normalizeAiModel, type AiHealthStatus } from '../services/aiService';
 import {
   createDefaultPreferences,
   createRecord,
@@ -16,7 +16,13 @@ import {
   updateRecord,
   updateUserProfileRecord,
 } from '../services/lifeosService';
-import { createWorkspacePage, ensureDefaultWorkspace } from '../services/workspaceService';
+import {
+  createCustomDatabase,
+  createDatabaseRecord,
+  createWorkspacePage,
+  ensureDefaultWorkspace,
+  fetchLinkedDatabaseRecords,
+} from '../services/workspaceService';
 import type {
   AiActionLog,
   AiConversation,
@@ -124,6 +130,7 @@ interface LifeOSContextValue {
   setTargetDatabaseId: (id: string | null) => void;
   openDatabase: (databaseId: string) => void;
   firestoreConnected: boolean;
+  refreshFirestoreConnection: () => Promise<boolean>;
   toast: { message: string; type: 'success' | 'error' } | null;
   notify: (message: string, type?: 'success' | 'error') => void;
   // Timer
@@ -141,7 +148,9 @@ interface LifeOSContextValue {
   toggleHabitCheckIn: (habit: Habit, dateKey: string, value?: number, note?: string) => Promise<void>;
   toggleFavouriteHabit: (templateId: string) => Promise<void>;
   toggleTaskStatus: (task: Task) => Promise<void>;
-  executeAiAction: (action: AiProposedAction) => Promise<{ ok: boolean; error?: string }>;
+  executeAiAction: (
+    action: AiProposedAction
+  ) => Promise<{ ok: boolean; error?: string; createdId?: string; targetModule?: ModuleId }>;
   runAutomationsForTrigger: (params: {
     triggerType: AutomationTriggerType;
     targetScope: AutomationRule['targetScope'];
@@ -210,7 +219,7 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
     checked: false,
     status: 'checking',
     aiConfigured: true,
-    defaultModel: 'gemini-3.6-flash',
+    defaultModel: DEFAULT_AI_MODEL,
   });
   const [activeModule, setActiveModuleState] = useState<ModuleId>('dashboard');
   const [targetWorkspacePageId, setTargetWorkspacePageId] = useState<string | null>(null);
@@ -229,6 +238,12 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
         error: err instanceof Error ? err.message : 'Unable to reach AI health endpoint.',
       });
     }
+  }, []);
+
+  const refreshFirestoreConnection = useCallback(async () => {
+    const ok = await testConnection();
+    setFirestoreConnected(ok);
+    return ok;
   }, []);
 
   const openWorkspacePage = useCallback((pageId: string) => {
@@ -290,7 +305,9 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setAuthReady(true);
-      if (!u) {
+      if (u) {
+        refreshAiHealth();
+      } else {
         defaultAppliedRef.current = false;
       }
     });
@@ -432,7 +449,11 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
 
   const preferences = useMemo<UserPreferences>(() => {
     const uid = user?.uid || '';
-    return prefsList[0] ?? createDefaultPreferences(uid);
+    const base = prefsList[0] ?? createDefaultPreferences(uid);
+    return {
+      ...base,
+      aiModel: normalizeAiModel(base.aiModel),
+    };
   }, [prefsList, user?.uid]);
 
   useEffect(() => {
@@ -702,16 +723,22 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
   }, [user, timer, resetTimer, notify]);
 
   const executeAiAction = useCallback(
-    async (action: AiProposedAction): Promise<{ ok: boolean; error?: string }> => {
+    async (
+      action: AiProposedAction
+    ): Promise<{ ok: boolean; error?: string; createdId?: string; targetModule?: ModuleId }> => {
       if (!user) return { ok: false, error: 'Not authenticated' };
       const uid = user.uid;
       try {
         const args = action.args || {};
         let summary = `${action.name}`;
+        let createdId: string | undefined;
+        let targetModule: ModuleId | undefined;
 
         if (action.name === 'create_task') {
           const title = String(args.title || 'Untitled Task').slice(0, 200);
-          await createRecord(uid, 'tasks', makeId('tsk'), {
+          createdId = makeId('tsk');
+          targetModule = 'tasks';
+          await createRecord(uid, 'tasks', createdId, {
             title,
             description: String(args.description || '').slice(0, 1500),
             priority: ['Low', 'Medium', 'High', 'Urgent'].includes(String(args.priority))
@@ -734,7 +761,9 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
           const tracking = ['boolean', 'numerical', 'duration', 'quantity'].includes(String(args.trackingType))
             ? args.trackingType
             : 'boolean';
-          await createRecord(uid, 'habits', makeId('hab'), {
+          createdId = makeId('hab');
+          targetModule = 'habits';
+          await createRecord(uid, 'habits', createdId, {
             name,
             description: String(args.description || '').slice(0, 800),
             category: String(args.category || 'Personal Development').slice(0, 80),
@@ -761,7 +790,9 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
                 completed: false,
               }))
             : [];
-          await createRecord(uid, 'goals', makeId('gol'), {
+          createdId = makeId('gol');
+          targetModule = 'goals';
+          await createRecord(uid, 'goals', createdId, {
             title,
             description: String(args.description || '').slice(0, 1200),
             category: String(args.category || 'Personal development').slice(0, 80),
@@ -778,7 +809,9 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
         } else if (action.name === 'create_calendar_event') {
           const title = String(args.title || 'Scheduled Event').slice(0, 160);
           const allowedTypes = ['event', 'deadline', 'reminder', 'study', 'workout', 'appointment', 'timeblock', 'routine'];
-          await createRecord(uid, 'calendar_events', makeId('evt'), {
+          createdId = makeId('evt');
+          targetModule = 'calendar';
+          await createRecord(uid, 'calendar_events', createdId, {
             title,
             eventType: allowedTypes.includes(String(args.eventType)) ? args.eventType : 'event',
             date: typeof args.date === 'string' && args.date.length === 10 ? args.date : toDateKey(),
@@ -792,7 +825,9 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
           summary = `Scheduled event: ${title}`;
         } else if (action.name === 'create_note') {
           const title = String(args.title || 'AI Note').slice(0, 200);
-          await createRecord(uid, 'notes', makeId('not'), {
+          createdId = makeId('not');
+          targetModule = 'notes';
+          await createRecord(uid, 'notes', createdId, {
             title,
             content: String(args.content || '').slice(0, 20000),
             folder: String(args.folder || 'Personal').slice(0, 80),
@@ -803,7 +838,13 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
           summary = `Saved note: ${title}`;
         } else if (action.name === 'create_workspace_page') {
           const title = String(args.title || 'AI Workspace Page').slice(0, 240);
-          const bodyParagraphs = String(args.body || '')
+          const rawBody =
+            typeof args.content === 'string' && args.content.trim()
+              ? args.content
+              : typeof args.body === 'string'
+              ? args.body
+              : '';
+          const bodyParagraphs = rawBody
             .split(/\n+/)
             .map((line) => line.trim())
             .filter(Boolean)
@@ -812,6 +853,9 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
               type: 'paragraph',
               content: [{ type: 'text', text: line.slice(0, 2000) }],
             }));
+          const tags = Array.isArray(args.tags)
+            ? args.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 10)
+            : [];
 
           const wsId =
             workspaces[0]?.id || (await ensureDefaultWorkspace(uid, workspaces)) || makeId('ws');
@@ -823,14 +867,163 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
             ],
           });
 
-          await createWorkspacePage(uid, {
+          createdId = await createWorkspacePage(uid, {
             workspaceId: wsId,
             title,
             icon: String(args.icon || 'file').slice(0, 40),
             contentJson,
             order: workspacePages.length,
+            tags,
           });
+          targetModule = 'workspace';
           summary = `Created workspace page: ${title}`;
+        } else if (action.name === 'create_project') {
+          const name = String(args.name || args.title || 'New Project').trim().slice(0, 160) || 'New Project';
+          const milestones = Array.isArray(args.milestones)
+            ? args.milestones
+                .map((m) => String(m).trim())
+                .filter(Boolean)
+                .slice(0, 15)
+                .map((m, idx) => ({
+                  id: `pms_${idx}_${Date.now()}`,
+                  title: m.slice(0, 160),
+                  completed: false,
+                }))
+            : [];
+          const tags = Array.isArray(args.tags)
+            ? args.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 12)
+            : [];
+          const estHours = Number(args.estimatedHours);
+          createdId = makeId('prj');
+          targetModule = 'projects';
+          await createRecord(uid, 'projects', createdId, {
+            name,
+            description: String(args.description || '').slice(0, 1500),
+            startDate: toDateKey(),
+            deadline: typeof args.deadline === 'string' && args.deadline.length >= 10 ? args.deadline.slice(0, 10) : '',
+            priority: ['Low', 'Medium', 'High', 'Urgent'].includes(String(args.priority))
+              ? args.priority
+              : 'Medium',
+            status: ['Planning', 'Active', 'On Hold', 'Completed', 'Archived'].includes(String(args.status))
+              ? args.status
+              : 'Active',
+            milestones,
+            ...(Number.isFinite(estHours) && estHours > 0 ? { estimatedHours: estHours } : {}),
+            actualHours: 0,
+            tags,
+            notes: '',
+            archived: false,
+          });
+          summary = `Created project: ${name}`;
+        } else if (action.name === 'add_database_record') {
+          const activeDbs = customDatabases.filter((d) => !d.isDeleted && !d.isArchived);
+          const dbIdArg = typeof args.databaseId === 'string' ? args.databaseId.trim() : '';
+          const dbNameArg = typeof args.databaseName === 'string' ? args.databaseName.trim().toLowerCase() : '';
+
+          let targetDb =
+            (dbIdArg ? activeDbs.find((d) => d.id === dbIdArg) : undefined) ??
+            (dbNameArg ? activeDbs.find((d) => d.name.toLowerCase() === dbNameArg) : undefined) ??
+            (dbNameArg ? activeDbs.find((d) => d.name.toLowerCase().includes(dbNameArg)) : undefined);
+
+          if (!targetDb) {
+            const wsId =
+              workspaces[0]?.id || (await ensureDefaultWorkspace(uid, workspaces)) || makeId('ws');
+            const newDbName =
+              (typeof args.databaseName === 'string' && args.databaseName.trim().slice(0, 120)) ||
+              'AI Records Database';
+            const autoDbId = await createCustomDatabase(uid, {
+              workspaceId: wsId,
+              name: newDbName,
+              description: 'Created automatically by LifeOS Assistant',
+            });
+            targetDb = {
+              id: autoDbId,
+              ownerId: uid,
+              workspaceId: wsId,
+              name: newDbName,
+              icon: 'database',
+              isInline: false,
+              isFavorite: false,
+              isArchived: false,
+              isDeleted: false,
+            };
+          }
+
+          const { properties, records } = await fetchLinkedDatabaseRecords(uid, targetDb.id);
+          const sortedProps = [...properties].sort((a, b) => a.order - b.order);
+          const values: Record<string, string | number | boolean | string[] | null> = {};
+
+          const titleText = String(args.title || args.name || 'Untitled Record').trim().slice(0, 200);
+          const titleProp = sortedProps.find((p) => p.type === 'title') ?? sortedProps[0];
+          if (titleProp) {
+            values[titleProp.id] = titleText;
+          }
+
+          let parsedExtra: Record<string, unknown> = {};
+          if (typeof args.fieldsJson === 'string' && args.fieldsJson.trim()) {
+            try {
+              const obj = JSON.parse(args.fieldsJson);
+              if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+                parsedExtra = obj as Record<string, unknown>;
+              }
+            } catch {
+              // ignore malformed optional JSON
+            }
+          } else if (args.fields && typeof args.fields === 'object' && !Array.isArray(args.fields)) {
+            parsedExtra = args.fields as Record<string, unknown>;
+          }
+
+          if (typeof args.status === 'string' && args.status.trim()) {
+            const statusProp = sortedProps.find((p) => p.type === 'status' || p.type === 'select');
+            if (statusProp) {
+              const wanted = args.status.trim().toLowerCase();
+              const matchedOpt = statusProp.config?.options?.find(
+                (o) => o.label.toLowerCase() === wanted || o.id.toLowerCase() === wanted
+              );
+              values[statusProp.id] = matchedOpt ? matchedOpt.label : args.status.trim().slice(0, 80);
+            }
+          }
+
+          if (typeof args.date === 'string' && args.date.trim()) {
+            const dateProp = sortedProps.find((p) => p.type === 'date');
+            if (dateProp) {
+              values[dateProp.id] = args.date.trim().slice(0, 20);
+            }
+          }
+
+          for (const [key, rawVal] of Object.entries(parsedExtra)) {
+            const prop = sortedProps.find((p) => p.name.trim().toLowerCase() === key.trim().toLowerCase());
+            if (!prop || rawVal === undefined || rawVal === null) continue;
+            if (prop.type === 'checkbox') {
+              values[prop.id] = Boolean(rawVal);
+            } else if (prop.type === 'number') {
+              const num = Number(rawVal);
+              if (Number.isFinite(num)) values[prop.id] = num;
+            } else if (prop.type === 'multi_select') {
+              values[prop.id] = Array.isArray(rawVal)
+                ? rawVal.map((x) => String(x).trim()).filter(Boolean).slice(0, 15)
+                : String(rawVal)
+                    .split(',')
+                    .map((x) => x.trim())
+                    .filter(Boolean)
+                    .slice(0, 15);
+            } else {
+              values[prop.id] = String(rawVal).slice(0, 500);
+            }
+          }
+
+          const notesStr = typeof args.notes === 'string' && args.notes.trim() ? args.notes.trim() : '';
+          const notesJson = notesStr
+            ? JSON.stringify({
+                type: 'doc',
+                content: [{ type: 'paragraph', content: [{ type: 'text', text: notesStr.slice(0, 4000) }] }],
+              })
+            : undefined;
+
+          await createDatabaseRecord(uid, targetDb.id, values, records.length, notesJson);
+          createdId = targetDb.id;
+          targetModule = 'databases';
+          summary = `Added "${titleText}" to database "${targetDb.name}"`;
         } else {
           return { ok: false, error: `Unsupported action: ${action.name}` };
         }
@@ -843,7 +1036,7 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
           { hasUpdatedAt: false }
         );
         notify(summary, 'success');
-        return { ok: true };
+        return { ok: true, createdId, targetModule };
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Database write failed';
         try {
@@ -861,7 +1054,7 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: msg };
       }
     },
-    [user, preferences.accentColor, notify, workspaces, workspacePages.length]
+    [user, preferences.accentColor, notify, workspaces, workspacePages.length, customDatabases]
   );
 
   const value: LifeOSContextValue = {
@@ -911,6 +1104,7 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
     setTargetDatabaseId,
     openDatabase,
     firestoreConnected,
+    refreshFirestoreConnection,
     toast,
     notify,
     timer,

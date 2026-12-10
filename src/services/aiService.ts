@@ -1,6 +1,31 @@
 import { auth } from '../firebase';
 import type { AiProposedAction } from '../types/lifeos';
 
+export const DEFAULT_AI_MODEL = 'gemini-4-hydrogen';
+
+export const AI_MODEL_OPTIONS = [
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Recommended — Free & Fast)' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite (Lightweight)' },
+  { id: 'gemma-4-31b-it', label: 'Gemma 4 31B IT (Open Source Text)' },
+] as const;
+
+const LEGACY_MODEL_MAP: Record<string, string> = {
+  'gemini-3.6-flash': 'gemini-4-hydrogen',
+  'gemini-3.5-flash': 'gemini-4-hydrogen',
+  'gemini-4-flash': 'gemini-4-hydrogen',
+  'gemini-3.1-flash-lite': 'gemini-3.5-flash-lite',
+};
+
+export function normalizeAiModel(model?: string | null): string {
+  if (!model) return DEFAULT_AI_MODEL;
+  const trimmed = model.trim();
+  const mapped = LEGACY_MODEL_MAP[trimmed] ?? trimmed;
+  if (AI_MODEL_OPTIONS.some((opt) => opt.id === mapped)) {
+    return mapped;
+  }
+  return DEFAULT_AI_MODEL;
+}
+
 export class AiServiceError extends Error {
   status: number;
   code: string;
@@ -36,11 +61,22 @@ async function getAuthHeaders(forceRefresh = false): Promise<HeadersInit> {
       retryable: false,
     });
   }
-  const token = await user.getIdToken(forceRefresh);
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-  };
+  try {
+    const token = await user.getIdToken(forceRefresh);
+    if (!token) {
+      throw new Error('Empty Firebase ID token');
+    }
+    return {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+  } catch {
+    throw new AiServiceError('Unable to verify or refresh your login session. Please retry or sign in again.', {
+      status: 503,
+      code: 'AUTH_REFRESH_FAILED',
+      retryable: true,
+    });
+  }
 }
 
 async function parseJsonResponse<T>(res: Response, fallbackMsg: string): Promise<T> {
@@ -123,10 +159,15 @@ export async function checkServerHealth(): Promise<AiHealthStatus> {
   const timer = window.setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch('/api/health', { signal: controller.signal });
-    if (!res.ok) {
-      throw new Error(`Health check returned HTTP ${res.status}`);
-    }
-    return (await res.json()) as AiHealthStatus;
+    return await parseJsonResponse<AiHealthStatus>(res, `Health check returned HTTP ${res.status}`);
+  } catch (err) {
+    if (err instanceof AiServiceError) throw err;
+    throw new AiServiceError(
+      err instanceof DOMException && err.name === 'AbortError'
+        ? 'AI health check timed out.'
+        : 'Unable to reach AI health endpoint.',
+      { status: 503, code: 'HEALTH_UNREACHABLE', retryable: true }
+    );
   } finally {
     window.clearTimeout(timer);
   }
@@ -142,7 +183,17 @@ export async function sendAiChat(params: {
     reply: string;
     proposedActions: AiProposedAction[];
     modelUsed: string;
-  }>('/api/ai/chat', params, 'AI Assistant request failed.');
+  }>(
+    '/api/ai/chat',
+    {
+      ...params,
+      assistantConfig: {
+        ...params.assistantConfig,
+        model: normalizeAiModel(params.assistantConfig.model),
+      },
+    },
+    'AI Assistant request failed.'
+  );
 }
 
 export async function askAiTutor(params: {
@@ -162,7 +213,14 @@ export async function askAiTutor(params: {
   return fetchAiWithAuth<{
     answer: string;
     modelUsed: string;
-  }>('/api/ai/tutor', params, 'AI Study Tutor request failed.');
+  }>(
+    '/api/ai/tutor',
+    {
+      ...params,
+      model: normalizeAiModel(params.model),
+    },
+    'AI Study Tutor request failed.'
+  );
 }
 
 export async function generateDailyBriefing(params: {
@@ -180,7 +238,14 @@ export async function generateDailyBriefing(params: {
   };
   modelUsed: string;
 }> {
-  return fetchAiWithAuth('/api/ai/briefing', params, 'Daily briefing generation failed.');
+  return fetchAiWithAuth(
+    '/api/ai/briefing',
+    {
+      ...params,
+      model: normalizeAiModel(params.model),
+    },
+    'Daily briefing generation failed.'
+  );
 }
 
 export interface AiHabitRecommendation {
@@ -197,8 +262,16 @@ export async function fetchAiHabitRecommendations(params: {
   availableMinutesPerDay: number;
   preferredDifficulty: string;
   candidateTemplates: { id: string; name: string; category: string; difficulty: string; suggestedDuration: number }[];
+  model?: string;
 }): Promise<{ recommendations: AiHabitRecommendation[] }> {
-  return fetchAiWithAuth('/api/ai/habit-recommendations', params, 'Habit recommendations failed.');
+  return fetchAiWithAuth(
+    '/api/ai/habit-recommendations',
+    {
+      ...params,
+      model: normalizeAiModel(params.model),
+    },
+    'Habit recommendations failed.'
+  );
 }
 
 export interface GroundedNewsResponse {
@@ -211,3 +284,48 @@ export interface GroundedNewsResponse {
 export async function fetchGroundedNewsFeed(topics: string[]): Promise<GroundedNewsResponse> {
   return fetchAiWithAuth('/api/news', { topics }, 'Information feed request failed.');
 }
+
+export type WorkspaceCopilotMode =
+  | 'summarize'
+  | 'expand'
+  | 'rewrite'
+  | 'draft_article'
+  | 'proofread'
+  | 'extract_tasks'
+  | 'suggest_tags'
+  | 'custom';
+
+export type WorkspaceCopilotTone = 'editorial' | 'concise' | 'technical' | 'friendly';
+
+export interface WorkspaceCopilotExtractedTask {
+  title: string;
+  priority: 'Low' | 'Medium' | 'High' | 'Urgent';
+  estimatedMinutes: number;
+}
+
+export interface WorkspaceCopilotResult {
+  summary: string;
+  draftText: string;
+  extractedTasks: WorkspaceCopilotExtractedTask[];
+  suggestedTags: string[];
+  modelUsed: string;
+}
+
+export async function runWorkspaceCopilot(params: {
+  mode: WorkspaceCopilotMode;
+  tone?: WorkspaceCopilotTone;
+  pageTitle: string;
+  pageContent: string;
+  instruction?: string;
+  model?: string;
+}): Promise<WorkspaceCopilotResult> {
+  return fetchAiWithAuth<WorkspaceCopilotResult>(
+    '/api/ai/workspace-copilot',
+    {
+      ...params,
+      model: normalizeAiModel(params.model),
+    },
+    'Workspace AI Copilot request failed.'
+  );
+}
+

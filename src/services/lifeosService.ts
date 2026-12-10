@@ -77,7 +77,7 @@ export function createDefaultPreferences(uid: string): UserPreferences {
     customTags: ['priority', 'deep-work', 'errand', 'review'],
     assistantName: 'LifeOS Assistant',
     assistantPersonality: 'Calm, structured, practical, and encouraging.',
-    aiModel: 'gemini-3.6-flash',
+    aiModel: 'gemini-4-hydrogen',
     aiConfirmActions: true,
     newsTopics: ['AI', 'Technology', 'Productivity', 'Programming'],
     defaultView: 'dashboard',

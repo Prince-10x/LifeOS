@@ -216,11 +216,15 @@ export async function createWorkspacePage(
     order?: number;
     isPrivate?: boolean;
     fullWidth?: boolean;
+    tags?: string[];
   }
 ): Promise<string> {
   const pageId = makeId('pg');
   const contentJson = params.contentJson || EMPTY_TIPTAP_DOC_JSON;
   const plainText = jsonToPlainText(contentJson);
+  const cleanTags = Array.isArray(params.tags)
+    ? params.tags.map((t) => String(t).trim().slice(0, 50)).filter(Boolean).slice(0, 25)
+    : undefined;
   await createRecord(uid, 'workspace_pages', pageId, {
     workspaceId: params.workspaceId,
     parentId: params.parentId ?? null,
@@ -238,6 +242,7 @@ export async function createWorkspacePage(
     fullWidth: Boolean(params.fullWidth),
     focusModeDefault: false,
     lastVisitedAtIso: new Date().toISOString(),
+    ...(cleanTags && cleanTags.length > 0 ? { tags: cleanTags } : {}),
   });
   return pageId;
 }

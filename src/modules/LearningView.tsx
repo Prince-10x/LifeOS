@@ -1,14 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Clock, Edit3, FilePlus2, GraduationCap, Plus, RotateCw, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { AlertTriangle, BookOpen, Clock, Edit3, FilePlus2, GraduationCap, Plus, RefreshCw, RotateCw, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { useLifeOS } from '../context/LifeOSContext';
-import { askAiTutor } from '../services/aiService';
+import { AiServiceError, askAiTutor, normalizeAiModel } from '../services/aiService';
 import { createRecord, deleteRecord, makeId, updateRecord } from '../services/lifeosService';
 import type { LearningSession, LearningSubject, LearningTopic } from '../types/lifeos';
 import { toDateKey } from '../utils/lifeosLogic';
 import { getMaxCardSurface, MAX_JEWEL_HEX, MAX_JEWEL_WASHES } from '../utils/themeStyles';
 
 export function LearningView() {
-  const { user, preferences, learningSubjects, learningSessions, goals, notify } = useLifeOS();
+  const { user, preferences, learningSubjects, learningSessions, goals, aiHealth, refreshAiHealth, notify } = useLifeOS();
 
   const [subjectModalOpen, setSubjectModalOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<LearningSubject | null>(null);
@@ -37,7 +37,7 @@ export function LearningView() {
   const [tutorAnswer, setTutorAnswer] = useState('');
   const [tutorModelUsed, setTutorModelUsed] = useState('');
   const [tutorLoading, setTutorLoading] = useState(false);
-  const [tutorError, setTutorError] = useState<string | null>(null);
+  const [tutorError, setTutorError] = useState<{ message: string; retryable: boolean } | null>(null);
 
   const cardSurface = getMaxCardSurface(preferences.cardStyle);
 
@@ -173,7 +173,7 @@ export function LearningView() {
     [learningSessions]
   );
 
-  const handleAskTutor = async (e?: React.FormEvent, presetQuestion?: string) => {
+  const handleAskTutor = async (e?: React.FormEvent, presetQuestion?: string, overrideModel?: string) => {
     if (e) e.preventDefault();
     const q = (presetQuestion ?? tutorQuestion).trim();
     if (!q || tutorLoading) return;
@@ -202,13 +202,14 @@ export function LearningView() {
           : null,
         mode: tutorMode,
         question: q,
-        model: preferences.aiModel || 'gemini-3.6-flash',
+        model: overrideModel || normalizeAiModel(preferences.aiModel),
       });
       setTutorAnswer(res.answer);
       setTutorModelUsed(res.modelUsed);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to reach AI Study Tutor.';
-      setTutorError(msg);
+      const retryable = err instanceof AiServiceError ? err.retryable : true;
+      setTutorError({ message: msg, retryable });
       notify(msg, 'error');
     } finally {
       setTutorLoading(false);
@@ -466,17 +467,48 @@ export function LearningView() {
             </button>
           </form>
 
-          {tutorError && (
+          {aiHealth.checked && (!aiHealth.aiConfigured || aiHealth.error) && (
             <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]} p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]`}>
-              <span>{tutorError}</span>
+              <span className="inline-flex items-center gap-1.5">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                {aiHealth.error || 'Gemini AI service is currently unavailable. Check GEMINI_API_KEY configuration.'}
+              </span>
               <button
                 type="button"
-                disabled={tutorLoading}
-                onClick={() => handleAskTutor(undefined, tutorQuestion)}
-                className="max-btn rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] px-3 py-1 text-xs font-bold text-[#181615] dark:text-[#FBF8F1]"
+                onClick={refreshAiHealth}
+                className="max-btn inline-flex items-center gap-1 rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] px-3 py-1 text-xs font-bold text-[#181615] dark:text-[#FBF8F1]"
               >
-                Retry Tutor
+                <RefreshCw className="h-3.5 w-3.5" />
+                Re-check Health
               </button>
+            </div>
+          )}
+
+          {tutorError && (
+            <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]} p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]`}>
+              <span>{tutorError.message}</span>
+              {tutorError.retryable && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={tutorLoading}
+                    onClick={() => handleAskTutor(undefined, tutorQuestion)}
+                    className="max-btn rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] px-3 py-1 text-xs font-bold text-[#181615] dark:text-[#FBF8F1]"
+                  >
+                    Retry Tutor
+                  </button>
+                  {normalizeAiModel(preferences.aiModel) !== 'gemini-3.5-flash-lite' && (
+                    <button
+                      type="button"
+                      disabled={tutorLoading}
+                      onClick={() => handleAskTutor(undefined, tutorQuestion, 'gemini-3.5-flash-lite')}
+                      className="max-btn rounded-lg bg-[#7C2AE8] px-3 py-1 text-xs font-bold text-white"
+                    >
+                      Try Flash Lite
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

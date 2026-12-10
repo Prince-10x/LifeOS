@@ -1401,4 +1401,136 @@ export function shouldSkipAutomationForLoop(
   return false;
 }
 
+// ============================================================
+// PHASE 11: MARKDOWN / DRAFT TO TIPTAP JSON HELPERS
+// ============================================================
+
+export function markdownToTipTapNodes(markdownText: string): TipTapJsonNode[] {
+  const lines = markdownText.replace(/\r\n/g, '\n').split('\n');
+  const nodes: TipTapJsonNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i].trimEnd();
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      i++;
+      continue;
+    }
+
+    if (/^---+$/.test(trimmed)) {
+      nodes.push({ type: 'horizontalRule' });
+      i++;
+      continue;
+    }
+
+    const headingMatch = /^(#{1,3})\s+(.+)$/.exec(trimmed);
+    if (headingMatch) {
+      nodes.push({
+        type: 'heading',
+        attrs: { level: headingMatch[1].length },
+        content: [{ type: 'text', text: headingMatch[2].trim().slice(0, 1000) }],
+      });
+      i++;
+      continue;
+    }
+
+    if (trimmed.startsWith('> ')) {
+      nodes.push({
+        type: 'blockquote',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: trimmed.slice(2).trim().slice(0, 4000) }],
+          },
+        ],
+      });
+      i++;
+      continue;
+    }
+
+    if (/^[-*]\s+\[( |x|X)\]\s+/.test(trimmed)) {
+      const taskItems: TipTapJsonNode[] = [];
+      while (i < lines.length) {
+        const cur = lines[i].trim();
+        const tm = /^[-*]\s+\[( |x|X)\]\s+(.+)$/.exec(cur);
+        if (!tm) break;
+        taskItems.push({
+          type: 'taskItem',
+          attrs: { checked: tm[1].toLowerCase() === 'x' },
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: tm[2].trim().slice(0, 1500) }],
+            },
+          ],
+        });
+        i++;
+      }
+      if (taskItems.length > 0) {
+        nodes.push({ type: 'taskList', content: taskItems });
+        continue;
+      }
+    }
+
+    if (/^[-*]\s+/.test(trimmed)) {
+      const listItems: TipTapJsonNode[] = [];
+      while (i < lines.length) {
+        const cur = lines[i].trim();
+        const lm = /^[-*]\s+(.+)$/.exec(cur);
+        if (!lm || /^[-*]\s+\[( |x|X)\]\s+/.test(cur)) break;
+        listItems.push({
+          type: 'listItem',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: lm[1].trim().slice(0, 1500) }],
+            },
+          ],
+        });
+        i++;
+      }
+      if (listItems.length > 0) {
+        nodes.push({ type: 'bulletList', content: listItems });
+        continue;
+      }
+    }
+
+    nodes.push({
+      type: 'paragraph',
+      content: [{ type: 'text', text: trimmed.slice(0, 4000) }],
+    });
+    i++;
+  }
+
+  return nodes.length > 0 ? nodes : [{ type: 'paragraph' }];
+}
+
+export function buildTipTapDocFromMarkdown(markdownText: string): string {
+  return JSON.stringify({
+    type: 'doc',
+    content: markdownToTipTapNodes(markdownText),
+  });
+}
+
+export function mergeTipTapDocContent(
+  existingContentJson: string,
+  draftMarkdown: string,
+  mode: 'append' | 'replace'
+): string {
+  const newNodes = markdownToTipTapNodes(draftMarkdown);
+  if (mode === 'replace') {
+    return JSON.stringify({ type: 'doc', content: newNodes });
+  }
+  const existingDoc = safeParseTipTapDoc(existingContentJson);
+  const baseNodes = Array.isArray(existingDoc.content) ? [...existingDoc.content] : [];
+  const hasVisibleContent = baseNodes.some((n) => extractNodeText(n).trim().length > 0);
+  const merged = hasVisibleContent
+    ? [...baseNodes, { type: 'horizontalRule' }, ...newNodes]
+    : newNodes;
+  return JSON.stringify({ type: 'doc', content: merged });
+}
+
+
 

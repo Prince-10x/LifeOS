@@ -3,7 +3,7 @@ import { Archive, Check, Pause, Play, Plus, Sparkles, Trash2, X } from 'lucide-r
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { HABIT_CATEGORIES, HABIT_TEMPLATES } from '../data/habitTemplates';
 import { useLifeOS } from '../context/LifeOSContext';
-import { fetchAiHabitRecommendations, type AiHabitRecommendation } from '../services/aiService';
+import { fetchAiHabitRecommendations, AiServiceError, normalizeAiModel, type AiHabitRecommendation } from '../services/aiService';
 import { createRecord, deleteRecord, makeId, updateRecord } from '../services/lifeosService';
 import type { DifficultyLevel, Habit, HabitFrequency, HabitTrackingType } from '../types/lifeos';
 import {
@@ -13,7 +13,7 @@ import {
   isHabitDueOnDate,
   toDateKey,
 } from '../utils/lifeosLogic';
-import { getMaxCardSurface } from '../utils/themeStyles';
+import { getMaxCardSurface, MAX_JEWEL_WASHES } from '../utils/themeStyles';
 
 export function HabitsView() {
   const {
@@ -49,6 +49,7 @@ export function HabitsView() {
   // AI Recommendations
   const [recs, setRecs] = useState<AiHabitRecommendation[]>([]);
   const [loadingRecs, setLoadingRecs] = useState(false);
+  const [recsError, setRecsError] = useState<{ message: string; retryable: boolean } | null>(null);
 
   const visibleHabits = useMemo(
     () => habits.filter((h) => h.status === statusFilter),
@@ -134,6 +135,7 @@ export function HabitsView() {
 
   async function handleGetAiRecommendations() {
     setLoadingRecs(true);
+    setRecsError(null);
     try {
       const existingNames = new Set(habits.map((h) => h.name.toLowerCase()));
       const candidates = HABIT_TEMPLATES.filter((t) => !existingNames.has(t.name.toLowerCase()))
@@ -151,10 +153,14 @@ export function HabitsView() {
         availableMinutesPerDay: 45,
         preferredDifficulty: 'Beginner',
         candidateTemplates: candidates,
+        model: normalizeAiModel(preferences.aiModel),
       });
       setRecs(res.recommendations || []);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to fetch recommendations.', 'error');
+      const msg = err instanceof Error ? err.message : 'Unable to fetch recommendations.';
+      const retryable = err instanceof AiServiceError ? err.retryable : true;
+      setRecsError({ message: msg, retryable });
+      notify(msg, 'error');
     } finally {
       setLoadingRecs(false);
     }
@@ -220,6 +226,32 @@ export function HabitsView() {
           </button>
         </div>
       </div>
+
+      {/* AI Recommendations Error */}
+      {recsError && (
+        <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]} p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]`}>
+          <span>{recsError.message}</span>
+          <div className="flex items-center gap-2">
+            {recsError.retryable && (
+              <button
+                type="button"
+                disabled={loadingRecs}
+                onClick={handleGetAiRecommendations}
+                className="max-btn rounded-lg bg-[#FFFDF8] dark:bg-[#1C1917] px-3 py-1 text-xs font-bold text-[#181615] dark:text-[#FBF8F1]"
+              >
+                Retry
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setRecsError(null)}
+              className="text-xs font-bold underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* AI Recommendations Panel */}
       {recs.length > 0 && (

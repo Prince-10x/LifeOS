@@ -5,6 +5,7 @@ import {
   Focus,
   History,
   Image as ImageIcon,
+  LayoutTemplate,
   Link2,
   Lock,
   Maximize2,
@@ -12,6 +13,7 @@ import {
   Minimize2,
   PanelLeft,
   RotateCcw,
+  Sparkles,
   Star,
   Tag,
   Trash2,
@@ -47,23 +49,32 @@ import type {
 } from '../types/workspace';
 import {
   computeKnowledgeBacklinks,
+  countWordsFromText,
   extractWikiMentions,
   getPageBreadcrumbs,
   jsonToMarkdown,
+  jsonToPlainText,
+  mergeTipTapDocContent,
 } from '../utils/workspaceLogic';
 import { BlockDocumentEditor } from '../components/editor/BlockDocumentEditor';
 import { PageTreeSidebar } from '../components/workspace/PageTreeSidebar';
+import { WorkspaceCopilotDrawer } from '../components/workspace/WorkspaceCopilotDrawer';
+import { UnifiedTemplateGalleryModal } from '../components/workspace/UnifiedTemplateGalleryModal';
 import {
   COVER_PRESETS,
   getCoverStyle,
   WORKSPACE_ICONS,
   WorkspaceIcon,
 } from '../components/workspace/workspaceAppearance';
+import { createRecord, makeId } from '../services/lifeosService';
 
 export function WorkspaceView() {
   const {
     user,
     profile,
+    preferences,
+    updatePrefs,
+    executeAiAction,
     targetWorkspacePageId,
     setTargetWorkspacePageId,
     notify,
@@ -83,7 +94,9 @@ export function WorkspaceView() {
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [customCoverInput, setCustomCoverInput] = useState('');
-  const [drawerMode, setDrawerMode] = useState<'none' | 'history' | 'comments'>('none');
+  const [drawerMode, setDrawerMode] = useState<'none' | 'history' | 'comments' | 'copilot'>('none');
+  const [templateGalleryOpen, setTemplateGalleryOpen] = useState(false);
+  const [editorSyncToken, setEditorSyncToken] = useState(0);
   const [newCommentText, setNewCommentText] = useState('');
   const [snapshotNote, setSnapshotNote] = useState('');
   const [titleDraft, setTitleDraft] = useState('');
@@ -221,6 +234,23 @@ export function WorkspaceView() {
     return dbId;
   }, [user, activeWorkspaceId, activePage?.id, activePage?.title, notify]);
 
+  // Workspace keyboard shortcuts: Cmd/Ctrl + J (AI Copilot), Cmd/Ctrl + Shift + L (Template Gallery)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const lower = e.key.toLowerCase();
+      if (lower === 'j' && activePageId) {
+        e.preventDefault();
+        setDrawerMode((m) => (m === 'copilot' ? 'none' : 'copilot'));
+      } else if (lower === 'l' && e.shiftKey) {
+        e.preventDefault();
+        setTemplateGalleryOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activePageId]);
+
   if (!user) return null;
 
   const coverStyle = getCoverStyle(activePage?.coverUrl);
@@ -319,42 +349,52 @@ export function WorkspaceView() {
       {/* Main Document Area */}
       <div className="flex-1 min-w-0 w-full space-y-4">
         {!activePage ? (
-          <div className="rounded-2xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#191614] p-10 text-center space-y-3">
-            <p className="font-display font-bold text-lg">No Active Page Selected</p>
-            <p className="text-xs text-[#5E574E] dark:text-[#A9A094]">
-              Select a page from the workspace tree or create a new page.
+          <div className="max-card rounded-3xl p-10 text-center space-y-3">
+            <p className="font-display font-bold text-lg text-[var(--lifeos-ink)]">No Active Page Selected</p>
+            <p className="text-xs text-[#5C6678] dark:text-[#9AA6B8]">
+              Select a page from the workspace tree, create a new page, or launch an Article/System template.
             </p>
-            <button
-              type="button"
-              onClick={async () => {
-                const wsId =
-                  activeWorkspaceId ||
-                  (await ensureDefaultWorkspace(user.uid, workspaces)) ||
-                  '';
-                if (!wsId) return;
-                const id = await createWorkspacePage(user.uid, {
-                  workspaceId: wsId,
-                  title: 'Untitled Page',
-                  order: workspacePages.length,
-                });
-                setActivePageId(id);
-              }}
-              className="px-4 py-2 rounded-xl bg-[#2446F5] text-white text-xs font-bold max-btn"
-            >
-              + Create Page
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={async () => {
+                  const wsId =
+                    activeWorkspaceId ||
+                    (await ensureDefaultWorkspace(user.uid, workspaces)) ||
+                    '';
+                  if (!wsId) return;
+                  const id = await createWorkspacePage(user.uid, {
+                    workspaceId: wsId,
+                    title: 'Untitled Page',
+                    order: workspacePages.length,
+                  });
+                  setActivePageId(id);
+                }}
+                className="px-4 py-2 rounded-xl bg-[#2446F5] text-white text-xs font-bold max-btn"
+              >
+                + Create Page
+              </button>
+              <button
+                type="button"
+                onClick={() => setTemplateGalleryOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D99300] text-white text-xs font-bold max-btn"
+              >
+                <LayoutTemplate className="w-3.5 h-3.5" />
+                Explore Templates
+              </button>
+            </div>
           </div>
         ) : (
           <>
             {/* Page Action Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#191614]">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl max-card-flat">
               <div className="flex items-center gap-2 min-w-0">
                 {!focusMode && (
                   <button
                     type="button"
                     onClick={() => setSidebarOpen((s) => !s)}
                     aria-label={sidebarOpen ? 'Hide workspace sidebar' : 'Show workspace sidebar'}
-                    className="p-1.5 rounded-lg hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+                    className="p-1.5 rounded-xl hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-ink)]"
                   >
                     <PanelLeft className="w-4 h-4" />
                   </button>
@@ -367,7 +407,7 @@ export function WorkspaceView() {
                       <button
                         type="button"
                         onClick={() => handleSelectPage(b.id)}
-                        className="truncate max-w-[140px] font-semibold hover:underline"
+                        className="truncate max-w-[140px] font-semibold hover:underline text-[var(--lifeos-ink)]"
                       >
                         {b.title}
                       </button>
@@ -386,11 +426,11 @@ export function WorkspaceView() {
                   }
                   title={activePage.isFavorite ? 'Remove favorite' : 'Favorite page'}
                   aria-label="Toggle favorite"
-                  className="p-1.5 rounded-lg hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+                  className="p-1.5 rounded-xl hover:bg-[var(--neu-surface-alt)]"
                 >
                   <Star
                     className={`w-4 h-4 ${
-                      activePage.isFavorite ? 'fill-[#F4A900] text-[#F4A900]' : ''
+                      activePage.isFavorite ? 'fill-[#D99300] text-[#D99300]' : 'text-[var(--lifeos-ink)]'
                     }`}
                   />
                 </button>
@@ -404,7 +444,7 @@ export function WorkspaceView() {
                   }
                   title={activePage.isPrivate ? 'Make workspace-shared' : 'Mark Private'}
                   aria-label="Toggle private page"
-                  className="p-1.5 rounded-lg hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+                  className="p-1.5 rounded-xl hover:bg-[var(--neu-surface-alt)]"
                 >
                   {activePage.isPrivate ? (
                     <Lock className="w-4 h-4 text-[#7C2AE8]" />
@@ -422,7 +462,7 @@ export function WorkspaceView() {
                   }
                   title={activePage.fullWidth ? 'Standard width' : 'Full width'}
                   aria-label="Toggle full width"
-                  className="p-1.5 rounded-lg hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]"
+                  className="p-1.5 rounded-xl hover:bg-[var(--neu-surface-alt)]"
                 >
                   {activePage.fullWidth ? (
                     <Minimize2 className="w-4 h-4 text-[#2446F5]" />
@@ -433,11 +473,36 @@ export function WorkspaceView() {
 
                 <button
                   type="button"
+                  onClick={() => setDrawerMode((m) => (m === 'copilot' ? 'none' : 'copilot'))}
+                  title="Toggle AI Writing Copilot (⌘J)"
+                  className={`max-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${
+                    drawerMode === 'copilot'
+                      ? 'bg-[#D99300] text-white'
+                      : 'bg-[var(--neu-surface)] text-[var(--lifeos-ink)]'
+                  }`}
+                >
+                  <Sparkles className={`w-3.5 h-3.5 ${drawerMode === 'copilot' ? 'text-white' : 'text-[#E04628]'}`} />
+                  <span>AI Copilot</span>
+                  <kbd className="neu-kbd hidden sm:inline-flex">⌘J</kbd>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTemplateGalleryOpen(true)}
+                  title="Open Starter Template Gallery (⌘⇧L)"
+                  className="max-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] whitespace-nowrap"
+                >
+                  <LayoutTemplate className="w-3.5 h-3.5 text-[#2446F5]" />
+                  <span>Templates</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setFocusMode((f) => !f)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                  className={`max-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${
                     focusMode
-                      ? 'bg-[#2446F5] text-white border-[#181615]'
-                      : 'border-[#181615]/20 dark:border-[#49423A] hover:bg-[#FAF5EA]'
+                      ? 'bg-[#2446F5] text-white'
+                      : 'bg-[var(--neu-surface)] text-[var(--lifeos-ink)]'
                   }`}
                 >
                   <Focus className="w-3.5 h-3.5" />
@@ -447,7 +512,7 @@ export function WorkspaceView() {
                 <button
                   type="button"
                   onClick={() => setDrawerMode((m) => (m === 'history' ? 'none' : 'history'))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border border-[#181615]/20 dark:border-[#49423A] hover:bg-[#FAF5EA]"
+                  className="max-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] whitespace-nowrap tabular-nums"
                 >
                   <History className="w-3.5 h-3.5" />
                   History ({versions.length})
@@ -456,7 +521,7 @@ export function WorkspaceView() {
                 <button
                   type="button"
                   onClick={() => setDrawerMode((m) => (m === 'comments' ? 'none' : 'comments'))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border border-[#181615]/20 dark:border-[#49423A] hover:bg-[#FAF5EA]"
+                  className="max-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] whitespace-nowrap tabular-nums"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   Comments ({comments.filter((c) => !c.resolved).length})
@@ -466,7 +531,7 @@ export function WorkspaceView() {
                   type="button"
                   onClick={handleExportMarkdown}
                   title="Export as Markdown"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border border-[#181615]/20 dark:border-[#49423A] hover:bg-[#FAF5EA]"
+                  className="max-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[var(--neu-surface)] text-[var(--lifeos-ink)] whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Export
@@ -476,7 +541,7 @@ export function WorkspaceView() {
 
             {/* Trashed / Archived Banner */}
             {(activePage.isDeleted || activePage.isArchived) && (
-              <div className="px-4 py-2.5 rounded-xl border-2 border-[#EA4C2B] bg-[#FFEBE5] text-[#181615] flex items-center justify-between text-xs font-bold">
+              <div className="px-4 py-2.5 rounded-2xl max-card-flat bg-[#F6E4E1] dark:bg-[#2F1E1E] text-[var(--lifeos-ink)] flex items-center justify-between text-xs font-bold">
                 <span>
                   {activePage.isDeleted
                     ? 'This page is in Trash.'
@@ -485,7 +550,7 @@ export function WorkspaceView() {
                 <button
                   type="button"
                   onClick={() => restorePageTree(user.uid, workspacePages, activePage.id)}
-                  className="px-3 py-1 rounded-lg bg-white border border-[#181615] text-xs"
+                  className="max-btn px-3 py-1 rounded-xl bg-[var(--neu-surface)] text-xs font-bold"
                 >
                   Restore Page
                 </button>
@@ -501,7 +566,7 @@ export function WorkspaceView() {
               {coverStyle && !focusMode && (
                 <div
                   style={coverStyle}
-                  className="h-32 sm:h-40 rounded-2xl border-2 border-[#181615] dark:border-[#49423A] relative overflow-hidden"
+                  className="h-32 sm:h-40 rounded-3xl max-card-flat relative overflow-hidden"
                 />
               )}
 
@@ -513,9 +578,9 @@ export function WorkspaceView() {
                     setCoverPickerOpen(false);
                   }}
                   aria-label="Change page icon"
-                  className="w-11 h-11 rounded-2xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FFF4D6] dark:bg-[#221D15] flex items-center justify-center shrink-0 hover:scale-105 transition-transform"
+                  className="w-11 h-11 rounded-2xl max-btn bg-[var(--neu-surface)] flex items-center justify-center shrink-0"
                 >
-                  <WorkspaceIcon name={activePage.icon} className="w-6 h-6 text-[#181615] dark:text-[#F4A900]" />
+                  <WorkspaceIcon name={activePage.icon} className="w-6 h-6 text-[#2446F5] dark:text-[#93A8FF]" />
                 </button>
 
                 <input
@@ -535,7 +600,7 @@ export function WorkspaceView() {
                   }}
                   aria-label="Page title"
                   placeholder="Untitled Page"
-                  className="flex-1 min-w-[200px] bg-transparent font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#181615] dark:text-white focus:outline-none"
+                  className="flex-1 min-w-[200px] bg-transparent font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[var(--lifeos-ink)] focus:outline-none"
                 />
 
                 {!focusMode && (
@@ -548,7 +613,7 @@ export function WorkspaceView() {
                         activePage.coverUrl?.startsWith('http') ? activePage.coverUrl : ''
                       );
                     }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#181615]/25 dark:border-[#49423A] text-xs font-semibold hover:bg-[#FFFDF8]"
+                    className="max-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--neu-surface)] text-xs font-semibold text-[var(--lifeos-ink)]"
                   >
                     <ImageIcon className="w-3.5 h-3.5" />
                     {activePage.coverUrl ? 'Cover' : 'Add Cover'}
@@ -557,7 +622,7 @@ export function WorkspaceView() {
 
                 {/* Icon Picker Popover */}
                 {iconPickerOpen && (
-                  <div className="absolute left-0 top-full mt-2 z-40 w-72 bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-2xl p-3 grid grid-cols-5 gap-1.5">
+                  <div className="absolute left-0 top-full mt-2 z-40 w-72 max-card-deep rounded-2xl p-3 grid grid-cols-5 gap-1.5">
                     {Object.entries(WORKSPACE_ICONS).map(([key, info]) => {
                       const Icon = info.icon;
                       return (
@@ -571,10 +636,10 @@ export function WorkspaceView() {
                             });
                             setIconPickerOpen(false);
                           }}
-                          className={`p-2 rounded-xl flex items-center justify-center border ${
+                          className={`p-2 rounded-xl flex items-center justify-center transition-all ${
                             activePage.icon === key
-                              ? 'bg-[#F4A900] border-[#181615]'
-                              : 'border-transparent hover:bg-[#FAF5EA] dark:hover:bg-[#26221E]'
+                              ? 'bg-[#2446F5] text-white'
+                              : 'hover:bg-[var(--neu-surface-alt)] text-[var(--lifeos-ink)]'
                           }`}
                         >
                           <Icon className="w-4 h-4" />
@@ -586,13 +651,13 @@ export function WorkspaceView() {
 
                 {/* Cover Picker Popover */}
                 {coverPickerOpen && (
-                  <div className="absolute right-0 top-full mt-2 z-40 w-80 bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-2xl p-3.5 space-y-3">
+                  <div className="absolute right-0 top-full mt-2 z-40 w-80 max-card-deep rounded-2xl p-3.5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider">Page Cover</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--lifeos-ink)]">Page Cover</span>
                       <button
                         type="button"
                         onClick={() => setCoverPickerOpen(false)}
-                        className="text-xs font-bold"
+                        className="text-xs font-bold text-[#5C6678] dark:text-[#9AA6B8]"
                       >
                         Close
                       </button>
@@ -608,7 +673,7 @@ export function WorkspaceView() {
                             });
                             setCoverPickerOpen(false);
                           }}
-                          className="h-12 rounded-xl border-2 border-[#181615]/30 text-[10px] font-bold flex items-center justify-center overflow-hidden"
+                          className="h-12 rounded-xl max-btn text-[10px] font-bold flex items-center justify-center overflow-hidden"
                           style={preset.id ? preset.style : undefined}
                         >
                           <span className="bg-white/80 dark:bg-black/60 px-1.5 py-0.5 rounded">
@@ -623,7 +688,7 @@ export function WorkspaceView() {
                         value={customCoverInput}
                         onChange={(e) => setCustomCoverInput(e.target.value)}
                         placeholder="Custom image https://..."
-                        className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#181615]/30 bg-[#FAF5EA] dark:bg-[#141210] text-xs"
+                        className="flex-1 px-2.5 py-1.5 rounded-xl neu-inset text-xs text-[var(--lifeos-ink)]"
                       />
                       <button
                         type="button"
@@ -634,7 +699,7 @@ export function WorkspaceView() {
                           });
                           setCoverPickerOpen(false);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[#2446F5] text-white text-xs font-bold"
+                        className="max-btn px-3 py-1.5 rounded-xl bg-[#2446F5] text-white text-xs font-bold"
                       >
                         Apply
                       </button>
@@ -652,6 +717,7 @@ export function WorkspaceView() {
               databases={databases}
               focusMode={focusMode}
               fullWidth={activePage.fullWidth}
+              externalSyncToken={editorSyncToken}
               onSelectPage={handleSelectPage}
               onCreateInlineDatabase={handleCreateInlineDatabase}
               onAutosave={handleAutosave}
@@ -660,12 +726,12 @@ export function WorkspaceView() {
             {/* Phase 7: Knowledge Tags, Linked Pages & Backlinks */}
             {!focusMode && (
               <div className="max-w-4xl mx-auto w-full px-4 sm:px-8 pb-10 space-y-4">
-                <div className="rounded-2xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-4 space-y-3">
+                <div className="rounded-3xl max-card-flat p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#181615] dark:text-[#FBF8F1]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[var(--lifeos-ink)]">
                       <Tag className="w-3.5 h-3.5 text-[#7C2AE8]" /> Knowledge Tags &amp; Linked References
                     </span>
-                    <span className="text-[11px] font-mono text-[#5E574E] dark:text-[#A9A094]">
+                    <span className="text-[11px] font-mono text-[#5C6678] dark:text-[#9AA6B8]">
                       Tip: type [[Page Title]] in your document to auto-link pages
                     </span>
                   </div>
@@ -675,7 +741,7 @@ export function WorkspaceView() {
                     {(activePage.tags ?? []).map((tg) => (
                       <span
                         key={tg}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#1C1917] text-xs font-bold"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg neu-inset text-xs font-bold text-[var(--lifeos-ink)]"
                       >
                         #{tg}
                         <button
@@ -685,7 +751,7 @@ export function WorkspaceView() {
                             const next = (activePage.tags ?? []).filter((x) => x !== tg);
                             await updateRecord(user.uid, 'workspace_pages', activePage.id, { tags: next });
                           }}
-                          className="text-[#EA4C2B] hover:opacity-80"
+                          className="text-[#E04628] hover:opacity-80"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -710,15 +776,15 @@ export function WorkspaceView() {
                         value={tagDraft}
                         onChange={(e) => setTagDraft(e.target.value)}
                         placeholder="+ Add tag"
-                        className="w-28 px-2 py-1 rounded-lg border border-[#181615]/30 dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#1C1917] text-xs"
+                        className="w-28 px-2.5 py-1 rounded-xl neu-inset text-xs text-[var(--lifeos-ink)]"
                       />
                     </form>
                   </div>
 
                   {/* Outgoing & Incoming Backlinks */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#181615]/15 dark:border-[#49423A]">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[var(--neu-hairline)]">
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094]">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#5C6678] dark:text-[#9AA6B8]">
                         Linked Pages ({(activePage.linkedPageIds ?? []).length + outgoingMentionTitles.length})
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -728,7 +794,7 @@ export function WorkspaceView() {
                           return (
                             <span
                               key={lid}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#181615] dark:border-[#49423A] bg-[#EEF2FF] dark:bg-[#1E2235] text-xs font-semibold"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl max-card-flat bg-[#DCE5FC] dark:bg-[#222B42] text-xs font-semibold text-[var(--lifeos-ink)]"
                             >
                               <button type="button" onClick={() => handleSelectPage(target.id)} className="hover:underline">
                                 <Link2 className="w-3 h-3 inline mr-1" />
@@ -741,7 +807,7 @@ export function WorkspaceView() {
                                   const next = (activePage.linkedPageIds ?? []).filter((x) => x !== lid);
                                   await updateRecord(user.uid, 'workspace_pages', activePage.id, { linkedPageIds: next });
                                 }}
-                                className="text-[#EA4C2B]"
+                                className="text-[#E04628]"
                               >
                                 <X className="w-3 h-3" />
                               </button>
@@ -757,14 +823,14 @@ export function WorkspaceView() {
                               key={`m_${mt}`}
                               type="button"
                               onClick={() => handleSelectPage(match.id)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#181615]/40 bg-[#FFFDF8] dark:bg-[#1C1917] text-xs font-semibold hover:underline"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl max-card-flat text-xs font-semibold hover:underline text-[var(--lifeos-ink)]"
                             >
                               [[{match.title}]]
                             </button>
                           ) : (
                             <span
                               key={`m_${mt}`}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-dashed border-[#181615]/40 text-xs opacity-70"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl neu-inset text-xs opacity-70"
                             >
                               [[{mt}]] (unlinked)
                             </span>
@@ -775,7 +841,7 @@ export function WorkspaceView() {
                         <select
                           value={linkSelectId}
                           onChange={(e) => setLinkSelectId(e.target.value)}
-                          className="flex-1 px-2 py-1 rounded-lg border border-[#181615]/30 dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#1C1917] text-xs"
+                          className="flex-1 px-2.5 py-1.5 rounded-xl neu-inset text-xs text-[var(--lifeos-ink)]"
                         >
                           <option value="">Link another workspace page...</option>
                           {pages
@@ -795,7 +861,7 @@ export function WorkspaceView() {
                             await updateRecord(user.uid, 'workspace_pages', activePage.id, { linkedPageIds: next });
                             setLinkSelectId('');
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[#2446F5] text-white text-xs font-bold disabled:opacity-40"
+                          className="max-btn px-3 py-1.5 rounded-xl bg-[#2446F5] text-white text-xs font-bold disabled:opacity-40"
                         >
                           Link
                         </button>
@@ -803,11 +869,11 @@ export function WorkspaceView() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#5E574E] dark:text-[#A9A094]">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#5C6678] dark:text-[#9AA6B8]">
                         Backlinks / Referenced By ({incomingBacklinks.length})
                       </div>
                       {incomingBacklinks.length === 0 ? (
-                        <p className="text-xs text-[#5E574E] dark:text-[#A9A094]">
+                        <p className="text-xs text-[#5C6678] dark:text-[#9AA6B8]">
                           No other pages reference this page yet.
                         </p>
                       ) : (
@@ -817,7 +883,7 @@ export function WorkspaceView() {
                               key={src.id}
                               type="button"
                               onClick={() => handleSelectPage(src.id)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#181615] dark:border-[#49423A] bg-[#E8F8F0] dark:bg-[#112A20] text-xs font-bold hover:underline"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl max-card-flat bg-[#DFF2EA] dark:bg-[#1C2F28] text-xs font-bold hover:underline text-[var(--lifeos-ink)]"
                             >
                               <Link2 className="w-3 h-3 text-[#0E8A5E]" />
                               {src.title}
@@ -835,18 +901,18 @@ export function WorkspaceView() {
       </div>
 
       {/* Right Side Drawer: Version History OR Page Comments */}
-      {drawerMode !== 'none' && activePage && (
-        <div className="fixed inset-0 z-50 bg-[#181615]/50 flex justify-end">
-          <div className="w-full max-w-md bg-[#FFFDF8] dark:bg-[#1C1917] border-l-2 border-[#181615] dark:border-[#49423A] h-full flex flex-col">
-            <div className="px-5 py-3.5 border-b-2 border-[#181615] dark:border-[#49423A] bg-[#FFF4D6] dark:bg-[#221D15] flex items-center justify-between">
-              <h3 className="font-display font-bold text-base">
+      {(drawerMode === 'history' || drawerMode === 'comments') && activePage && (
+        <div className="fixed inset-0 z-50 bg-black/35 backdrop-blur-xs flex justify-end">
+          <div className="w-full max-w-md max-card-deep rounded-none sm:rounded-l-3xl h-full flex flex-col overflow-hidden">
+            <div className="px-5 py-4 border-b border-[var(--neu-hairline)] flex items-center justify-between">
+              <h3 className="font-display font-bold text-base text-[var(--lifeos-ink)]">
                 {drawerMode === 'history' ? 'Page Version History' : 'Page Comments'}
               </h3>
               <button
                 type="button"
                 onClick={() => setDrawerMode('none')}
                 aria-label="Close drawer"
-                className="p-1 rounded-lg"
+                className="max-btn p-2 rounded-xl bg-[var(--neu-surface)] text-[var(--lifeos-ink)]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -872,7 +938,7 @@ export function WorkspaceView() {
                     value={snapshotNote}
                     onChange={(e) => setSnapshotNote(e.target.value)}
                     placeholder="Checkpoint label..."
-                    className="flex-1 px-3 py-2 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] text-xs"
+                    className="flex-1 px-3 py-2 rounded-xl neu-inset text-xs text-[var(--lifeos-ink)]"
                   />
                   <button
                     type="submit"
@@ -883,7 +949,7 @@ export function WorkspaceView() {
                 </form>
 
                 {versions.length === 0 ? (
-                  <p className="text-xs text-[#5E574E] dark:text-[#A9A094]">
+                  <p className="text-xs text-[#5C6678] dark:text-[#9AA6B8]">
                     No version snapshots yet. Save a checkpoint before major edits.
                   </p>
                 ) : (
@@ -891,15 +957,15 @@ export function WorkspaceView() {
                     {versions.map((v) => (
                       <div
                         key={v.id}
-                        className="p-3 rounded-xl border-2 border-[#181615]/20 dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] space-y-1.5"
+                        className="p-3 rounded-2xl max-card-flat space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-bold truncate">{v.summary || v.title}</p>
-                          <span className="text-[11px] font-mono tabular-nums opacity-70">
+                          <p className="text-xs font-bold truncate text-[var(--lifeos-ink)]">{v.summary || v.title}</p>
+                          <span className="text-[11px] font-mono tabular-nums text-[#5C6678] dark:text-[#9AA6B8]">
                             {v.wordCount} words
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#5E574E] dark:text-[#A9A094]">
+                        <p className="text-[11px] text-[#5C6678] dark:text-[#9AA6B8]">
                           {v.createdAtIso ? new Date(v.createdAtIso).toLocaleString() : 'Saved snapshot'}
                         </p>
                         <div className="flex justify-end gap-2 pt-1">
@@ -911,9 +977,10 @@ export function WorkspaceView() {
                                 contentJson: v.contentJson,
                                 wordCount: v.wordCount,
                               });
+                              setEditorSyncToken((t) => t + 1);
                               notify('Restored page snapshot.');
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0E8A5E] text-white text-[11px] font-bold"
+                            className="max-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#0E8A5E] text-white text-[11px] font-bold"
                           >
                             <RotateCcw className="w-3 h-3" /> Restore
                           </button>
@@ -944,7 +1011,7 @@ export function WorkspaceView() {
                     value={newCommentText}
                     onChange={(e) => setNewCommentText(e.target.value)}
                     placeholder="Add a note or comment on this page..."
-                    className="w-full p-3 rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] text-xs"
+                    className="w-full p-3 rounded-xl neu-inset text-xs text-[var(--lifeos-ink)]"
                   />
                   <div className="flex justify-end">
                     <button
@@ -957,7 +1024,7 @@ export function WorkspaceView() {
                 </form>
 
                 {comments.length === 0 ? (
-                  <p className="text-xs text-[#5E574E] dark:text-[#A9A094]">
+                  <p className="text-xs text-[#5C6678] dark:text-[#9AA6B8]">
                     No comments on this page yet.
                   </p>
                 ) : (
@@ -965,14 +1032,12 @@ export function WorkspaceView() {
                     {comments.map((c) => (
                       <div
                         key={c.id}
-                        className={`p-3 rounded-xl border-2 space-y-1.5 ${
-                          c.resolved
-                            ? 'opacity-60 border-[#181615]/10 bg-[#FAF5EA]/40'
-                            : 'border-[#181615]/25 bg-[#FAF5EA] dark:bg-[#141210]'
+                        className={`p-3 rounded-2xl space-y-1.5 ${
+                          c.resolved ? 'opacity-60 neu-inset' : 'max-card-flat'
                         }`}
                       >
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-bold">{c.authorName}</span>
+                          <span className="font-bold text-[var(--lifeos-ink)]">{c.authorName}</span>
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
@@ -990,13 +1055,13 @@ export function WorkspaceView() {
                               type="button"
                               onClick={() => deleteRecord(user.uid, 'page_comments', c.id)}
                               aria-label="Delete comment"
-                              className="text-[#EA4C2B] p-0.5"
+                              className="text-[#E04628] p-0.5"
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
                           </div>
                         </div>
-                        <p className="text-xs whitespace-pre-wrap">{c.content}</p>
+                        <p className="text-xs whitespace-pre-wrap text-[var(--lifeos-ink)]">{c.content}</p>
                       </div>
                     ))}
                   </div>
@@ -1006,6 +1071,85 @@ export function WorkspaceView() {
           </div>
         </div>
       )}
+
+      {/* Workspace AI Writing Copilot Drawer */}
+      {activePage && (
+        <WorkspaceCopilotDrawer
+          open={drawerMode === 'copilot'}
+          onClose={() => setDrawerMode('none')}
+          pageTitle={activePage.title}
+          pagePlainText={activePage.plainText || jsonToPlainText(activePage.contentJson)}
+          existingTags={activePage.tags ?? []}
+          selectedModel={preferences.aiModel}
+          onSwitchToFlashLite={() => updatePrefs({ aiModel: 'gemini-3.5-flash-lite' })}
+          onInsertIntoPage={async (draftText, mode) => {
+            const nextJson = mergeTipTapDocContent(activePage.contentJson, draftText, mode);
+            const nextPlain = jsonToPlainText(nextJson);
+            const nextWords = countWordsFromText(nextPlain);
+            await updateRecord(user.uid, 'workspace_pages', activePage.id, {
+              contentJson: nextJson,
+              plainText: nextPlain,
+              wordCount: nextWords,
+            });
+            setEditorSyncToken((t) => t + 1);
+            notify(
+              mode === 'replace'
+                ? 'Replaced page body with Copilot draft.'
+                : 'Appended Copilot draft to page.'
+            );
+          }}
+          onCreateTasks={async (extracted) => {
+            let added = 0;
+            for (const item of extracted) {
+              const res = await executeAiAction({
+                id: makeId('cop'),
+                name: 'create_task',
+                args: {
+                  title: item.title,
+                  priority: item.priority,
+                  estimatedMinutes: item.estimatedMinutes,
+                  category: 'Workspace',
+                  description: `Extracted from workspace page "${activePage.title}"`,
+                },
+              });
+              if (res.ok) added++;
+            }
+            if (added > 0) {
+              notify(`Created ${added} task${added === 1 ? '' : 's'} from "${activePage.title}".`);
+            }
+          }}
+          onApplyTags={async (newTags) => {
+            const merged = Array.from(new Set([...(activePage.tags ?? []), ...newTags])).slice(0, 25);
+            await updateRecord(user.uid, 'workspace_pages', activePage.id, { tags: merged });
+            notify(`Added ${newTags.length} knowledge tag${newTags.length === 1 ? '' : 's'}.`);
+          }}
+          onFeedback={async (helpful, copilotMode, modelUsed) => {
+            await createRecord(
+              user.uid,
+              'ai_action_logs',
+              makeId('ail'),
+              {
+                actionType: 'ai_feedback',
+                summary: `${helpful ? 'Helpful' : 'Needs revision'} copilot (${copilotMode} · ${modelUsed}) on "${activePage.title}"`.slice(0, 295),
+                status: helpful ? 'executed' : 'rejected',
+              },
+              { hasUpdatedAt: false }
+            );
+            notify(helpful ? 'Copilot feedback saved.' : 'Feedback logged.');
+          }}
+        />
+      )}
+
+      {/* Unified Phase 11 Template Gallery Modal */}
+      <UnifiedTemplateGalleryModal
+        open={templateGalleryOpen}
+        onClose={() => setTemplateGalleryOpen(false)}
+        workspaceId={activeWorkspaceId}
+        existingPageCount={workspacePages.length}
+        onPageCreated={(pageId) => {
+          setActivePageId(pageId);
+        }}
+      />
     </div>
   );
 }

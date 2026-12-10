@@ -2,20 +2,20 @@ import type { UserPreferences } from '../types/lifeos';
 
 export function getMaxCardSurface(cardStyle: UserPreferences['cardStyle'] = 'bordered'): string {
   if (cardStyle === 'flat') {
-    return 'bg-[#FFFDF8] dark:bg-[#1C1917] border-2 border-[#181615]/25 dark:border-[#49423A]';
+    return 'bg-[#ECF0F7] dark:bg-[#232832] max-card-flat';
   }
   if (cardStyle === 'elevated') {
-    return 'bg-[#FFFDF8] dark:bg-[#1C1917] max-card';
+    return 'bg-[#ECF0F7] dark:bg-[#232832] max-card-deep';
   }
-  return 'bg-[#FFFDF8] dark:bg-[#1C1917] max-card';
+  return 'bg-[#ECF0F7] dark:bg-[#232832] max-card';
 }
 
 export const MAX_JEWEL_WASHES = [
-  'bg-[#EEF2FF] dark:bg-[#1A2038]', // Cobalt wash
-  'bg-[#FFF4D6] dark:bg-[#272011]', // Marigold wash
-  'bg-[#E7F8F0] dark:bg-[#12261D]', // Emerald wash
-  'bg-[#FFEBE5] dark:bg-[#2B1713]', // Coral wash
-  'bg-[#F3EBFF] dark:bg-[#211730]', // Plum wash
+  'bg-[#E4EAF8] dark:bg-[#242B3D]', // Soft Cobalt Neumorphic Tint
+  'bg-[#F3EDE0] dark:bg-[#2C2822]', // Soft Amber Neumorphic Tint
+  'bg-[#E0F0EC] dark:bg-[#1E2E2B]', // Soft Emerald Neumorphic Tint
+  'bg-[#F4E6E6] dark:bg-[#312326]', // Soft Coral Neumorphic Tint
+  'bg-[#EBE5F6] dark:bg-[#292338]', // Soft Plum Neumorphic Tint
 ] as const;
 
-export const MAX_JEWEL_HEX = ['#2446F5', '#EA4C2B', '#F4A900', '#0E8A5E', '#7C2AE8'] as const;
+export const MAX_JEWEL_HEX = ['#2446F5', '#E04628', '#D99300', '#0E8A5E', '#7C2AE8'] as const;

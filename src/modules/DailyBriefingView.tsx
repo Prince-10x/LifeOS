@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ExternalLink, Globe, RefreshCw, Sparkles } from 'lucide-react';
 import { useLifeOS } from '../context/LifeOSContext';
-import { fetchGroundedNewsFeed, generateDailyBriefing, GroundedNewsResponse } from '../services/aiService';
+import { AiServiceError, fetchGroundedNewsFeed, generateDailyBriefing, GroundedNewsResponse, normalizeAiModel } from '../services/aiService';
 import { createRecord, makeId } from '../services/lifeosService';
 import { calculateFinanceSummary, getMonthKey, isHabitDueOnDate, isTaskOverdue, toDateKey } from '../utils/lifeosLogic';
 import { getMaxCardSurface, MAX_JEWEL_WASHES } from '../utils/themeStyles';
@@ -20,16 +20,18 @@ export function DailyBriefingView() {
     calendarEvents,
     transactions,
     budgets,
+    updatePrefs,
     notify,
   } = useLifeOS();
 
   const [generating, setGenerating] = useState(false);
+  const [briefingError, setBriefingError] = useState<{ message: string; retryable: boolean } | null>(null);
   const [selectedTopics, setSelectedTopics] = useState<string[]>(
     preferences.newsTopics && preferences.newsTopics.length > 0 ? preferences.newsTopics : ['AI', 'Technology']
   );
   const [newsFeed, setNewsFeed] = useState<GroundedNewsResponse | null>(null);
   const [loadingNews, setLoadingNews] = useState(false);
-  const [newsError, setNewsError] = useState<string | null>(null);
+  const [newsError, setNewsError] = useState<{ message: string; retryable: boolean } | null>(null);
 
   const cardSurface = getMaxCardSurface(preferences.cardStyle);
 
@@ -38,9 +40,10 @@ export function DailyBriefingView() {
     [briefings]
   );
 
-  const handleGenerateBriefing = async () => {
+  const handleGenerateBriefing = async (overrideModel?: string) => {
     if (!user) return;
     setGenerating(true);
+    setBriefingError(null);
     try {
       const todayKey = toDateKey();
       const finance = calculateFinanceSummary(transactions, budgets, getMonthKey());
@@ -77,7 +80,7 @@ export function DailyBriefingView() {
 
       const { briefing } = await generateDailyBriefing({
         context: snapshot,
-        model: preferences.aiModel || 'gemini-3.6-flash',
+        model: normalizeAiModel(overrideModel ?? preferences.aiModel),
       });
 
       await createRecord(
@@ -92,7 +95,10 @@ export function DailyBriefingView() {
       );
       notify('Daily briefing generated and saved.');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Failed to generate daily briefing.', 'error');
+      const msg = err instanceof Error ? err.message : 'Failed to generate daily briefing.';
+      const retryable = err instanceof AiServiceError ? err.retryable : true;
+      setBriefingError({ message: msg, retryable });
+      notify(msg, 'error');
     } finally {
       setGenerating(false);
     }
@@ -107,7 +113,8 @@ export function DailyBriefingView() {
       setNewsFeed(data);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to load external news feed.';
-      setNewsError(msg);
+      const retryable = err instanceof AiServiceError ? err.retryable : true;
+      setNewsError({ message: msg, retryable });
     } finally {
       setLoadingNews(false);
     }
@@ -115,17 +122,17 @@ export function DailyBriefingView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#181615] dark:border-[#49423A]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--neu-hairline)]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#181615] dark:text-[#FBF8F1]">
-            Daily Briefing & Feed
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--lifeos-ink)]">
+            Daily Briefing &amp; Feed
           </h1>
-          <p className="text-sm text-[#575049] dark:text-[#C5BEB2] mt-1">
+          <p className="text-sm text-[#5C6678] dark:text-[#9AA6B8] mt-1">
             AI analysis of your personal LifeOS data, separated from external Google Search-grounded topic updates.
           </p>
         </div>
         <button
-          onClick={handleGenerateBriefing}
+          onClick={() => handleGenerateBriefing()}
           disabled={generating}
           className="max-btn inline-flex items-center gap-2 rounded-xl bg-[#2446F5] px-4 py-2 text-sm font-bold text-white disabled:opacity-50 whitespace-nowrap"
         >
@@ -135,17 +142,48 @@ export function DailyBriefingView() {
       </div>
 
       {/* Section 1: Personal LifeOS Briefing */}
-      <div className={`${cardSurface} rounded-2xl overflow-hidden`}>
-        <div className={`${MAX_JEWEL_WASHES[0]} px-6 py-4 border-b-2 border-[#181615] dark:border-[#49423A]`}>
+      <div className={`${cardSurface} rounded-3xl overflow-hidden`}>
+        <div className={`${MAX_JEWEL_WASHES[0]} px-6 py-4 border-b border-[var(--neu-hairline)]`}>
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#2446F5] dark:text-[#93C5FD]">
             Personal LifeOS Analysis
           </div>
-          <h2 className="font-display text-lg font-extrabold text-[#181615] dark:text-[#FBF8F1] mt-0.5">
+          <h2 className="font-display text-lg font-extrabold text-[var(--lifeos-ink)] mt-0.5">
             {latestBriefing ? `Briefing for ${latestBriefing.dateKey}` : 'No Briefing Generated Yet'}
           </h2>
         </div>
 
         <div className="p-6 space-y-5">
+          {briefingError && (
+            <div className={`rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[3]} p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]`}>
+              <span>{briefingError.message}</span>
+              {briefingError.retryable && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={generating}
+                    onClick={() => handleGenerateBriefing()}
+                    className="max-btn rounded-xl bg-[var(--neu-surface)] px-3 py-1 text-xs font-bold text-[var(--lifeos-ink)]"
+                  >
+                    Retry Briefing
+                  </button>
+                  {normalizeAiModel(preferences.aiModel) !== 'gemini-3.5-flash-lite' && (
+                    <button
+                      type="button"
+                      disabled={generating}
+                      onClick={async () => {
+                        await updatePrefs({ aiModel: 'gemini-3.5-flash-lite' });
+                        await handleGenerateBriefing('gemini-3.5-flash-lite');
+                      }}
+                      className="max-btn rounded-xl bg-[#2446F5] px-3 py-1 text-xs font-bold text-white"
+                    >
+                      Try Flash Lite
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {!latestBriefing ? (
             <p className="text-sm text-[#575049] dark:text-[#C5BEB2]">
               Click &ldquo;Generate Today’s Briefing&rdquo; to analyze your real tasks, schedule, habits, goals, and finances.
@@ -157,25 +195,25 @@ export function DailyBriefingView() {
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[1]} p-4`}>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#181615] dark:text-[#FBF8F1] mb-2">
+                <div className={`rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[1]} p-4`}>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--lifeos-ink)] mb-2">
                     Top Priorities
                   </h3>
-                  <ul className="space-y-1.5 text-sm text-[#181615] dark:text-[#FBF8F1] list-disc pl-4">
+                  <ul className="space-y-1.5 text-sm text-[var(--lifeos-ink)] list-disc pl-4">
                     {latestBriefing.topPriorities.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
                   </ul>
                 </div>
 
-                <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]} p-4`}>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#181615] dark:text-[#FBF8F1] mb-2">
+                <div className={`rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[3]} p-4`}>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--lifeos-ink)] mb-2">
                     Needs Attention
                   </h3>
                   {latestBriefing.attentionItems.length === 0 ? (
-                    <p className="text-sm text-[#575049] dark:text-[#C5BEB2]">Nothing urgent flagged.</p>
+                    <p className="text-sm text-[#5C6678] dark:text-[#9AA6B8]">Nothing urgent flagged.</p>
                   ) : (
-                    <ul className="space-y-1.5 text-sm text-[#181615] dark:text-[#FBF8F1] list-disc pl-4">
+                    <ul className="space-y-1.5 text-sm text-[var(--lifeos-ink)] list-disc pl-4">
                       {latestBriefing.attentionItems.map((item, i) => (
                         <li key={i}>{item}</li>
                       ))}
@@ -185,26 +223,26 @@ export function DailyBriefingView() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[2]} p-4`}>
+                <div className={`rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[2]} p-4`}>
                   <div className="text-xs font-bold uppercase tracking-wider text-[#0E8A5E] dark:text-[#34D399] mb-1">
                     Habit Insight
                   </div>
-                  <p className="text-[#181615] dark:text-[#FBF8F1]">{latestBriefing.habitInsight}</p>
+                  <p className="text-[var(--lifeos-ink)]">{latestBriefing.habitInsight}</p>
                 </div>
-                <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[4]} p-4`}>
+                <div className={`rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[4]} p-4`}>
                   <div className="text-xs font-bold uppercase tracking-wider text-[#7C2AE8] dark:text-[#C084FC] mb-1">
                     Goal Insight
                   </div>
-                  <p className="text-[#181615] dark:text-[#FBF8F1]">{latestBriefing.goalInsight}</p>
+                  <p className="text-[var(--lifeos-ink)]">{latestBriefing.goalInsight}</p>
                 </div>
               </div>
 
               {latestBriefing.improvements.length > 0 && (
-                <div className="rounded-xl border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] p-4">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#575049] dark:text-[#C5BEB2] mb-2">
+                <div className="rounded-2xl neu-inset p-4">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#5C6678] dark:text-[#9AA6B8] mb-2">
                     Recommended Adjustments
                   </div>
-                  <ul className="space-y-1 text-sm text-[#181615] dark:text-[#FBF8F1] list-disc pl-4">
+                  <ul className="space-y-1 text-sm text-[var(--lifeos-ink)] list-disc pl-4">
                     {latestBriefing.improvements.map((imp, i) => (
                       <li key={i}>{imp}</li>
                     ))}
@@ -217,20 +255,20 @@ export function DailyBriefingView() {
       </div>
 
       {/* Section 2: External Information Feed (Clearly Separated) */}
-      <div className={`${cardSurface} rounded-2xl overflow-hidden`}>
-        <div className={`${MAX_JEWEL_WASHES[2]} px-6 py-4 border-b-2 border-[#181615] dark:border-[#49423A] flex flex-wrap items-center justify-between gap-3`}>
+      <div className={`${cardSurface} rounded-3xl overflow-hidden`}>
+        <div className={`${MAX_JEWEL_WASHES[2]} px-6 py-4 border-b border-[var(--neu-hairline)] flex flex-wrap items-center justify-between gap-3`}>
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-[#0E8A5E] dark:text-[#34D399] flex items-center gap-1.5">
               <Globe className="h-3.5 w-3.5" /> External Web Information Feed (Search Grounded)
             </div>
-            <h2 className="font-display text-base font-extrabold text-[#181615] dark:text-[#FBF8F1] mt-0.5">
-              Topic Updates & Cited Sources
+            <h2 className="font-display text-base font-extrabold text-[var(--lifeos-ink)] mt-0.5">
+              Topic Updates &amp; Cited Sources
             </h2>
           </div>
           <button
             onClick={handleFetchNews}
             disabled={loadingNews}
-            className="max-btn inline-flex items-center gap-2 rounded-xl bg-[#FFFDF8] dark:bg-[#1C1917] px-3.5 py-2 text-xs font-bold text-[#181615] dark:text-[#FBF8F1] disabled:opacity-50 whitespace-nowrap"
+            className="max-btn inline-flex items-center gap-2 rounded-xl bg-[var(--neu-surface)] px-3.5 py-2 text-xs font-bold text-[var(--lifeos-ink)] disabled:opacity-50 whitespace-nowrap"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingNews ? 'animate-spin' : ''}`} />
             {loadingNews ? 'Fetching...' : 'Refresh Topic Feed'}
@@ -249,10 +287,10 @@ export function DailyBriefingView() {
                       prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]
                     )
                   }
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold border-2 border-[#181615] dark:border-[#49423A] transition-colors ${
+                  className={`max-btn rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
                     active
-                      ? 'bg-[#F4A900] text-[#181615] shadow-[2px_2px_0px_#181615]'
-                      : 'bg-[#FAF5EA] dark:bg-[#141210] text-[#575049] dark:text-[#C5BEB2]'
+                      ? 'bg-[#2446F5] text-white'
+                      : 'bg-[var(--neu-surface)] text-[#5C6678] dark:text-[#9AA6B8]'
                   }`}
                 >
                   {t}
@@ -262,19 +300,29 @@ export function DailyBriefingView() {
           </div>
 
           {newsError && (
-            <div className={`rounded-xl border-2 border-[#181615] dark:border-[#49423A] ${MAX_JEWEL_WASHES[3]} p-3 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]`}>
-              {newsError}
+            <div className={`rounded-2xl max-card-flat ${MAX_JEWEL_WASHES[3]} p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]`}>
+              <span>{newsError.message}</span>
+              {newsError.retryable && (
+                <button
+                  type="button"
+                  disabled={loadingNews}
+                  onClick={handleFetchNews}
+                  className="max-btn rounded-xl bg-[var(--neu-surface)] px-3 py-1 text-xs font-bold text-[var(--lifeos-ink)]"
+                >
+                  Retry Feed
+                </button>
+              )}
             </div>
           )}
 
           {newsFeed ? (
             <div className="space-y-4">
-              <div className="text-sm text-[#181615] dark:text-[#FBF8F1] whitespace-pre-wrap leading-relaxed">
+              <div className="text-sm text-[var(--lifeos-ink)] whitespace-pre-wrap leading-relaxed">
                 {newsFeed.digestText}
               </div>
               {newsFeed.sources.length > 0 && (
-                <div className="border-t-2 border-[#181615]/15 dark:border-[#49423A] pt-3">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#575049] dark:text-[#C5BEB2] mb-2">
+                <div className="border-t border-[var(--neu-hairline)] pt-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#5C6678] dark:text-[#9AA6B8] mb-2">
                     Sources
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -284,7 +332,7 @@ export function DailyBriefingView() {
                         href={src.uri}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#181615] dark:border-[#49423A] bg-[#FAF5EA] dark:bg-[#141210] px-2.5 py-1 text-xs font-bold text-[#2446F5] dark:text-[#93C5FD] hover:underline"
+                        className="max-btn inline-flex items-center gap-1.5 rounded-xl bg-[var(--neu-surface)] px-2.5 py-1 text-xs font-bold text-[#2446F5] dark:text-[#93C5FD] hover:underline"
                       >
                         <ExternalLink className="h-3 w-3" />
                         {src.title || src.uri}

@@ -15,11 +15,13 @@ import {
   FileText,
   FolderKanban,
   GraduationCap,
+  Keyboard,
   Layers,
   LayoutDashboard,
   ListChecks,
   LogOut,
   Menu,
+  Moon,
   Network,
   Newspaper,
   Plus,
@@ -80,15 +82,26 @@ export const NAV_ITEMS: NavItem[] = [
 
 interface AppShellProps {
   children: React.ReactNode;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
   onOpenSearch: () => void;
   onOpenQuickAdd: () => void;
+  onOpenShortcuts: () => void;
 }
 
-export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellProps) {
+export function AppShell({
+  children,
+  collapsed,
+  onToggleCollapse,
+  onOpenSearch,
+  onOpenQuickAdd,
+  onOpenShortcuts,
+}: AppShellProps) {
   const {
     user,
     profile,
     preferences,
+    updatePrefs,
     activeModule,
     setActiveModule,
     notifications,
@@ -97,7 +110,6 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
     toast,
   } = useLifeOS();
 
-  const [collapsed, setCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
@@ -106,7 +118,6 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
     const set = new Set<ModuleId>(raw);
     set.add('dashboard');
     set.add('settings');
-    // Auto-surface LifeOS 2.0 core modules for pre-upgrade preference docs
     if (!raw.includes('workspace') && !raw.includes('databases')) {
       set.add('workspace');
       set.add('databases');
@@ -142,6 +153,7 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
   );
 
   const activeNav = NAV_ITEMS.find((n) => n.id === activeModule) ?? NAV_ITEMS[0];
+  const isDark = preferences.theme === 'dark';
 
   const formatTimer = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -157,11 +169,11 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
         return (
           <div key={group}>
             {(!collapsed || isMobile) && (
-              <p className="px-2.5 mb-1.5 text-[11px] font-bold text-[#5E574E] dark:text-[#A9A094]">
+              <p className="px-3 mb-1.5 text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8]">
                 {group}
               </p>
             )}
-            <ul className="space-y-1">
+            <ul className="space-y-1.5">
               {items.map((item) => {
                 const Icon = item.icon;
                 const active = activeModule === item.id;
@@ -175,22 +187,22 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
                       }}
                       title={collapsed && !isMobile ? item.label : undefined}
                       aria-current={active ? 'page' : undefined}
-                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-sm transition-all min-h-[40px] ${
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-2xl text-sm transition-all min-h-[40px] ${
                         active
-                          ? 'bg-[#F4A900] text-[#181615] font-bold border-2 border-[#181615] shadow-[2px_2px_0px_0px_#181615]'
-                          : 'text-[#3D3934] dark:text-[#D7CFC3] hover:bg-[#FAF5EA] dark:hover:bg-[#26221E] hover:text-[#181615] dark:hover:text-white border-2 border-transparent'
+                          ? 'neu-inset text-[#2446F5] dark:text-[#8FA8FF] font-bold'
+                          : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-[#E3E9F2] dark:hover:bg-[#282E3A] hover:text-[#1A2130] dark:hover:text-white'
                       }`}
                     >
                       <Icon
                         className={`w-4 h-4 shrink-0 ${
-                          active ? 'text-[#181615]' : 'text-[#5E574E] dark:text-[#A9A094]'
+                          active ? 'text-[#2446F5] dark:text-[#8FA8FF]' : 'text-[#64748B] dark:text-[#94A3B8]'
                         }`}
                       />
                       {(!collapsed || isMobile) && (
                         <span className="truncate flex-1 text-left">{item.label}</span>
                       )}
                       {(!collapsed || isMobile) && item.id === 'notifications' && unreadNotifications > 0 && (
-                        <span className="text-xs font-mono font-bold tabular-nums text-[#EA4C2B] dark:text-[#FB7185]">
+                        <span className="text-xs font-mono font-bold tabular-nums text-[#E04628] dark:text-[#FB7185]">
                           {unreadNotifications}
                         </span>
                       )}
@@ -206,55 +218,77 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
   );
 
   return (
-    <div className="min-h-screen max-canvas text-[#181615] dark:text-[#F7F2E8] flex">
-      {/* Desktop Collapsible Sidebar */}
+    <div className="min-h-screen max-canvas text-[#1A2130] dark:text-[#EEF2F7] flex">
+      {/* Desktop Collapsible Neumorphic Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 border-r-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#191614] transition-all duration-200 ${
-          collapsed ? 'w-[72px]' : 'w-[254px]'
+        className={`hidden lg:flex flex-col shrink-0 bg-[#ECF0F7] dark:bg-[#232832] border-r border-white/60 dark:border-white/10 shadow-[6px_0_18px_rgba(163,177,198,0.42)] dark:shadow-[6px_0_18px_rgba(11,13,18,0.65)] transition-all duration-200 z-20 ${
+          collapsed ? 'w-[74px]' : 'w-[258px]'
         }`}
       >
-        <div className="h-14 px-3.5 border-b-2 border-[#181615] dark:border-[#49423A] flex items-center justify-between bg-[#FFF4D6] dark:bg-[#221D15]">
+        <div className="h-15 px-4 border-b border-[#CBD5E1]/40 dark:border-white/10 flex items-center justify-between">
           {!collapsed && (
             <button
               type="button"
               onClick={() => setActiveModule('dashboard')}
-              className="flex items-center gap-2 font-display font-extrabold text-base tracking-tight text-[#181615] dark:text-white whitespace-nowrap"
+              className="flex items-center gap-2.5 font-display font-extrabold text-base tracking-tight text-[#1A2130] dark:text-white whitespace-nowrap"
             >
-              <span className="inline-block w-3.5 h-3.5 rounded-sm bg-[#EA4C2B] border-2 border-[#181615]" aria-hidden="true" />
+              <span
+                className="w-7 h-7 rounded-xl max-btn bg-[#ECF0F7] dark:bg-[#232832] flex items-center justify-center"
+                aria-hidden="true"
+              >
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#2446F5]" />
+              </span>
               LifeOS
             </button>
           )}
           <button
             type="button"
-            onClick={() => setCollapsed((c) => !c)}
+            onClick={onToggleCollapse}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="p-1.5 rounded-lg text-[#181615] dark:text-[#F7F2E8] hover:bg-white/60 dark:hover:bg-[#2E2924] transition-colors ml-auto"
+            title={collapsed ? 'Expand sidebar (⌘\\)' : 'Collapse sidebar (⌘\\)'}
+            className="p-2 rounded-xl max-btn bg-[#ECF0F7] dark:bg-[#232832] text-[#1A2130] dark:text-[#EEF2F7] ml-auto"
           >
             {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
           </button>
         </div>
 
         {renderSidebarLinks(false)}
+
+        {!collapsed && (
+          <div className="p-3 border-t border-[#CBD5E1]/40 dark:border-white/10">
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:bg-[#E3E9F2] dark:hover:bg-[#282E3A] transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <Keyboard className="w-3.5 h-3.5 text-[#2446F5] dark:text-[#8FA8FF]" />
+                Shortcuts
+              </span>
+              <kbd className="neu-kbd">?</kbd>
+            </button>
+          </div>
+        )}
       </aside>
 
       {/* Mobile Navigation Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-[#181615]/50"
+            className="fixed inset-0 bg-[#1A2130]/45 backdrop-blur-xs"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative w-72 max-w-[85vw] bg-[#FFFDF8] dark:bg-[#191614] border-r-2 border-[#181615] dark:border-[#49423A] flex flex-col z-10 h-full">
-            <div className="h-14 px-4 border-b-2 border-[#181615] dark:border-[#49423A] bg-[#FFF4D6] dark:bg-[#221D15] flex items-center justify-between">
-              <span className="font-display font-extrabold text-base text-[#181615] dark:text-white">
+          <aside className="relative w-72 max-w-[85vw] bg-[#ECF0F7] dark:bg-[#232832] border-r border-white/60 dark:border-white/10 flex flex-col z-10 h-full shadow-2xl">
+            <div className="h-14 px-4 border-b border-[#CBD5E1]/40 dark:border-white/10 flex items-center justify-between">
+              <span className="font-display font-extrabold text-base text-[#1A2130] dark:text-white">
                 LifeOS
               </span>
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Close navigation menu"
-                className="p-2 rounded-lg text-[#181615] dark:text-[#F7F2E8] hover:bg-white/60 dark:hover:bg-[#2E2924]"
+                className="p-2 rounded-xl max-btn bg-[#ECF0F7] dark:bg-[#232832] text-[#1A2130] dark:text-[#EEF2F7]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -266,30 +300,28 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="h-14 shrink-0 border-b-2 border-[#181615] dark:border-[#49423A] bg-[#FFFDF8] dark:bg-[#191614] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        {/* Top Neumorphic Bar */}
+        <header className="h-15 shrink-0 bg-[#E8EDF5]/90 dark:bg-[#1E222A]/90 backdrop-blur-md border-b border-[#CBD5E1]/40 dark:border-white/10 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden p-2 -ml-2 rounded-lg text-[#181615] dark:text-[#F7F2E8] hover:bg-[#FAF5EA] dark:hover:bg-[#26221E] min-h-[40px] min-w-[40px] flex items-center justify-center"
+              className="lg:hidden p-2 -ml-1 rounded-xl max-btn bg-[#ECF0F7] dark:bg-[#232832] text-[#1A2130] dark:text-[#EEF2F7] min-h-[40px] min-w-[40px] flex items-center justify-center"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="min-w-0">
-              <h2 className="font-display font-extrabold text-base sm:text-lg text-[#181615] dark:text-white truncate">
-                {activeNav.label}
-              </h2>
-            </div>
+            <h2 className="font-display font-extrabold text-base sm:text-lg text-[#1A2130] dark:text-white truncate">
+              {activeNav.label}
+            </h2>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             {timer.running && (
               <button
                 type="button"
                 onClick={() => setActiveModule('focus')}
-                className="px-2.5 py-1.5 text-xs font-mono tabular-nums font-semibold border-2 border-[#181615] dark:border-[#49423A] rounded-xl bg-[#E7F8F0] dark:bg-[#12261D] text-[#181615] dark:text-white whitespace-nowrap"
+                className="px-3 py-1.5 text-xs font-mono tabular-nums font-bold rounded-xl neu-inset text-[#0E8A5E] dark:text-[#34D399] whitespace-nowrap"
               >
                 {timer.isBreak ? 'Break ' : 'Focus '}
                 {formatTimer(timer.remainingSeconds)}
@@ -299,17 +331,18 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
             <button
               type="button"
               onClick={onOpenSearch}
-              aria-label="Global Search"
-              className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-[#3D3934] dark:text-[#D7CFC3] bg-[#FAF5EA] dark:bg-[#141210] border-2 border-[#181615] dark:border-[#49423A] rounded-xl hover:bg-[#FFF4D6] dark:hover:bg-[#272011] transition-colors min-h-[36px] whitespace-nowrap"
+              aria-label="Open Command Palette & Search"
+              className="flex items-center gap-2.5 px-3.5 py-1.5 text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] neu-inset rounded-xl hover:text-[#1A2130] dark:hover:text-white transition-colors min-h-[38px] whitespace-nowrap"
             >
-              <Search className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Search LifeOS</span>
+              <Search className="w-3.5 h-3.5 text-[#2446F5] dark:text-[#8FA8FF]" />
+              <span className="hidden sm:inline">Command Palette</span>
+              <kbd className="neu-kbd hidden md:inline-flex">⌘K</kbd>
             </button>
 
             <button
               type="button"
               onClick={onOpenQuickAdd}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white rounded-xl max-btn min-h-[36px] whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white rounded-xl max-btn min-h-[38px] whitespace-nowrap shrink-0"
               style={{ backgroundColor: 'var(--lifeos-accent)' }}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -318,13 +351,33 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
 
             <button
               type="button"
+              onClick={() => updatePrefs({ theme: isDark ? 'light' : 'dark' })}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Light mode' : 'Dark mode'}
+              className="hidden sm:flex p-2 rounded-xl max-btn bg-[#ECF0F7] dark:bg-[#232832] text-[#1A2130] dark:text-[#EEF2F7] min-h-[38px] min-w-[38px] items-center justify-center"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-[#F4A900]" /> : <Moon className="w-4 h-4 text-[#475569]" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              aria-label="Keyboard Shortcuts"
+              title="Keyboard shortcuts (?)"
+              className="hidden md:flex p-2 rounded-xl max-btn bg-[#ECF0F7] dark:bg-[#232832] text-[#1A2130] dark:text-[#EEF2F7] min-h-[38px] min-w-[38px] items-center justify-center"
+            >
+              <Keyboard className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveModule('notifications')}
               aria-label={`Notifications (${unreadNotifications} unread)`}
-              className="relative p-2 rounded-xl text-[#181615] dark:text-[#F7F2E8] hover:bg-[#FAF5EA] dark:hover:bg-[#26221E] transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center"
+              className="relative p-2 rounded-xl max-btn bg-[#ECF0F7] dark:bg-[#232832] text-[#1A2130] dark:text-[#EEF2F7] min-h-[38px] min-w-[38px] flex items-center justify-center"
             >
               <Bell className="w-4 h-4" />
               {unreadNotifications > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 text-[10px] font-mono tabular-nums font-bold px-1 rounded bg-[#EA4C2B] text-white border border-[#181615]">
+                <span className="absolute -top-1 -right-1 text-[10px] font-mono tabular-nums font-bold px-1.5 py-0.2 rounded-md bg-[#E04628] text-white shadow-sm">
                   {unreadNotifications}
                 </span>
               )}
@@ -336,23 +389,23 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
                 onClick={() => setProfileMenuOpen((o) => !o)}
                 aria-label="Account menu"
                 aria-expanded={profileMenuOpen}
-                className="flex items-center gap-2 px-2 py-1 rounded-xl hover:bg-[#FAF5EA] dark:hover:bg-[#26221E] transition-colors min-h-[36px]"
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl max-btn bg-[#ECF0F7] dark:bg-[#232832] min-h-[38px]"
               >
-                <div className="w-7 h-7 rounded-lg bg-[#7C2AE8] text-white border-2 border-[#181615] flex items-center justify-center text-xs font-bold">
+                <div className="w-6 h-6 rounded-lg bg-[#2446F5] text-white flex items-center justify-center text-xs font-bold shadow-inner">
                   {(profile?.displayName || user?.displayName || user?.email || 'L')[0].toUpperCase()}
                 </div>
-                <span className="hidden md:inline text-xs font-semibold text-[#181615] dark:text-[#F7F2E8] max-w-[120px] truncate">
+                <span className="hidden md:inline text-xs font-semibold text-[#1A2130] dark:text-[#EEF2F7] max-w-[110px] truncate">
                   {profile?.displayName || user?.displayName || 'Owner'}
                 </span>
               </button>
 
               {profileMenuOpen && (
-                <div className="absolute right-0 mt-2 w-56 bg-[#FFFDF8] dark:bg-[#1C1917] max-card rounded-xl py-1.5 z-50">
-                  <div className="px-3 py-2 border-b-2 border-[#181615]/15 dark:border-[#49423A]">
-                    <p className="text-xs font-bold text-[#181615] dark:text-white truncate">
+                <div className="absolute right-0 mt-2 w-60 max-card rounded-2xl py-2 z-50">
+                  <div className="px-4 py-2.5 border-b border-[#CBD5E1]/40 dark:border-white/10">
+                    <p className="text-xs font-bold text-[#1A2130] dark:text-white truncate">
                       {profile?.displayName || user?.displayName || 'LifeOS Owner'}
                     </p>
-                    <p className="text-[11px] text-[#5E574E] dark:text-[#A9A094] truncate">
+                    <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
                       {user?.email}
                     </p>
                   </div>
@@ -362,10 +415,24 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
                       setActiveModule('settings');
                       setProfileMenuOpen(false);
                     }}
-                    className="w-full px-3 py-2 text-left text-xs font-medium text-[#181615] dark:text-[#F7F2E8] hover:bg-[#FAF5EA] dark:hover:bg-[#26221E] flex items-center gap-2"
+                    className="w-full px-4 py-2 text-left text-xs font-medium text-[#1A2130] dark:text-[#EEF2F7] hover:bg-[#E3E9F2] dark:hover:bg-[#282E3A] flex items-center gap-2"
                   >
                     <UserIcon className="w-3.5 h-3.5" />
-                    Settings & Personalization
+                    Settings &amp; Personalization
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      onOpenShortcuts();
+                    }}
+                    className="w-full px-4 py-2 text-left text-xs font-medium text-[#1A2130] dark:text-[#EEF2F7] hover:bg-[#E3E9F2] dark:hover:bg-[#282E3A] flex items-center justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Keyboard className="w-3.5 h-3.5" />
+                      Keyboard Shortcuts
+                    </span>
+                    <kbd className="neu-kbd">?</kbd>
                   </button>
                   <button
                     type="button"
@@ -373,7 +440,7 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
                       setProfileMenuOpen(false);
                       signOut(auth);
                     }}
-                    className="w-full px-3 py-2 text-left text-xs font-semibold text-[#D93818] dark:text-[#FB7185] hover:bg-[#FFEBE5] dark:hover:bg-[#2B1713] flex items-center gap-2"
+                    className="w-full px-4 py-2 text-left text-xs font-semibold text-[#E04628] dark:text-[#FB7185] hover:bg-[#F4E6E6] dark:hover:bg-[#312326] flex items-center gap-2"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     Sign Out
@@ -398,10 +465,10 @@ export function AppShell({ children, onOpenSearch, onOpenQuickAdd }: AppShellPro
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl max-card text-xs font-semibold ${
+          className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-2xl max-card text-xs font-bold ${
             toast.type === 'error'
-              ? 'bg-[#FFEBE5] dark:bg-[#2B1713] text-[#B91C1C] dark:text-[#FCA5A5]'
-              : 'bg-[#F4A900] text-[#181615]'
+              ? 'bg-[#F4E6E6] dark:bg-[#312326] text-[#B91C1C] dark:text-[#FCA5A5]'
+              : 'bg-[#ECF0F7] dark:bg-[#232832] text-[#2446F5] dark:text-[#8FA8FF]'
           }`}
         >
           {toast.message}

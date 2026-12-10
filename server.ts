@@ -21,8 +21,16 @@ const adminApp = getApps().length
   : initializeApp({ projectId: firebaseConfig.projectId });
 const adminAuth = getAuth(adminApp);
 
+function getConfiguredGeminiKey(): string | null {
+  const raw = process.env.GEMINI_API_KEY?.trim();
+  if (!raw || raw === 'MY_GEMINI_API_KEY') {
+    return null;
+  }
+  return raw;
+}
+
 function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = getConfiguredGeminiKey();
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
   }
@@ -66,25 +74,43 @@ async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextF
     req.userEmail = decoded.email;
     next();
   } catch (err) {
+    const errCode = (err as { code?: string })?.code ?? '';
     const msg = err instanceof Error ? err.message : 'Invalid token';
-    const isExpired = msg.toLowerCase().includes('expired');
+    const lower = msg.toLowerCase();
+    const isExpired = errCode === 'auth/id-token-expired' || lower.includes('expired');
+    const isUpstreamOutage =
+      errCode === 'auth/internal-error' ||
+      lower.includes('etimedout') ||
+      lower.includes('econnreset') ||
+      lower.includes('enotfound') ||
+      lower.includes('eai_again') ||
+      lower.includes('fetch failed') ||
+      lower.includes('network') ||
+      lower.includes('unavailable');
+
+    if (isUpstreamOutage) {
+      res.status(503).json({
+        error: 'Authentication verification service is temporarily unreachable. Please retry in a moment.',
+        code: 'AUTH_SERVICE_UNAVAILABLE',
+        retryable: true,
+      });
+      return;
+    }
+
     res.status(401).json({
       error: isExpired
         ? 'Your session token expired. Retrying with a fresh session token...'
-        : `Session authentication failed: ${msg}`,
+        : 'Session authentication failed. Please sign out and sign back in.',
       code: isExpired ? 'AUTH_EXPIRED' : 'AUTH_INVALID',
       retryable: isExpired,
     });
   }
 }
 
-const DEFAULT_GEMINI_MODEL = 'gemini-3.6-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
 const GEMINI_FALLBACK_ORDER = [
-  'gemini-3.6-flash',
-  'gemini-3.5-flash',
-  'gemini-3.5-flash-lite',
   'gemini-4-hydrogen',
-  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash-lite',
 ] as const;
 
 const ALLOWED_MODELS = new Set<string>([
@@ -92,9 +118,27 @@ const ALLOWED_MODELS = new Set<string>([
   'gemma-4-31b-it',
 ]);
 
+const LEGACY_MODEL_ALIASES: Record<string, string> = {
+  'gemini-3.6-flash': 'gemini-4-hydrogen',
+  'gemini-3.5-flash': 'gemini-4-hydrogen',
+  'gemini-4-flash': 'gemini-4-hydrogen',
+  'gemini-flash': 'gemini-4-hydrogen',
+  'gemini-hydrogen': 'gemini-4-hydrogen',
+  'gemini-4': 'gemini-4-hydrogen',
+  'gemini-3.1-flash-lite': 'gemini-3.5-flash-lite',
+  'gemini-lite': 'gemini-3.5-flash-lite',
+  'flash-lite': 'gemini-3.5-flash-lite',
+  'gemma-4': 'gemma-4-31b-it',
+  gemma: 'gemma-4-31b-it',
+};
+
 function resolveModel(requested?: unknown): string {
-  if (typeof requested === 'string' && ALLOWED_MODELS.has(requested)) {
-    return requested;
+  if (typeof requested === 'string') {
+    const trimmed = requested.trim();
+    const mapped = LEGACY_MODEL_ALIASES[trimmed] ?? trimmed;
+    if (ALLOWED_MODELS.has(mapped)) {
+      return mapped;
+    }
   }
   return DEFAULT_GEMINI_MODEL;
 }
@@ -105,20 +149,35 @@ function sleep(ms: number) {
 
 function isFallbackEligibleError(err: unknown): boolean {
   const status = (err as { status?: number; code?: number })?.status ?? (err as { code?: number })?.code;
-  if (status === 503 || status === 429 || status === 500 || status === 404 || status === 504) return true;
+  if (status === 503 || status === 504 || status === 502 || status === 500 || status === 429 || status === 404 || status === 408) {
+    return true;
+  }
   const msg = err instanceof Error ? err.message : String(err ?? '');
+  const lower = msg.toLowerCase();
+  if (lower.includes('api_key_invalid') || lower.includes('api key not valid') || lower.includes('gemini_api_key')) {
+    return false;
+  }
   return (
     msg.includes('503') ||
+    msg.includes('504') ||
+    msg.includes('502') ||
     msg.includes('UNAVAILABLE') ||
-    msg.includes('high demand') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
     msg.includes('429') ||
     msg.includes('RESOURCE_EXHAUSTED') ||
+    lower.includes('quota') ||
     msg.includes('404') ||
     msg.includes('NOT_FOUND') ||
-    msg.includes('no longer available') ||
+    lower.includes('no longer available') ||
+    lower.includes('not found') ||
     msg.includes('ETIMEDOUT') ||
     msg.includes('ECONNRESET') ||
-    msg.includes('fetch failed')
+    msg.includes('ENOTFOUND') ||
+    msg.includes('EAI_AGAIN') ||
+    lower.includes('timed out') ||
+    lower.includes('fetch failed') ||
+    lower.includes('network')
   );
 }
 
@@ -141,6 +200,9 @@ function formatGeminiError(
     // keep raw message
   }
 
+  const lowerRaw = raw.toLowerCase();
+  const lowerParsed = parsedMsg.toLowerCase();
+
   if (parsedMsg.includes('GEMINI_API_KEY')) {
     return {
       status: 503,
@@ -149,31 +211,62 @@ function formatGeminiError(
       message: 'GEMINI_API_KEY is not configured in the server environment.',
     };
   }
-  if (parsedCode === 400 || parsedCode === 401 || parsedCode === 403 || raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED')) {
+  if ((err as { code?: string })?.code === 'AI_PARSE_ERROR') {
     return {
-      status: parsedCode === 400 ? 400 : 403,
-      code: parsedCode === 400 ? 'AI_BAD_REQUEST' : 'AI_KEY_INVALID',
-      retryable: false,
-      message:
-        parsedCode === 400 && !raw.includes('API_KEY_INVALID')
-          ? `AI request could not be processed: ${parsedMsg}`
-          : 'Gemini API key authentication failed. Verify GEMINI_API_KEY in environment configuration.',
-    };
-  }
-  if (parsedCode === 503 || raw.includes('UNAVAILABLE') || raw.includes('high demand')) {
-    return {
-      status: 503,
-      code: 'MODEL_UNAVAILABLE',
+      status: 502,
+      code: 'AI_PARSE_ERROR',
       retryable: true,
-      message: 'All configured AI models are temporarily experiencing high demand. Please click Retry in a moment.',
+      message: 'The AI model returned an unexpectedly formatted response. Please click Retry.',
     };
   }
-  if (parsedCode === 429 || raw.includes('RESOURCE_EXHAUSTED')) {
+  if (
+    parsedCode === 401 ||
+    parsedCode === 403 ||
+    raw.includes('API_KEY_INVALID') ||
+    lowerRaw.includes('api key not valid') ||
+    raw.includes('PERMISSION_DENIED')
+  ) {
+    return {
+      status: 403,
+      code: 'AI_KEY_INVALID',
+      retryable: false,
+      message: 'Gemini API key authentication failed. Verify GEMINI_API_KEY in environment configuration.',
+    };
+  }
+  if (parsedCode === 400) {
+    return {
+      status: 400,
+      code: 'AI_BAD_REQUEST',
+      retryable: false,
+      message: `AI request could not be processed: ${parsedMsg}`,
+    };
+  }
+  if (parsedCode === 429 || raw.includes('RESOURCE_EXHAUSTED') || lowerParsed.includes('quota')) {
     return {
       status: 429,
       code: 'RATE_LIMITED',
       retryable: true,
       message: 'AI rate limit reached momentarily. Please wait a few seconds and click Retry.',
+    };
+  }
+  if (
+    parsedCode === 503 ||
+    parsedCode === 502 ||
+    parsedCode === 504 ||
+    parsedCode === 404 ||
+    raw.includes('UNAVAILABLE') ||
+    raw.includes('NOT_FOUND') ||
+    lowerParsed.includes('high demand') ||
+    lowerParsed.includes('overloaded') ||
+    lowerRaw.includes('fetch failed') ||
+    raw.includes('ETIMEDOUT') ||
+    raw.includes('ECONNRESET')
+  ) {
+    return {
+      status: 503,
+      code: 'MODEL_UNAVAILABLE',
+      retryable: true,
+      message: 'AI models are temporarily unavailable or experiencing high demand. Please click Retry in a moment.',
     };
   }
   return {
@@ -197,6 +290,22 @@ function safeExtractResponseText(response: { text?: string; candidates?: Array<{
     .map((p) => (typeof p.text === 'string' ? p.text : ''))
     .join('')
     .trim();
+}
+
+function parseStructuredJson<T>(rawText: string): T {
+  const cleaned = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  if (!cleaned) {
+    throw Object.assign(new Error('Model returned empty structured output.'), { code: 'AI_PARSE_ERROR' });
+  }
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    throw Object.assign(new Error('Model returned malformed JSON output.'), { code: 'AI_PARSE_ERROR' });
+  }
 }
 
 function normalizeChatContents(
@@ -238,7 +347,7 @@ function normalizeChatContents(
   if (lastTurn && lastTurn.role === 'user' && lastTurn.text.trim() === cleanMsg) {
     merged.pop();
   }
-  // If trailing turn is still user (e.g., an unanswered previous turn), drop or merge cleanly
+  // If trailing turn is still user (e.g., an unanswered previous turn), drop cleanly
   if (merged.length > 0 && merged[merged.length - 1].role === 'user') {
     merged.pop();
   }
@@ -253,10 +362,12 @@ async function generateWithFallback<T>(
   invoke: (model: string) => Promise<T>,
   options: { allowGemmaTextFallback?: boolean; invokePlainText?: (model: string) => Promise<T> } = {}
 ): Promise<{ result: T; modelUsed: string; triedModels: string[] }> {
-  const orderedGemini = [
-    ...(primaryModel !== 'gemma-4-31b-it' ? [primaryModel] : []),
-    ...GEMINI_FALLBACK_ORDER.filter((m) => m !== primaryModel),
-  ];
+  const orderedGemini = Array.from(
+    new Set([
+      ...(primaryModel !== 'gemma-4-31b-it' ? [primaryModel] : []),
+      ...GEMINI_FALLBACK_ORDER,
+    ])
+  );
 
   let lastErr: unknown;
   const triedModels: string[] = [];
@@ -268,7 +379,9 @@ async function generateWithFallback<T>(
       return { result, modelUsed: 'gemma-4-31b-it', triedModels };
     } catch (err) {
       lastErr = err;
-      if (!isFallbackEligibleError(err)) throw Object.assign(err instanceof Error ? err : new Error(String(err)), { triedModels });
+      if (!isFallbackEligibleError(err)) {
+        throw Object.assign(err instanceof Error ? err : new Error(String(err)), { triedModels });
+      }
     }
   }
 
@@ -284,7 +397,7 @@ async function generateWithFallback<T>(
         throw Object.assign(err instanceof Error ? err : new Error(String(err)), { triedModels });
       }
       if (i < orderedGemini.length - 1) {
-        await sleep(180);
+        await sleep(200);
       }
     }
   }
@@ -296,17 +409,22 @@ async function generateWithFallback<T>(
       return { result, modelUsed: 'gemma-4-31b-it', triedModels };
     } catch (err) {
       lastErr = err;
+      if (!isFallbackEligibleError(err)) {
+        throw Object.assign(err instanceof Error ? err : new Error(String(err)), { triedModels });
+      }
     }
   }
 
-  // Final brief backoff retry on default flash model in case of momentary 503 spike
-  await sleep(450);
-  triedModels.push(`${DEFAULT_GEMINI_MODEL}:retry`);
-  try {
-    const result = await invoke(DEFAULT_GEMINI_MODEL);
-    return { result, modelUsed: DEFAULT_GEMINI_MODEL, triedModels };
-  } catch (retryErr) {
-    lastErr = retryErr;
+  // Final brief backoff retry on default model only if last failure is transient/fallback-eligible
+  if (isFallbackEligibleError(lastErr)) {
+    await sleep(450);
+    triedModels.push(`${DEFAULT_GEMINI_MODEL}:retry`);
+    try {
+      const result = await invoke(DEFAULT_GEMINI_MODEL);
+      return { result, modelUsed: DEFAULT_GEMINI_MODEL, triedModels };
+    } catch (retryErr) {
+      lastErr = retryErr;
+    }
   }
 
   if (lastErr instanceof Error) {
@@ -419,17 +537,65 @@ const LIFEOS_TOOLS: FunctionDeclaration[] = [
       required: ['title', 'content'],
     },
   },
+  {
+    name: 'create_project',
+    description: 'Create a new Project in the owner\'s LifeOS Projects module with milestones and tags.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        name: { type: Type.STRING, description: 'Project name (concise title)' },
+        description: { type: Type.STRING, description: 'Project scope and objective' },
+        priority: { type: Type.STRING, description: 'One of: Low, Medium, High, Urgent' },
+        status: { type: Type.STRING, description: 'One of: Planning, Active, On Hold, Completed' },
+        deadline: { type: Type.STRING, description: 'Optional YYYY-MM-DD target completion date' },
+        estimatedHours: { type: Type.NUMBER, description: 'Optional total estimated hours' },
+        milestones: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: 'Optional list of 2 to 6 project milestones',
+        },
+        tags: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: 'Optional up to 5 project tags',
+        },
+      },
+      required: ['name'],
+    },
+  },
+  {
+    name: 'add_database_record',
+    description: 'Add a new row/record into one of the owner\'s existing Custom Databases.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        databaseId: { type: Type.STRING, description: 'Optional exact Custom Database ID from context if known' },
+        databaseName: { type: Type.STRING, description: 'Name of the target Custom Database (e.g. Reading Library, Project Tracker, Personal CRM)' },
+        title: { type: Type.STRING, description: 'Primary record title / name value' },
+        status: { type: Type.STRING, description: 'Optional status label if the database has a Status or Select column' },
+        date: { type: Type.STRING, description: 'Optional YYYY-MM-DD date if the database has a Date column' },
+        fieldsJson: {
+          type: Type.STRING,
+          description: 'Optional JSON object string mapping column names to values, e.g. {"Author":"Cal Newport","Rating (1-5)":5}',
+        },
+        notes: { type: Type.STRING, description: 'Optional plain-text notes for the record body' },
+      },
+      required: ['databaseName', 'title'],
+    },
+  },
 ];
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (_req: Request, res: Response) => {
+  const aiConfigured = Boolean(getConfiguredGeminiKey());
   res.json({
-    status: 'ok',
-    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    status: aiConfigured ? 'ok' : 'degraded',
+    aiConfigured,
     defaultModel: DEFAULT_GEMINI_MODEL,
     availableModels: Array.from(ALLOWED_MODELS),
+    ...(aiConfigured ? {} : { error: 'GEMINI_API_KEY is not configured in the server environment.' }),
     timestamp: new Date().toISOString(),
   });
 });
@@ -458,10 +624,10 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthenticatedRequest, res: Res
       `Tone and style: ${personality}`,
       `Current local date/time context from owner: ${JSON.stringify(context?.dateInfo ?? {})}.`,
       'Rules you MUST follow:',
-      '1. Ground every personalized claim ONLY in the actual LifeOS records, Workspace pages, Knowledge links, and Custom Database records provided below. If a section is empty, say so honestly instead of inventing records.',
-      '2. When the owner asks you to create a task, habit, goal, calendar event, note, or workspace page, call the appropriate function tool(s) with accurate fields.',
+      '1. Ground every personalized claim ONLY in the actual LifeOS records, Workspace pages, Knowledge links, Projects, and Custom Databases provided below. If a section is empty, say so honestly instead of inventing records.',
+      '2. When the owner asks you to create a task, habit, goal, calendar event, note, workspace page, project, or custom database record, call the appropriate function tool(s) with accurate fields.',
       '3. Never claim a database mutation has already succeeded if you only proposed a tool call — inform the user that the action has been prepared for execution/confirmation.',
-      '4. When referencing workspace pages or knowledge notes, cite their exact titles. Keep responses structured, actionable, and concise.',
+      '4. When referencing workspace pages, custom databases, or projects, cite their exact titles. Keep responses structured, actionable, and concise.',
       '',
       'ACTUAL LIFEOS OWNER DATA SNAPSHOT:',
       JSON.stringify(context ?? {}, null, 2).slice(0, 32000),
@@ -515,6 +681,7 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthenticatedRequest, res: Res
   } catch (err) {
     const formatted = formatGeminiError(err, 'Failed to reach Gemini API.');
     const triedModels = (err as { triedModels?: string[] })?.triedModels;
+    console.error(`[AI Chat Error] code=${formatted.code} status=${formatted.status} msg=${formatted.message}`);
     res.status(formatted.status).json({
       error: formatted.message,
       code: formatted.code,
@@ -578,16 +745,192 @@ app.post('/api/ai/tutor', requireAuth, async (req: AuthenticatedRequest, res: Re
       }
     );
 
+    const answerText = safeExtractResponseText(response);
+    if (!answerText) {
+      res.status(502).json({
+        error: 'AI Study Tutor returned an empty response. Please rephrase your question or retry.',
+        code: 'EMPTY_RESPONSE',
+        retryable: true,
+      });
+      return;
+    }
+
     res.json({
-      answer: safeExtractResponseText(response),
+      answer: answerText,
       modelUsed,
     });
   } catch (err) {
     const formatted = formatGeminiError(err, 'Failed to get AI Study Tutor response.');
+    const triedModels = (err as { triedModels?: string[] })?.triedModels;
+    console.error(`[AI Tutor Error] code=${formatted.code} status=${formatted.status} msg=${formatted.message}`);
     res.status(formatted.status).json({
       error: formatted.message,
       code: formatted.code,
       retryable: formatted.retryable,
+      triedModels,
+    });
+  }
+});
+
+app.post('/api/ai/workspace-copilot', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { mode, tone, pageTitle, pageContent, instruction, model: requestedModel } = req.body ?? {};
+    const titleStr = typeof pageTitle === 'string' ? pageTitle.trim().slice(0, 240) : 'Untitled Page';
+    const contentStr = typeof pageContent === 'string' ? pageContent.trim().slice(0, 24000) : '';
+    const customInstruction = typeof instruction === 'string' ? instruction.trim().slice(0, 2000) : '';
+
+    const allowedModes = new Set([
+      'summarize',
+      'expand',
+      'rewrite',
+      'draft_article',
+      'proofread',
+      'extract_tasks',
+      'suggest_tags',
+      'custom',
+    ]);
+    const copilotMode = typeof mode === 'string' && allowedModes.has(mode) ? mode : 'summarize';
+
+    const allowedTones = new Set(['editorial', 'concise', 'technical', 'friendly']);
+    const copilotTone = typeof tone === 'string' && allowedTones.has(tone) ? tone : 'editorial';
+
+    if (!contentStr && !customInstruction) {
+      res.status(400).json({
+        error: 'Add some page content or enter an instruction before running Workspace Copilot.',
+        code: 'BAD_INPUT',
+        retryable: false,
+      });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    const model = resolveModel(requestedModel);
+
+    const toneGuidance: Record<string, string> = {
+      editorial: 'Use a thoughtful, publication-ready editorial voice with vivid clarity and smooth transitions.',
+      concise: 'Be crisp, direct, and high-signal—cut filler words and favor scannable bullets and short paragraphs.',
+      technical: 'Use precise engineering/analytical terminology, concrete specifics, and structured sections.',
+      friendly: 'Use an approachable, warm, conversational voice that stays clear and practical.',
+    };
+
+    const modeGuidance: Record<string, string> = {
+      summarize:
+        'Provide a concise executive summary of the page in `summary`, a clean structured recap section in `draftText`, up to 4 actionable next steps if evident in `extractedTasks`, and 2-5 concise lowercase topic tags in `suggestedTags`.',
+      expand:
+        'Expand the existing notes into clear, well-structured paragraphs and subheadings in `draftText` that naturally continue or enrich the document, plus a 1-sentence `summary` and relevant `suggestedTags`.',
+      rewrite:
+        'Rewrite and polish the page content in `draftText` for crystal clarity, crisp structure, and scannable readability without inventing facts. Include a brief `summary` of improvements.',
+      draft_article:
+        'Write a complete, well-structured long-form article in `draftText` formatted cleanly with `#` / `##` headings, an opening hook, a `>` blockquote pull-quote, scannable lists or checklists where appropriate, and a closing takeaway. Provide a 1-2 sentence `summary`, 3-5 `suggestedTags`, and up to 3 concrete editorial next steps in `extractedTasks`.',
+      proofread:
+        'Carefully proofread and copyedit the page content in `draftText`, fixing grammar, spelling, punctuation, awkward phrasing, and repetition while preserving the author\'s voice and factual meaning. Summarize the key edits made in `summary`.',
+      extract_tasks:
+        'Analyze the page carefully and extract concrete, actionable tasks into `extractedTasks` (each with concise `title`, `priority` Low/Medium/High/Urgent, and `estimatedMinutes`), plus a concise `summary` and a compact checklist in `draftText`.',
+      suggest_tags:
+        'Identify 3 to 6 concise single-word or hyphenated lowercase topic tags in `suggestedTags` and briefly explain why in `summary`. Leave `draftText` empty unless a summary block is helpful.',
+      custom:
+        'Follow the owner\'s custom instruction precisely using the page context. Put the main generated prose/outline in `draftText`, a 1-sentence `summary`, plus any tasks/tags if relevant.',
+    };
+
+    const userPrompt = [
+      `Page Title: ${titleStr}`,
+      `Copilot Mode: ${copilotMode}`,
+      `Writing Tone: ${copilotTone} — ${toneGuidance[copilotTone]}`,
+      `Mode Instructions: ${modeGuidance[copilotMode]}`,
+      customInstruction ? `Owner Instruction: ${customInstruction}` : '',
+      `Page Content:\n${contentStr || '(Blank page — draft from the page title and instruction.)'}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const systemInstruction =
+      'You are the LifeOS Workspace AI Writing Copilot inside a Notion-inspired personal knowledge editor. Respond ONLY with a valid JSON object matching the requested schema. Do not wrap JSON in commentary. Never invent personal records not grounded in the page text or instruction.';
+
+    const { result: response, modelUsed } = await generateWithFallback(
+      model,
+      (activeModel) =>
+        ai.models.generateContent({
+          model: activeModel,
+          contents: userPrompt,
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                summary: { type: Type.STRING, description: '1-3 sentence concise takeaway' },
+                draftText: { type: Type.STRING, description: 'Generated paragraphs/headings separated by double newlines (plain text / simple markdown headings/bullets)' },
+                extractedTasks: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      title: { type: Type.STRING },
+                      priority: { type: Type.STRING, description: 'Low, Medium, High, or Urgent' },
+                      estimatedMinutes: { type: Type.NUMBER },
+                    },
+                    required: ['title', 'priority', 'estimatedMinutes'],
+                  },
+                },
+                suggestedTags: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
+              },
+              required: ['summary', 'draftText', 'extractedTasks', 'suggestedTags'],
+            },
+          },
+        }),
+      {
+        allowGemmaTextFallback: true,
+        invokePlainText: (plainModel) =>
+          ai.models.generateContent({
+            model: plainModel,
+            contents: `${userPrompt}\n\nReturn strictly valid JSON with keys: summary (string), draftText (string), extractedTasks (array of {title, priority, estimatedMinutes}), suggestedTags (string array).`,
+            config: { systemInstruction },
+          }),
+      }
+    );
+
+    const parsed = parseStructuredJson<{
+      summary?: string;
+      draftText?: string;
+      extractedTasks?: Array<{ title?: string; priority?: string; estimatedMinutes?: number }>;
+      suggestedTags?: string[];
+    }>(safeExtractResponseText(response));
+
+    res.json({
+      summary: typeof parsed.summary === 'string' ? parsed.summary.trim() : '',
+      draftText: typeof parsed.draftText === 'string' ? parsed.draftText.trim() : '',
+      extractedTasks: Array.isArray(parsed.extractedTasks)
+        ? parsed.extractedTasks
+            .filter((t) => t && typeof t.title === 'string' && t.title.trim())
+            .slice(0, 12)
+            .map((t) => ({
+              title: String(t.title).trim().slice(0, 180),
+              priority: ['Low', 'Medium', 'High', 'Urgent'].includes(String(t.priority))
+                ? String(t.priority)
+                : 'Medium',
+              estimatedMinutes: Math.max(5, Math.min(480, Number(t.estimatedMinutes) || 30)),
+            }))
+        : [],
+      suggestedTags: Array.isArray(parsed.suggestedTags)
+        ? parsed.suggestedTags
+            .map((tg) => String(tg).trim().toLowerCase().replace(/^#/, '').replace(/\s+/g, '-').slice(0, 32))
+            .filter(Boolean)
+            .slice(0, 10)
+        : [],
+      modelUsed,
+    });
+  } catch (err) {
+    const formatted = formatGeminiError(err, 'Workspace AI Copilot failed.');
+    const triedModels = (err as { triedModels?: string[] })?.triedModels;
+    console.error(`[Workspace Copilot Error] code=${formatted.code} status=${formatted.status} msg=${formatted.message}`);
+    res.status(formatted.status).json({
+      error: formatted.message,
+      code: formatted.code,
+      retryable: formatted.retryable,
+      triedModels,
     });
   }
 });
@@ -597,107 +940,148 @@ app.post('/api/ai/briefing', requireAuth, async (req: AuthenticatedRequest, res:
     const { context, model: requestedModel } = req.body ?? {};
     const ai = getGeminiClient();
     const model = resolveModel(requestedModel);
+    const briefingContents = `Generate a personalized Daily Briefing strictly from these actual LifeOS records:\n${JSON.stringify(context ?? {}, null, 2).slice(0, 28000)}`;
+    const briefingInstruction =
+      'You are the LifeOS Daily Briefing engine. Analyze the owner\'s real tasks, habits, goals, calendar events, focus history, and finance summary. Never invent records that are not present. If lists are empty, advise the owner on getting started.';
 
-    const { result: response, modelUsed } = await generateWithFallback(model, (activeModel) =>
-      ai.models.generateContent({
-        model: activeModel,
-        contents: `Generate a personalized Daily Briefing strictly from these actual LifeOS records:\n${JSON.stringify(context ?? {}, null, 2).slice(0, 28000)}`,
-        config: {
-          systemInstruction:
-            'You are the LifeOS Daily Briefing engine. Analyze the owner\'s real tasks, habits, goals, calendar events, focus history, and finance summary. Never invent records that are not present. If lists are empty, advise the owner on getting started.',
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              summary: { type: Type.STRING, description: '2-3 sentence executive summary of the day' },
-              attentionItems: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-                description: 'Up to 4 things needing attention today (overdue tasks, deadlines, broken streaks)',
+    const { result: response, modelUsed } = await generateWithFallback(
+      model,
+      (activeModel) =>
+        ai.models.generateContent({
+          model: activeModel,
+          contents: briefingContents,
+          config: {
+            systemInstruction: briefingInstruction,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                summary: { type: Type.STRING, description: '2-3 sentence executive summary of the day' },
+                attentionItems: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: 'Up to 4 things needing attention today (overdue tasks, deadlines, broken streaks)',
+                },
+                topPriorities: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: 'Up to 3 concrete recommended priorities for today',
+                },
+                schedulingConflicts: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: 'Any overlapping events or tight schedule gaps detected, or empty array',
+                },
+                habitInsight: { type: Type.STRING, description: 'Observation on current habit consistency' },
+                goalInsight: { type: Type.STRING, description: 'Observation on goal progress and milestones' },
+                improvements: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: 'Up to 3 practical workflow improvements',
+                },
               },
-              topPriorities: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-                description: 'Up to 3 concrete recommended priorities for today',
-              },
-              schedulingConflicts: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-                description: 'Any overlapping events or tight schedule gaps detected, or empty array',
-              },
-              habitInsight: { type: Type.STRING, description: 'Observation on current habit consistency' },
-              goalInsight: { type: Type.STRING, description: 'Observation on goal progress and milestones' },
-              improvements: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-                description: 'Up to 3 practical workflow improvements',
-              },
+              required: [
+                'summary',
+                'attentionItems',
+                'topPriorities',
+                'schedulingConflicts',
+                'habitInsight',
+                'goalInsight',
+                'improvements',
+              ],
             },
-            required: [
-              'summary',
-              'attentionItems',
-              'topPriorities',
-              'schedulingConflicts',
-              'habitInsight',
-              'goalInsight',
-              'improvements',
-            ],
           },
-        },
-      })
+        }),
+      {
+        allowGemmaTextFallback: true,
+        invokePlainText: (plainModel) =>
+          ai.models.generateContent({
+            model: plainModel,
+            contents: `${briefingContents}\n\nRespond ONLY with valid JSON containing keys: summary (string), attentionItems (string[]), topPriorities (string[]), schedulingConflicts (string[]), habitInsight (string), goalInsight (string), improvements (string[]).`,
+            config: { systemInstruction: briefingInstruction },
+          }),
+      }
     );
 
-    const parsed = JSON.parse((response.text ?? '{}').trim() || '{}');
+    const parsed = parseStructuredJson<Record<string, unknown>>(safeExtractResponseText(response));
     res.json({ briefing: parsed, modelUsed });
   } catch (err) {
     const formatted = formatGeminiError(err, 'Failed to generate daily briefing.');
-    res.status(formatted.status).json({ error: formatted.message });
+    const triedModels = (err as { triedModels?: string[] })?.triedModels;
+    console.error(`[AI Briefing Error] code=${formatted.code} status=${formatted.status} msg=${formatted.message}`);
+    res.status(formatted.status).json({
+      error: formatted.message,
+      code: formatted.code,
+      retryable: formatted.retryable,
+      triedModels,
+    });
   }
 });
 
 app.post('/api/ai/habit-recommendations', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { goals, existingHabits, availableMinutesPerDay, preferredDifficulty, candidateTemplates } =
+    const { goals, existingHabits, availableMinutesPerDay, preferredDifficulty, candidateTemplates, model: requestedModel } =
       req.body ?? {};
     const ai = getGeminiClient();
+    const model = resolveModel(requestedModel);
+    const habitContents = JSON.stringify({
+      goals: goals ?? [],
+      existingHabits: existingHabits ?? [],
+      availableMinutesPerDay: availableMinutesPerDay ?? 45,
+      preferredDifficulty: preferredDifficulty ?? 'Beginner',
+      candidateTemplates: Array.isArray(candidateTemplates) ? candidateTemplates.slice(0, 60) : [],
+    });
+    const habitInstruction =
+      'You are the LifeOS Habit Recommendation engine. Recommend 4 distinct habits from candidateTemplates that best complement the owner\'s goals without duplicating existingHabits or exceeding availableMinutesPerDay. Explain specifically why each recommendation fits.';
 
-    const { result: response } = await generateWithFallback(DEFAULT_GEMINI_MODEL, (activeModel) =>
-      ai.models.generateContent({
-        model: activeModel,
-        contents: JSON.stringify({
-          goals: goals ?? [],
-          existingHabits: existingHabits ?? [],
-          availableMinutesPerDay: availableMinutesPerDay ?? 45,
-          preferredDifficulty: preferredDifficulty ?? 'Beginner',
-          candidateTemplates: Array.isArray(candidateTemplates) ? candidateTemplates.slice(0, 60) : [],
-        }),
-        config: {
-          systemInstruction:
-            'You are the LifeOS Habit Recommendation engine. Recommend 4 distinct habits from candidateTemplates that best complement the owner\'s goals without duplicating existingHabits or exceeding availableMinutesPerDay. Explain specifically why each recommendation fits.',
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                templateId: { type: Type.STRING },
-                name: { type: Type.STRING },
-                category: { type: Type.STRING },
-                reason: { type: Type.STRING },
-                suggestedFrequency: { type: Type.STRING },
+    const { result: response } = await generateWithFallback(
+      model,
+      (activeModel) =>
+        ai.models.generateContent({
+          model: activeModel,
+          contents: habitContents,
+          config: {
+            systemInstruction: habitInstruction,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  templateId: { type: Type.STRING },
+                  name: { type: Type.STRING },
+                  category: { type: Type.STRING },
+                  reason: { type: Type.STRING },
+                  suggestedFrequency: { type: Type.STRING },
+                },
+                required: ['templateId', 'name', 'category', 'reason', 'suggestedFrequency'],
               },
-              required: ['templateId', 'name', 'category', 'reason', 'suggestedFrequency'],
             },
           },
-        },
-      })
+        }),
+      {
+        allowGemmaTextFallback: true,
+        invokePlainText: (plainModel) =>
+          ai.models.generateContent({
+            model: plainModel,
+            contents: `${habitContents}\n\nRespond ONLY with a valid JSON array of up to 4 objects each with keys: templateId, name, category, reason, suggestedFrequency.`,
+            config: { systemInstruction: habitInstruction },
+          }),
+      }
     );
 
-    const recommendations = JSON.parse((response.text ?? '[]').trim() || '[]');
-    res.json({ recommendations });
+    const recommendations = parseStructuredJson<unknown[]>(safeExtractResponseText(response));
+    res.json({ recommendations: Array.isArray(recommendations) ? recommendations : [] });
   } catch (err) {
     const formatted = formatGeminiError(err, 'Failed to generate habit recommendations.');
-    res.status(formatted.status).json({ error: formatted.message });
+    const triedModels = (err as { triedModels?: string[] })?.triedModels;
+    console.error(`[AI Habit Recs Error] code=${formatted.code} status=${formatted.status} msg=${formatted.message}`);
+    res.status(formatted.status).json({
+      error: formatted.message,
+      code: formatted.code,
+      retryable: formatted.retryable,
+      triedModels,
+    });
   }
 });
 
@@ -792,7 +1176,7 @@ app.post('/api/news', requireAuth, async (req: AuthenticatedRequest, res: Respon
         .slice(0, 8);
 
       res.json({
-        digestText: (response.text ?? '').trim(),
+        digestText: safeExtractResponseText(response),
         sources,
         topics,
         fetchedAt: new Date().toISOString(),
@@ -830,7 +1214,7 @@ app.post('/api/news', requireAuth, async (req: AuthenticatedRequest, res: Respon
       );
 
       res.json({
-        digestText: (summaryResp.text ?? '').trim(),
+        digestText: safeExtractResponseText(summaryResp),
         sources: liveArticles.map((a) => ({ uri: a.url, title: `${a.source}: ${a.title}` })),
         topics,
         fetchedAt: new Date().toISOString(),
@@ -838,7 +1222,14 @@ app.post('/api/news', requireAuth, async (req: AuthenticatedRequest, res: Respon
     }
   } catch (err) {
     const formatted = formatGeminiError(err, 'Failed to fetch grounded information feed.');
-    res.status(formatted.status).json({ error: formatted.message });
+    const triedModels = (err as { triedModels?: string[] })?.triedModels;
+    console.error(`[AI News Error] code=${formatted.code} status=${formatted.status} msg=${formatted.message}`);
+    res.status(formatted.status).json({
+      error: formatted.message,
+      code: formatted.code,
+      retryable: formatted.retryable,
+      triedModels,
+    });
   }
 });
 

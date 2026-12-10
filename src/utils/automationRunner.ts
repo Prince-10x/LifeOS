@@ -1,4 +1,4 @@
-import { sendAiChat } from '../services/aiService';
+import { DEFAULT_AI_MODEL, sendAiChat } from '../services/aiService';
 import { createRecord, makeId, updateRecord } from '../services/lifeosService';
 import type { AutomationRule, AutomationTriggerType } from '../types/workspace';
 import { toDateKey } from './lifeosLogic';
@@ -161,7 +161,7 @@ export async function dispatchAutomationTrigger({
           assistantConfig: {
             name: 'LifeOS Automation Analyst',
             personality: 'Concise, practical.',
-            model: 'gemini-3.6-flash',
+            model: DEFAULT_AI_MODEL,
           },
         });
         await createRecord(
